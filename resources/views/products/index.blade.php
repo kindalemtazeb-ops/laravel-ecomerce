@@ -42,17 +42,22 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             @forelse($products as $product)
                 <div class="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition">
-                    <div class="h-48 bg-gray-200 flex items-center justify-center text-gray-500">
-                        <!-- Product Image Placeholder -->
-                        <span>No Image</span>
-                    </div>
+                    <div class="h-48 bg-gray-200 flex items-center justify-center overflow-hidden">
+    @if($product->image)
+        <!-- ዳታቤዝ ላይ ፎቶ ካለ የሰቀለውን ፎቶ ማሳያ -->
+        <img src="{{ asset('storage/' . $product->image) }}" alt="{{ $product->name }}" class="w-full h-full object-cover">
+    @else
+        <!-- ፎቶ ከሌለ -->
+        <span class="text-gray-500">No Image</span>
+    @endif
+</div>
                     <div class="p-4">
                         <span class="text-xs text-indigo-600 uppercase font-semibold">{{ $product->category->name }}</span>
                         <h2 class="text-lg font-bold text-gray-800 mt-1">{{ $product->name }}</h2>
                         <p class="text-gray-600 text-sm mt-1 line-clamp-2">{{ $product->description }}</p>
                         <div class="mt-4 flex items-center justify-between">
                             <span class="text-xl font-bold text-gray-900">{{ number_format($product->price, 2) }} ETB</span>
-                            <a href="{{ route('cart.add', $product->id) }}" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-3 py-2 rounded">
+                         <a href="{{ route('cart.add', $product->id) }}" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
     Add to Cart
 </a>
                         </div>

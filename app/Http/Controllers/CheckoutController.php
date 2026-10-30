@@ -3,80 +3,129 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 use App\Models\Order;
 use App\Models\OrderItem;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
 class CheckoutController extends Controller
 {
-    // የ Checkout ገጽን ማሳየት (Logged in የሆኑ ተጠቃሚዎች ብቻ)
     public function index()
     {
         $cart = session()->get('cart', []);
-        if (empty($cart)) {
-            return redirect()->route('products.index')->with('error', 'Your cart is empty.');
+        $total = 0;
+        foreach($cart as $details) {
+            $total += $details['price'] * $details['quantity'];
         }
-        return view('checkout.index', compact('cart'));
+
+        return view('checkout.index', compact('cart', 'total'));
     }
 
-    // ትዕዛዙን መቀበል እና ወደ Database ማስቀመጥ
     public function store(Request $request)
     {
+        // 1. ፎርሙ ላይ ያሉትን ኢንፑቶች ማረጋገጥ
         $request->validate([
             'shipping_address' => 'required|string|max:255',
             'phone' => 'required|string|max:20',
+            'payment_method' => 'required|in:chapa,telebirr', // የክፍያ አማራጩን መቀበል
         ]);
 
         $cart = session()->get('cart', []);
-        if (empty($cart)) {
-            return redirect()->route('products.index')->with('error', 'Your cart is empty.');
+        if(empty($cart)) {
+            return redirect()->route('cart.index')->with('error', 'Your cart is empty!');
         }
 
+        $totalAmount = 0;
+        foreach($cart as $details) {
+            $totalAmount += $details['price'] * $details['quantity'];
+        }
+
+        $user = Auth::user();
+
+        // 2. ኦርደሩን በዳታቤዝ ውስጥ ማስቀመጥ
+        DB::beginTransaction();
         try {
-            DB::beginTransaction();
-
-            // ጠቅላላ ዋጋ ማስላት
-            $totalPrice = 0;
-            foreach ($cart as $item) {
-                $totalPrice += $item['price'] * $item['quantity'];
-            }
-
-            // Order መፍጠር
             $order = Order::create([
-                'user_id'          => Auth::id(),
-                'total_price'       => $totalPrice,
+                'user_id' => $user->id,
+                'total_price' => $totalAmount,
+                'status' => 'pending',
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $request->phone,
                 'shipping_address' => $request->shipping_address,
-                'phone'            => $request->phone,
-                'status'           => 'pending'
+                'payment_method' => $request->payment_method,
             ]);
 
-            // Order Items ማስገባት
-            foreach ($cart as $id => $details) {
+            foreach($cart as $id => $details) {
                 OrderItem::create([
-                    'order_id'   => $order->id,
+                    'order_id' => $order->id,
                     'product_id' => $id,
-                    'quantity'   => $details['quantity'],
-                    'price'      => $details['price']
+                    'quantity' => $details['quantity'],
+                    'price' => $details['price'],
                 ]);
             }
 
             DB::commit();
-
-            // Cart ማጽዳት (Clear session)
-            session()->forget('cart');
-
-            return redirect()->route('products.index')->with('success', 'Order placed successfully! Thank you for shopping.');
-
         } catch (\Exception $e) {
             DB::rollBack();
-            
-            // የስህተቱን ዝርዝር በ storage/logs/laravel.log ውስጥ እንዲመዘግብ ማድረግ
-            Log::error('Checkout Error: ' . $e->getMessage());
-
-            // ትክክለኛውን የስህተት መልእክት በስክሪኑ ላይ ለማየት (ለ Debugging)
-            return redirect()->back()->with('error', 'Error: ' . $e->getMessage());
+            return back()->with('error', 'Something went wrong: ' . $e->getMessage());
         }
+
+        // 3. እንደመረጠው የክፍያ አማራጭ መክፈት (Chapa ወይስ Telebirr)
+        if ($request->payment_method === 'telebirr') {
+            return $this->processTelebirrPayment($order, $totalAmount);
+        }
+
+        // Chapa API ማነጋገር
+        return $this->processChapaPayment($order, $totalAmount, $user);
+    }
+
+    protected function processChapaPayment($order, $totalAmount, $user)
+    {
+        $tx_ref = 'CHEAP--' . uniqid();
+        
+        $response = Http::withToken(env('CHAPA_SECRET_KEY'))->post(env('CHAPA_URL'), [
+            'amount' => $totalAmount,
+            'currency' => 'ETB',
+            'email' => $user->email,
+            'first_name' => $user->name,
+            'last_name' => 'Customer',
+            'tx_ref' => $tx_ref,
+            'callback_url' => route('payment.success', $order->id),
+            'return_url' => route('payment.success', $order->id),
+        ]);
+
+        $result = $response->json();
+
+        if (!$response->successful()) {
+            dd($result);
+        }
+
+        if (isset($result['data']['checkout_url'])) {
+            session()->forget('cart');
+            return redirect($result['data']['checkout_url']);
+        }
+
+        return back()->with('error', 'Could not initialize payment with Chapa. Please try again.');
+    }
+
+    protected function processTelebirrPayment($order, $totalAmount)
+    {
+        // የካርት ክፍለ ጊዜውን ባዶ ማድረግ
+        session()->forget('cart');
+
+        // ለጊዜው በቴሌብር በኩል ትዕዛዙ ሲመዘገብ ወደ Success ገጽ ወይም Orders ገጽ መውሰድ
+        $order->update(['transaction_id' => 'TELE-' . uniqid()]);
+
+        return redirect()->route('orders.index')->with('success', 'Order successfully placed using Telebirr! Please complete your transfer.');
+    }
+
+    public function success($orderId)
+    {
+        $order = Order::findOrFail($orderId);
+        $order->update(['status' => 'paid']);
+
+        return redirect()->route('orders.index')->with('success', 'Payment completed successfully!');
     }
 }

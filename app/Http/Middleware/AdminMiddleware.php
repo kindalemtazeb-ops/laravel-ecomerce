@@ -10,7 +10,8 @@ class AdminMiddleware
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (auth()->check() && auth()->user()->is_admin) {
+        // ዩዘሩ ሎግኢን አድርጎ ከሆነ እና ሮሉ 'admin' ከሆነ ብቻ ማለፍ ይችላል
+        if (auth()->check() && auth()->user()->role === 'admin') {
             return $next($request);
         }
 

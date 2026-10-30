@@ -15,28 +15,29 @@ class CartController extends Controller
     }
 
     // ምርት ወደ Cart መጨመር
-    public function add($id)
-    {
-        $product = Product::findOrFail($id);
-        
-        $cart = session()->get('cart', []);
+   public function add($id)
+{
+    $product = Product::findOrFail($id);
+    
+    $cart = session()->get('cart', []);
 
-        if(isset($cart[$id])) {
-            $cart[$id]['quantity']++;
-        } else {
-            $cart[$id] = [
-                "name" => $product->name,
-                "quantity" => 1,
-                "price" => $product->price,
-                "image" => $product->image ?? null
-            ];
-        }
-
-        session()->put('cart', $cart);
-
-        // 👇 ይህንን መስመር መጨመር ግዴታ ነው! (እቃው እንደተጨመረ ወደ ራሱ ገጽ እንዲመልስ)
-        return redirect()->back()->with('success', 'Product added to cart successfully!');
+    // ምርቱ ከዚህ በፊት ካርት ውስጥ ካለ Quanty መጨመር
+    if(isset($cart[$id])) {
+        $cart[$id]['quantity']++;
+    } else {
+        // ከሌለ አዲስ ማስገባት
+        $cart[$id] = [
+            "name" => $product->name,
+            "quantity" => 1,
+            "price" => $product->price,
+            "image" => $product->image
+        ];
     }
+  
+    session()->put('cart', $cart);
+
+    return redirect()->back()->with('success', 'Product added to cart successfully!');
+}
     // ከ Cart ማጥፋት
     public function remove(Request $request)
     {

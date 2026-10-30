@@ -1,39 +1,61 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\ProductController; // <-- ይህንን እዚህ ጨምር
+use App\Http\Controllers\ProductController;
 use App\Http\Controllers\CheckoutController;
-use App\Http\Controllers\CartController; // ካርት ካለህ
+use App\Http\Controllers\CartController;
+use App\Http\Controllers\OrderController; // <--- ይህንን መስመር ጨምር!
+use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\VendorRegisterController;
+// የነጋዴ ምዝገባ እና ክፍያ ራውቶች
+Route::get('/vendor/register', [VendorRegisterController::class, 'showRegisterForm'])->name('vendor.register');
+Route::post('/vendor/register', [VendorRegisterController::class, 'register'])->name('vendor.register.submit');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/vendor/payment', [VendorRegisterController::class, 'showPaymentForm'])->name('vendor.payment');
+    Route::post('/vendor/payment', [VendorRegisterController::class, 'submitPayment'])->name('vendor.payment.submit');
+});
 
 // የሱቁ ዋና ገጽ (Products Index)
 Route::get('/', [ProductController::class, 'index'])->name('products.index');
 
-// የ Shopping Cart ራውቶች (ከዚህ በፊት የሰራናቸው)
+// የ Shopping Cart ራውቶች
 Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
 Route::get('/cart/add/{id}', [CartController::class, 'add'])->name('cart.add');
 Route::post('/cart/remove', [CartController::class, 'remove'])->name('cart.remove');
 
-// Checkout ራውቶች (Authenticated የሆኑ ብቻ)
+// Checkout እና Payment ራውቶች (Authenticated የሆኑ ብቻ)
 Route::middleware(['auth'])->group(function () {
     Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
     Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+    Route::get('/payment/success/{order}', [CheckoutController::class, 'success'])->name('payment.success');
+    
+    // User Order History
+    Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
 });
 
+// Dashboard
 Route::get('/dashboard', function () {
     return view('dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
-use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 
-Route::middleware(['auth'])->group(function () {
-    // Admin Routes (is_admin check inside or via middleware)
-    Route::get('/admin/orders', [AdminOrderController::class, 'index'])->name('admin.orders');
-    Route::patch('/admin/orders/{order}/status', [AdminOrderController::class, 'updateStatus'])->name('admin.orders.status');
+// Admin Routes (በ Auth እና በ Admin Middleware የተጠበቁ)
+Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    // Admin Orders Management
+    Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders');
+    Route::put('/orders/{id}/status', [AdminOrderController::class, 'updateStatus'])->name('orders.updateStatus');
+
+    // Admin Products Management (አዲስ ምርት መፍጠሪያ)
+    Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
+    Route::post('/products', [ProductController::class, 'store'])->name('products.store');
 });
-use App\Http\Controllers\OrderController;
-Route::middleware(['auth'])->group(function () {
-    Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
-});
+
+// Telebirr Payment Callback Routes
+Route::post('/telebirr/pay', [CheckoutController::class, 'payWithTelebirr'])->name('telebirr.pay');
+Route::post('/telebirr/notify', [CheckoutController::class, 'telebirrNotify'])->name('telebirr.notify');
+
+// Profile Routes
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

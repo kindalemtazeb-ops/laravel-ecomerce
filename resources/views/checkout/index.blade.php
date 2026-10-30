@@ -40,6 +40,33 @@
                        class="w-full border-gray-300 rounded-lg shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-3 border">
             </div>
 
+            <!-- የክፍያ አማራጭ (Payment Method Selection) -->
+            <div>
+                <label class="block text-gray-700 font-semibold mb-2">Payment Method</label>
+                <select id="payment_method" name="payment_method" class="w-full border-gray-300 rounded-lg shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-3 border" required>
+                    <option value="chapa">Chapa (Chapa Payment Gateway)</option>
+                    <option value="telebirr">Telebirr (Mobile Payment)</option>
+                </select>
+            </div>
+
+            <!-- Telebirr Manual Payment Box -->
+            <div id="telebirr-info" class="hidden bg-yellow-50 border border-yellow-200 rounded-lg p-4 space-y-2">
+                <div class="flex items-center space-x-2">
+                    <span class="text-2xl">📱</span>
+                    <h3 class="text-base font-bold text-yellow-800">የቴሌብር የክፍያ መመሪያ (Telebirr Payment)</h3>
+                </div>
+                <p class="text-sm text-yellow-700">
+                    እባክዎ ጠቅላላ ክፍያውን ከታች ባለው የቴሌብር አካውንት ገቢ ያድርጉ፡
+                </p>
+                <div class="bg-white p-3 rounded border border-yellow-300 text-sm font-semibold text-gray-800 space-y-1">
+                    <p>👤 <span class="text-gray-600">ስም (Account Name):</span> <span class="text-indigo-700 font-bold">Kindalem Tazeb Belete</span></p>
+                    <p>📞 <span class="text-gray-600">የቴሌብር ቁጥር (Phone Number):</span> <span class="text-indigo-700 font-bold">0919967772</span></p>
+                </div>
+                <p class="text-xs text-yellow-600">
+                    * ክፍያውን እንደፈጸሙ <strong>"Place Order Now"</strong> የሚለውን ይጫኑ። አድሚኑ ክፍያውን አረጋግጦ ትዕዛዝዎን ያጸድቃል።
+                </p>
+            </div>
+
             <div class="border-t pt-4">
                 <h3 class="text-lg font-bold mb-2">Order Summary</h3>
                 @php $total = 0; @endphp
@@ -63,6 +90,26 @@
             </button>
         </form>
     </main>
+
+    <!-- JavaScript - Toggle Telebirr Info -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const paymentSelect = document.getElementById('payment_method');
+            const telebirrInfo = document.getElementById('telebirr-info');
+
+            function toggleTelebirrInfo() {
+                if (paymentSelect.value === 'telebirr') {
+                    telebirrInfo.classList.remove('hidden');
+                } else {
+                    telebirrInfo.classList.add('hidden');
+                }
+            }
+
+            // ገጹ ሲከፈት እና አማራጩ ሲቀየር ይፈትሻል
+            toggleTelebirrInfo();
+            paymentSelect.addEventListener('change', toggleTelebirrInfo);
+        });
+    </script>
 
 </body>
 </html>

@@ -3,29 +3,31 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Order;
+use Illuminate\Http\Request;
 
 class OrderController extends Controller
 {
-    // ሁሉንም ትዕዛዞች ማሳየት
+    // ሁሉንም ትዕዛዞች በአድሚን ገጽ ማሳያ
     public function index()
     {
-        $orders = Order::with('user', 'items')->latest()->get();
+        $orders = Order::with('items')->latest()->get();
         return view('admin.orders.index', compact('orders'));
     }
 
-    // የትዕዛዝ Status መቀየር (Pending -> Completed)
-    public function updateStatus(Request $request, Order $order)
+    // የትዕዛዙን ሁኔታ (Status) ማስተካከያ
+    public function updateStatus(Request $request, $id)
     {
+        $order = Order::findOrFail($id);
+        
         $request->validate([
-            'status' => 'required|in:pending,processing,completed,cancelled'
+            'status' => 'required|string|in:Pending,Paid,Completed,Cancelled'
         ]);
 
         $order->update([
             'status' => $request->status
         ]);
 
-        return redirect()->back()->with('success', 'Order status updated successfully!');
+        return back()->with('success', 'የትዕዛዙ ሁኔታ በተሳካ ሁኔታ ተዘምኗል!');
     }
 }
