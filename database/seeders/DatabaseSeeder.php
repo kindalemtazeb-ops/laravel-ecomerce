@@ -2,24 +2,54 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\Category;
+use App\Models\Product;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        // 1. ካቴጎሪዎችን መፍጠር
+        $electronics = Category::create([
+            'name' => 'Electronics',
+            'slug' => 'electronics',
+        ]);
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $fashion = Category::create([
+            'name' => 'Fashion',
+            'slug' => 'fashion',
+        ]);
+
+        // 2. ምርቶችን መፍጠር
+        Product::create([
+            'category_id' => $electronics->id,
+            'name' => 'HP EliteBook Laptop',
+            'slug' => 'hp-elitebook-laptop',
+            'description' => 'Core i5 8th Gen, 8GB RAM, 512GB SSD High Performance Laptop.',
+            'price' => 45000.00,
+            'stock' => 10,
+            'image' => null,
+        ]);
+
+        Product::create([
+            'category_id' => $electronics->id,
+            'name' => 'Wireless Bluetooth Headphones',
+            'slug' => 'wireless-bluetooth-headphones',
+            'description' => 'Noise-cancelling over-ear headphones with long battery life.',
+            'price' => 3500.00,
+            'stock' => 25,
+            'image' => null,
+        ]);
+
+        Product::create([
+            'category_id' => $fashion->id,
+            'name' => 'Classic Leather Jacket',
+            'slug' => 'classic-leather-jacket',
+            'description' => 'Premium quality black leather jacket.',
+            'price' => 5500.00,
+            'stock' => 15,
+            'image' => null,
         ]);
     }
 }
