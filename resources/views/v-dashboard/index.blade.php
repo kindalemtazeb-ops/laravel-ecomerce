@@ -40,7 +40,8 @@
             </div>
             <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-green-500">
                 <h3 class="text-gray-500 text-sm font-medium">የተለጠፉ እቃዎች</h3>
-                <p class="text-xl font-bold text-green-600 mt-2">0 እቃዎች</p>
+                <!-- 👇 እዚህ ጋር ከኮንትሮለር የሚመጣው $productsCount ተተክቷል -->
+                <p class="text-xl font-bold text-green-600 mt-2">{{ $productsCount ?? 0 }} እቃዎች</p>
             </div>
         </div>
 
@@ -48,7 +49,7 @@
         <div class="bg-white p-6 rounded-lg shadow-md">
             <h2 class="text-lg font-bold text-gray-800 mb-4">📦 እቃዎችን ማስተዳደሪያ</h2>
             <p class="text-gray-600 text-sm mb-4">እዚህ ጋር አዳዲስ እቃዎችን ወደ መደብርዎ ማከል እና የሸጡዋቸውን እቃዎች መከታተል ይችላሉ።</p>
-            <a href="#" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm inline-block transition">
+            <a href="{{ route('vendor.products.create') }}" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm inline-block transition">
                 + አዲስ እቃ ይጫኑ (Add Product)
             </a>
         </div>

@@ -11,7 +11,7 @@
     <header class="bg-white shadow">
         <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
             <h1 class="text-2xl font-bold text-gray-800">🛠️ Admin - Manage Orders</h1>
-            <a href="{{ route('admin.products.create') }}" class="text-indigo-600 hover:text-indigo-800 font-medium">Add Product</a>
+            <a href="{{ route('admin.products.index') }}" class="text-indigo-600 hover:text-indigo-800 font-medium">Manage Products</a>
         </div>
     </header>
 
@@ -55,13 +55,14 @@
                                     </ul>
                                 </div>
                             </td>
+                            <!-- እዚህ ጋር total_amount ወደ total_price ተቀይሯል -->
                             <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
-                                {{ number_format($order->total_amount, 2) }} ETB
+                                {{ number_format($order->total_price, 2) }} ETB
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
-                                    {{ $order->status == 'Paid' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800' }}">
-                                    {{ $order->status }}
+                                    {{ strtolower($order->status) == 'paid' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800' }}">
+                                    {{ ucfirst($order->status) }}
                                 </span>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">

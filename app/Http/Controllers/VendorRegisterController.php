@@ -65,17 +65,17 @@ class VendorRegisterController extends Controller
     }
 
     // የነጋዴው ዳሽቦርድ ማሳያ እና ስተተስ ማረጋገጫ
-    // የነጋዴው ዳሽቦርድ ማሳያ እና ስተተስ ማረጋገጫ
-    public function dashboard()
+  public function dashboard()
     {
         $user = Auth::user();
         $vendor = Vendor::where('user_id', $user->id)->first();
 
-        // ነጋዴው ካልተመዘገበ ወይም አድሚኑ ካላጸደቀው ወደ pending ገጽ ይመለሳል
-        if (!$vendor || $vendor->status !== 'approved') {
-            return view('vendor.pending', compact('vendor'));
+        if (!$vendor) {
+            return redirect()->route('vendor.register')->with('error', 'እባክዎ በመጀመሪያ ሱቅዎን ይመዝገቡ!');
         }
 
-        // ከጸደቀ አዲሱን v-dashboard ፎልደር ይጠራል
-        return view('v-dashboard.index', compact('vendor'));
+        // በግልጽ በሪሌሽን ወይም በሞዴል በመቁጠር
+        $productsCount = \App\Models\Product::where('vendor_id', $vendor->id)->count();
+
+        return view('v-dashboard.index', compact('vendor', 'productsCount'));
     }}
