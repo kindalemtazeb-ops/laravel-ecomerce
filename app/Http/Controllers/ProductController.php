@@ -3,54 +3,37 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
-use App\Models\Category;
+use App\Models\Vendor;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str; // 👈 ፕሪፊክሱ ወይም Str ክላስ እዚህ አናት ላይ መቀመጥ አለበት!
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 class ProductController extends Controller
 {
-    // ሁሉንም ምርቶች እና ካቴጎሪዎች የሚያሳይ ዋና ገፅ
-    public function index(Request $request)
-    {
-        $categories = Category::all();
-        
-        // በ Category Filter ማድረግ ከፈለጉ
-        $query = Product::with('category');
-
-        if ($request->has('category') && $request->category != '') {
-            $query->whereHas('category', function ($q) use ($request) {
-                $q->where('slug', $request->category);
-            });
-        }
-
-        $products = $query->latest()->get();
-
-        return view('products.index', compact('products', 'categories'));
-    }
-
-    // የአንዱን ምርት ዝርዝር (Single Product Details) የሚያሳይ
-    public function show($slug)
-    {
-        $product = Product::with('category')->where('slug', $slug)->firstOrFail();
-        return view('products.show', compact('product'));
-    }
-
-    // አዲስ ምርት የሚጨምርበትን ፎርም ማሳያ (Admin)
+    // አዲስ እቃ የሚጨምርበትን ፎርም ማሳያ (Vendor)
     public function create()
     {
-        $categories = Category::all();
-        return view('admin.products.create', compact('categories'));
+        return view('v-dashboard.create-product');
     }
 
-    // አዲስ ምርት ከፎቶ ጋር ተቀብሎ ዳታቤዝ ውስጥ ማስቀመጫ
+    // አዲስ እቃ ከፎቶ ጋር ተቀብሎ ዳታቤዝ ውስጥ ማስቀመጫ
     public function store(Request $request)
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'price' => 'required|numeric',
-            'category_id' => 'required',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048'
+            'price' => 'required|numeric|min:0',
+            'stock' => 'required|integer|min:0',
+            'description' => 'nullable|string',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
         ]);
+
+        // የገባውን ዩዘር ቪንዶር መፈለግ
+        $user = Auth::user();
+        $vendor = Vendor::where('user_id', $user->id)->first();
+
+        if (!$vendor) {
+            return redirect()->back()->with('error', 'እባክዎ መጀመሪያ ሱቅዎን ይመዝገቡ።');
+        }
 
         $imagePath = null;
         if ($request->hasFile('image')) {
@@ -58,14 +41,15 @@ class ProductController extends Controller
         }
 
         Product::create([
+            'vendor_id' => $vendor->id, // 👈 የነጋዴው ID በትክክል እንዲያዝ
             'name' => $request->name,
-            'slug' => Str::slug($request->name), // 👈 ከስሙ አውቶማቲክ slug ይፈጥራል
+            'slug' => Str::slug($request->name),
             'description' => $request->description,
             'price' => $request->price,
-            'category_id' => $request->category_id,
+            'stock' => $request->stock,
             'image' => $imagePath,
         ]);
 
-        return redirect()->route('products.index')->with('success', 'Product created successfully!');
+        return redirect('/vendor/dashboard')->with('success', 'እቃው በሰላም ተጭኗል!');
     }
 }

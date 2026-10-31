@@ -1,7 +1,7 @@
 <?php
 
 namespace App\Http\Controllers;
-
+use App\Models\Vendor;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -29,7 +29,7 @@ class VendorRegisterController extends Controller
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'role' => 'vendor',
-            'status' => 'pending', // አድሚኑ ክፍያውን እስኪያረጋግጥ pending ይሆናል
+            'status' => 'pending',
         ]);
 
         Auth::login($user);
@@ -50,7 +50,32 @@ class VendorRegisterController extends Controller
             'transaction_id' => 'required|string|max:255',
         ]);
 
-        // እዚህ ጋር ለግዜው መልእክት ሰጥተን ወደ ዳሽቦርድ ወይም ማሳወቂያ እንመልሰዋለን
+        $user = Auth::user();
+
+        Vendor::updateOrCreate(
+            ['user_id' => $user->id],
+            [
+                'shop_name' => $user->name,
+                'transaction_id' => $request->transaction_id,
+                'status' => 'pending',
+            ]
+        );
+
         return back()->with('success', 'የክፍያ መረጃዎ (Transaction ID: ' . $request->transaction_id . ') ተልኳል! አድሚኑ አረጋግጦ አካውንትዎን አክቲቭ ያደርገዋል።');
     }
-}
+
+    // የነጋዴው ዳሽቦርድ ማሳያ እና ስተተስ ማረጋገጫ
+    // የነጋዴው ዳሽቦርድ ማሳያ እና ስተተስ ማረጋገጫ
+    public function dashboard()
+    {
+        $user = Auth::user();
+        $vendor = Vendor::where('user_id', $user->id)->first();
+
+        // ነጋዴው ካልተመዘገበ ወይም አድሚኑ ካላጸደቀው ወደ pending ገጽ ይመለሳል
+        if (!$vendor || $vendor->status !== 'approved') {
+            return view('vendor.pending', compact('vendor'));
+        }
+
+        // ከጸደቀ አዲሱን v-dashboard ፎልደር ይጠራል
+        return view('v-dashboard.index', compact('vendor'));
+    }}
