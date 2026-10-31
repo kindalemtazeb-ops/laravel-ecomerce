@@ -1,29 +1,40 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="am">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vendor - Add New Product</title>
+    <title>Vendor - Add New Product | F-Commerce</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-gray-100 font-sans">
+<body class="bg-gradient-to-br from-gray-50 via-gray-100 to-indigo-50 min-h-screen font-sans">
 
-    <!-- Header -->
-    <header class="bg-white shadow">
-        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
-            <h1 class="text-2xl font-bold text-gray-800">🛠️ Vendor Dashboard</h1>
-            <a href="{{ route('vendor.products') }}" class="text-indigo-600 hover:text-indigo-800 font-medium">Manage Products</a>
+    <!-- Top Navigation Header -->
+    <header class="bg-white shadow-sm border-b sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-extrabold text-gray-900 flex items-center gap-2">
+                <span>🛠️</span> <span class="bg-gradient-to-r from-indigo-600 to-blue-600 bg-clip-text text-transparent">Vendor Dashboard</span>
+            </h1>
+            <a href="{{ route('vendor.products') }}" class="bg-indigo-50 text-indigo-600 hover:bg-indigo-100 px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-1.5">
+                📦 Manage Products
+            </a>
         </div>
     </header>
 
     <!-- Main Content -->
-    <main class="max-w-3xl mx-auto px-4 py-8">
-        <div class="bg-white shadow-md rounded-lg p-6">
-            <h2 class="text-2xl font-bold text-gray-800 mb-6">Add New Product</h2>
+    <main class="max-w-3xl mx-auto px-4 py-10">
+        <div class="bg-white shadow-2xl rounded-3xl p-8 md:p-10 border border-gray-100">
+            
+            <!-- Header Title -->
+            <div class="mb-8 border-b pb-4">
+                <h2 class="text-2xl font-extrabold text-gray-900">✨ አዲስ እቃ መመዝገቢያ (Add New Product)</h2>
+                <p class="text-sm text-gray-500 mt-1">የእቃውን ዝርዝር መረጃዎች በማስገባት ወደ መደብርዎ ያክሉት</p>
+            </div>
 
+            <!-- Validation Errors -->
             @if ($errors->any())
-                <div class="mb-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
-                    <ul>
+                <div class="mb-6 bg-red-50 border-l-4 border-red-500 text-red-700 p-4 rounded-xl shadow-sm text-sm">
+                    <ul class="list-disc list-inside space-y-1">
                         @foreach ($errors->all() as $error)
                             <li>{{ $error }}</li>
                         @endforeach
@@ -31,19 +42,22 @@
                 </div>
             @endif
 
-            <form action="{{ route('vendor.products.store') }}" method="POST" enctype="multipart/form-data">
+            <form action="{{ route('vendor.products.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
                 @csrf
 
                 <!-- Product Name -->
-                <div class="mb-4">
-                    <label class="block text-gray-700 text-sm font-bold mb-2">Product Name</label>
-                    <input type="text" name="name" value="{{ old('name') }}" required class="w-full border-gray-300 rounded-md shadow-sm p-2 border">
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">Product Name</label>
+                    <input type="text" name="name" value="{{ old('name') }}" required 
+                           class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" 
+                           placeholder="ለምሳሌ፡ HP EliteBook G6...">
                 </div>
 
                 <!-- Category -->
-                <div class="mb-4">
-                    <label class="block text-gray-700 text-sm font-bold mb-2">Category</label>
-                    <select name="category_id" required class="w-full border-gray-300 rounded-md shadow-sm p-2 border">
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">Category</label>
+                    <select name="category_id" required 
+                            class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
                         <option value="">Select Category</option>
                         @foreach($categories as $category)
                             <option value="{{ $category->id }}">{{ $category->name }}</option>
@@ -51,33 +65,40 @@
                     </select>
                 </div>
 
-                <!-- Price -->
-                <div class="mb-4">
-                    <label class="block text-gray-700 text-sm font-bold mb-2">Price (ETB)</label>
-                    <input type="number" step="0.01" name="price" value="{{ old('price') }}" required class="w-full border-gray-300 rounded-md shadow-sm p-2 border">
-                </div>
-
-                <!-- Stock -->
-                <div class="mb-4">
-                    <label class="block text-gray-700 text-sm font-bold mb-2">Stock Quantity</label>
-                    <input type="number" name="stock" value="{{ old('stock', 1) }}" required class="w-full border-gray-300 rounded-md shadow-sm p-2 border">
+                <!-- Price and Stock Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">Price (ETB)</label>
+                        <input type="number" step="0.01" name="price" value="{{ old('price') }}" required 
+                               class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" 
+                               placeholder="0.00">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">Stock Quantity</label>
+                        <input type="number" name="stock" value="{{ old('stock', 1) }}" required 
+                               class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                    </div>
                 </div>
 
                 <!-- Description -->
-                <div class="mb-4">
-                    <label class="block text-gray-700 text-sm font-bold mb-2">Description</label>
-                    <textarea name="description" rows="4" class="w-full border-gray-300 rounded-md shadow-sm p-2 border">{{ old('description') }}</textarea>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">Description</label>
+                    <textarea name="description" rows="4" 
+                              class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" 
+                              placeholder="ስለ እቃው ጥራት እና ሁኔታ በዝርዝር ይጻፉ...">{{ old('description') }}</textarea>
                 </div>
 
                 <!-- Product Image -->
-                <div class="mb-6">
-                    <label class="block text-gray-700 text-sm font-bold mb-2">Product Image</label>
-                    <input type="file" name="image" class="w-full border-gray-300 rounded-md text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">Product Image</label>
+                    <input type="file" name="image" 
+                           class="w-full border border-gray-300 rounded-xl p-3 text-sm text-gray-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 transition shadow-sm bg-gray-50 cursor-pointer">
                 </div>
 
-                <div class="flex justify-end space-x-4">
-                    <a href="{{ route('vendor.products') }}" class="bg-gray-300 text-gray-700 px-4 py-2 rounded font-semibold text-sm">Cancel</a>
-                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded font-semibold text-sm">Save Product</button>
+                <!-- Action Buttons -->
+                <div class="flex items-center justify-end space-x-4 pt-4 border-t">
+                    <a href="{{ route('vendor.products') }}" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-6 py-3 rounded-xl font-bold text-sm transition">Cancel</a>
+                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 rounded-xl font-bold text-sm shadow-lg hover:shadow-indigo-500/30 transition">Save Product 🚀</button>
                 </div>
             </form>
         </div>

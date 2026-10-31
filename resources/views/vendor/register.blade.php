@@ -4,39 +4,61 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Vendor Register - Merchant Portal</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+<body class="bg-gradient-to-br from-indigo-50 via-white to-blue-100 min-h-screen flex items-center justify-center p-4">
 
-    <div class="bg-white p-8 rounded-lg shadow-md w-full max-w-md">
-        <h2 class="text-2xl font-bold mb-6 text-center text-gray-800">🏪 የነጋዴ (Merchant) ምዝገባ</h2>
+    <div class="bg-white shadow-2xl rounded-2xl max-w-lg w-full p-8 border border-gray-100">
+        
+        <!-- Header / Logo Area -->
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-16 h-16 bg-indigo-100 text-indigo-600 rounded-full text-2xl mb-4 shadow-inner">
+                🏪
+            </div>
+            <h2 class="text-2xl font-extrabold text-gray-900">የነጋዴ (Merchant) ምዝገባ</h2>
+            <p class="text-sm text-gray-500 mt-1">መደብርዎን በመክፈት እቃዎችን መሸጥ ይጀምሩ</p>
+        </div>
 
-        <form action="{{ route('vendor.register.submit') }}" method="POST" class="space-y-4">
+        <form action="{{ route('vendor.register.submit') }}" method="POST" class="space-y-5">
             @csrf
+            
+            <!-- Full Name / Store Name -->
             <div>
-                <label class="block text-sm font-semibold text-gray-700">ሙሉ ስም / የድርጅት ስም</label>
-                <input type="text" name="name" required class="w-full border p-2 rounded border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <label class="block text-sm font-semibold text-gray-700 mb-1">ሙሉ ስም / የድርጅት ስም</label>
+                <input type="text" name="name" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" placeholder="እባክዎ ስምዎን ያስገቡ">
             </div>
 
+            <!-- Email -->
             <div>
-                <label class="block text-sm font-semibold text-gray-700">ኢሜይል (Email)</label>
-                <input type="email" name="email" required class="w-full border p-2 rounded border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <label class="block text-sm font-semibold text-gray-700 mb-1">ኢሜይል (Email)</label>
+                <input type="email" name="email" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" placeholder="name@example.com">
             </div>
 
+            <!-- Password -->
             <div>
-                <label class="block text-sm font-semibold text-gray-700">የይለፍ ቃል (Password)</label>
-                <input type="password" name="password" required class="w-full border p-2 rounded border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <label class="block text-sm font-semibold text-gray-700 mb-1">የይለፍ ቃል (Password)</label>
+                <input type="password" name="password" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" placeholder="••••••••">
             </div>
 
+            <!-- Confirm Password -->
             <div>
-                <label class="block text-sm font-semibold text-gray-700">የይለፍ ቃል ማረጋገጫ (Confirm Password)</label>
-                <input type="password" name="password_confirmation" required class="w-full border p-2 rounded border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <label class="block text-sm font-semibold text-gray-700 mb-1">የይለፍ ቃል ማረጋገጫ (Confirm Password)</label>
+                <input type="password" name="password_confirmation" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" placeholder="••••••••">
             </div>
 
-            <button type="submit" class="w-full bg-indigo-600 text-white py-2 rounded font-semibold hover:bg-indigo-700 transition">
-                ተመዝገብ እና ወደ ክፍያ ሂድ
+            <!-- Submit Button -->
+            <button type="submit" class="w-full mt-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg hover:shadow-indigo-500/30 transition duration-300">
+                ተመዝገብ እና ወደ ክፍያ ሂድ 🚀
             </button>
         </form>
+
+        <!-- Footer link -->
+        <div class="text-center mt-6">
+            <p class="text-sm text-gray-600">አካውንት አለዎት? 
+                <a href="{{ route('login') }}" class="text-indigo-600 font-semibold hover:underline">ግባ (Login)</a>
+            </p>
+        </div>
+
     </div>
 
 </body>
