@@ -13,17 +13,19 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Web Routes
+| Web Routes - HabeshaCart Platform
 |--------------------------------------------------------------------------
 */
 
-// 1. ዋናው መነሻ ገጽ (Welcome Page - ዩዘሩ ገዢ ወይም ነጋዴ መሆን የሚመርጥበት)
+// 1. ዋናው መነሻ ገጽ (Welcome Page)
 Route::get('/', function () {
     return view('welcome');
 });
 
-// 2. የሱቁ ዋና ገጽ (የገዢዎች ማሰሻ እና እቃዎች መመልከቻ)
-Route::get('/shop', [ProductController::class, 'index'])->name('shop.index');
+// 2. የሱቁ ዋና ገጽ (Products Index / Shop)
+Route::get('/shop', [ProductController::class, 'index'])->name('products.index');
+// backward compatibility if anywhere uses shop.index
+Route::get('/store', [ProductController::class, 'index'])->name('shop.index');
 
 // 3. የ Shopping Cart ራውቶች
 Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
@@ -90,15 +92,15 @@ Route::middleware(['auth'])->prefix('vendor')->name('vendor.')->group(function (
 // 9. Telebirr Payment Callback Routes
 Route::post('/telebirr/pay', [CheckoutController::class, 'payWithTelebirr'])->name('telebirr.pay');
 Route::post('/telebirr/notify', [CheckoutController::class, 'telebirrNotify'])->name('telebirr.notify');
-// ከዚህ በፊት 'shop.index' የነበረውን ወደ 'products.index' እንለውጠዋለን
-Route::get('/shop', [ProductController::class, 'index'])->name('products.index');
+
 // 10. Profile Routes
-Route::get('/shop', [ProductController::class, 'index'])->name('shop.index');
-Route::get('/shop', [ProductController::class, 'index'])->name('products.index');
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
-
+Route::middleware(['auth'])->prefix('vendor')->name('vendor.')->group(function () {
+    Route::get('/dashboard', [VendorRegisterController::class, 'dashboard'])->name('dashboard');
+    // ...
+});
 require __DIR__.'/auth.php';

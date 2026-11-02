@@ -14,7 +14,7 @@
         <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
             <h1 class="text-2xl font-extrabold text-gray-900">
                 <a href="{{ route('products.index') }}" class="flex items-center gap-2 hover:text-indigo-600 transition">
-                    🛒 <span class="bg-gradient-to-r from-indigo-600 to-blue-600 bg-clip-text text-transparent">F-Commerce Shop</span>
+                    🛒 <span class="bg-gradient-to-r from-indigo-600 to-blue-600 bg-clip-text text-transparent">E-Commerce Shop</span>
                 </a>
             </h1>
             <span class="text-sm font-medium text-gray-500 bg-gray-100 px-3 py-1 rounded-full">Secure Checkout</span>

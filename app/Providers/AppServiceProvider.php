@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Auth\Events\Login;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -19,6 +21,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // 🚀 ዩዘሩ ሎግኢን ሲያደርግ ሮሉ 'vendor' ከሆነ በቀጥታ ወደ vendor.dashboard እንዲሄድ ማድረግ
+        Event::listen(Login::class, function ($event) {
+            if ($event->user->role === 'vendor') {
+                session(['url.intended' => route('vendor.dashboard')]);
+            }
+        });
     }
 }

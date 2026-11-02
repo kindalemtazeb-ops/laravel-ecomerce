@@ -28,7 +28,20 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        $user = Auth::user();
+
+        // 🚀 1. ቬንዶር ከሆነ በቀጥታ ወደ ቬንዶር ዳሽቦርድ መምራት
+        if ($user->role === 'vendor') {
+            return redirect()->route('vendor.dashboard');
+        }
+
+        // 🚀 2. አድሚን ከሆነ ወደ አድሚን ዳሽቦርድ መምራት (ራውት ካለህ)
+        if ($user->role === 'admin') {
+            return redirect()->route('admin.dashboard'); 
+        }
+
+        // 🚀 3. ተራ ተጠቃሚ (Customer) ከሆነ ወደ መደበኛው ዳሽቦርድ
+        return redirect()->route('dashboard');
     }
 
     /**

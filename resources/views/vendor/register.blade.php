@@ -19,19 +19,31 @@
             <p class="text-sm text-gray-500 mt-1">መደብርዎን በመክፈት እቃዎችን መሸጥ ይጀምሩ</p>
         </div>
 
+        <!-- Validation Errors Display -->
+        @if ($errors->any())
+            <div class="mb-4 bg-red-50 border-l-4 border-red-500 text-red-700 p-4 rounded-lg text-sm">
+                <p class="font-bold">እባክዎ የሚከተሉትን ስህተቶች ያርሙ፦</p>
+                <ul class="mt-1 list-disc list-inside">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <form action="{{ route('vendor.register.submit') }}" method="POST" class="space-y-5">
             @csrf
             
             <!-- Full Name / Store Name -->
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1">ሙሉ ስም / የድርጅት ስም</label>
-                <input type="text" name="name" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" placeholder="እባክዎ ስምዎን ያስገቡ">
+                <input type="text" name="name" value="{{ old('name') }}" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" placeholder="እባክዎ ስምዎን ያስገቡ">
             </div>
 
             <!-- Email -->
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1">ኢሜይል (Email)</label>
-                <input type="email" name="email" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" placeholder="name@example.com">
+                <input type="email" name="email" value="{{ old('email') }}" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" placeholder="name@example.com">
             </div>
 
             <!-- Password -->
@@ -54,8 +66,8 @@
 
         <!-- Footer link -->
         <div class="text-center mt-6">
-            <p class="text-sm text-gray-600">አካውንት አለዎት? 
-                <a href="{{ route('login') }}" class="text-indigo-600 font-semibold hover:underline">ግባ (Login)</a>
+            <p class="text-sm text-gray-600">አካውንት አለዎት?[cite: 7]
+                <a href="{{ route('login') }}" class="text-indigo-600 font-semibold hover:underline">ግባ (Login)</a>[cite: 7]
             </p>
         </div>
 

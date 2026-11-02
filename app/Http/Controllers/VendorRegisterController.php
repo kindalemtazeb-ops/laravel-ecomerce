@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Http\Controllers;
+
 use App\Models\Vendor;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -12,6 +13,8 @@ class VendorRegisterController extends Controller
     // የነጋዴ መመዝገቢያ ፎርም ማሳያ
     public function showRegisterForm()
     {
+        // 🔒 Security Check: አውቶማቲክ ወደ ዳሽቦርድ መውሰዱን በማንሳት ሁልጊዜም የምዝገባ/የመግቢያ ገጹ እንዲከፈት እናደርጋለን።
+        // ይህም ሌላ ሰው መጥቶ አዝራሩን ሲነካ ያለ ፓስወርድ የሰው ዳሽቦርድ እንዳይከፈት ይከላከላል።
         return view('vendor.register');
     }
 
@@ -40,6 +43,15 @@ class VendorRegisterController extends Controller
     // የክፍያ ገጽ ማሳያ
     public function showPaymentForm()
     {
+        $user = Auth::user();
+        if ($user) {
+            $vendor = Vendor::where('user_id', $user->id)->first();
+            // ቬንዶሩ ቀደም ሲል ትራንዛክሽን ልኮ ከነበረ ወደ ክፍያ ገጽ ተመልሶ እንዳይቸገር ወደ ዳሽቦርድ እንወስደዋለን
+            if ($vendor && !empty($vendor->transaction_id)) {
+                return redirect()->route('vendor.dashboard');
+            }
+        }
+
         return view('vendor.payment');
     }
 
@@ -61,11 +73,11 @@ class VendorRegisterController extends Controller
             ]
         );
 
-        return back()->with('success', 'የክፍያ መረጃዎ (Transaction ID: ' . $request->transaction_id . ') ተልኳል! አድሚኑ አረጋግጦ አካውንትዎን አክቲቭ ያደርገዋል።');
+        return redirect()->route('vendor.dashboard')->with('success', 'የክፍያ መረጃዎ ተልኳል! አድሚኑ እስኪያጸድቅ ይጠብቁ።');
     }
 
-    // የነጋዴው ዳሽቦርድ ማሳያ እና ስተተስ ማረጋገጫ
-  public function dashboard()
+    // የነጋዴው ዳሽቦርድ ማሳያ እና ስታተስ ማረጋገጫ
+    public function dashboard()
     {
         $user = Auth::user();
         $vendor = Vendor::where('user_id', $user->id)->first();
@@ -78,4 +90,5 @@ class VendorRegisterController extends Controller
         $productsCount = \App\Models\Product::where('vendor_id', $vendor->id)->count();
 
         return view('v-dashboard.index', compact('vendor', 'productsCount'));
-    }}
+    }
+}
