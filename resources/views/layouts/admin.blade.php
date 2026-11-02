@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - HABESHACART</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 font-sans antialiased">
+
+    <div class="flex h-screen overflow-hidden">
+        
+        <!-- 🟣 Sidebar (የግራ ንዑስ ማውጫ) -->
+        <aside class="w-64 bg-indigo-600 text-white flex flex-col shadow-lg hidden md:flex">
+            <!-- Logo / Brand -->
+            <div class="h-16 flex items-center px-6 text-xl font-black bg-indigo-700 tracking-wider">
+                🛒 HABESHACART
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="flex-1 px-4 py-6 space-y-2 text-sm font-semibold">
+                <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-indigo-700/40 text-indigo-100 transition">
+                    📊 Dashboard
+                </a>
+                <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-indigo-700/40 text-indigo-100 transition">
+                    📦 Products
+                </a>
+                <!-- 📦 ትክክለኛው የ Orders ራውት ከሌሎች ዲዛይን ጋር ተስተካክሎ -->
+                <a href="{{ route('admin.orders.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-indigo-700/40 text-indigo-100 transition">
+                    📦 Orders
+                </a>
+                <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-indigo-700/40 text-indigo-100 transition">
+                    👥 Users
+                </a>
+                <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-indigo-700/40 text-indigo-100 transition">
+                    ⭐ Customers
+                </a>
+                <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-indigo-700/40 text-indigo-100 transition">
+                    📈 Reports
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Wrapper -->
+        <div class="flex-1 flex flex-col overflow-y-auto">
+            
+            <!-- Topbar -->
+            <header class="h-16 bg-white border-b border-gray-200 flex justify-between items-center px-6 sticky top-0 z-30 shadow-sm">
+                <button class="text-gray-600 focus:outline-none md:hidden">
+                    ☰
+                </button>
+                <div class="text-sm font-bold text-gray-700 ml-auto flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-black">A</span>
+                    Admin
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <main class="p-6">
+                @yield('content')
+            </main>
+
+        </div>
+    </div>
+
+</body>
+</html>

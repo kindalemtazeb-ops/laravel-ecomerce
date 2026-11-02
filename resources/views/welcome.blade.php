@@ -1,64 +1,297 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="am">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WELCOME TO HABESHACART - MULTI-VENDOR E-COMMERCE</title>
+    <title>HABESHACART - Multi-Vendor E-Commerce Platform</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
-<body class="bg-gradient-to-tr from-indigo-900 via-purple-900 to-blue-900 h-screen flex items-center justify-center p-4 relative overflow-hidden">
+<body class="bg-gray-50 font-sans antialiased text-gray-800" x-data="{ wishlist: [] }">
 
-    <!-- Background Decorative Glowing Circles (Modern UI effect) -->
-    <div class="absolute -top-40 -left-40 w-96 h-96 bg-blue-500 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse"></div>
-    <div class="absolute -bottom-40 -right-40 w-96 h-96 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse"></div>
+    <!-- 🌐 Top Navigation Bar -->
+    <nav class="bg-slate-900 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16 gap-4">
+                
+                <!-- 1. Logo -->
+                <div class="flex items-center space-x-3 shrink-0">
+                    <a href="{{ url('/') }}" class="flex items-center gap-2">
+                        <span class="font-black text-xl tracking-wider text-indigo-400">🛒 HABESHACART</span>
+                    </a>
+                </div>
 
-    <!-- Main Card -->
-    <div class="relative bg-white/95 backdrop-blur-xl p-8 md:p-10 rounded-3xl shadow-2xl text-center max-w-lg w-full border border-white/20 transform transition duration-500 hover:scale-[1.01]">
+                <!-- Search Bar -->
+                <div class="hidden md:flex flex-1 max-w-md mx-4">
+                    <form action="{{ route('home') }}" method="GET" class="relative w-full">
+                        <input type="text" name="search" value="{{ request('search') }}" placeholder="ምርቶችን እዚህ ይፈልጉ (Search laptops, phones...)" 
+                               class="w-full bg-slate-800 text-white text-xs px-4 py-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder-gray-400 border border-slate-700">
+                        <button type="submit" class="absolute right-3 top-2 text-gray-400 text-xs hover:text-white">🔍</button>
+                    </form>
+                </div>
+
+                <!-- 3. Right Navigation Links -->
+                <div class="flex items-center space-x-4 sm:space-x-6 shrink-0">
+                    
+                    <!-- 🛒 Cart Link -->
+                    <a href="{{ route('cart.index') }}" class="relative flex items-center gap-1.5 text-gray-300 hover:text-white transition text-sm font-medium">
+                        <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z"></path>
+                        </svg>
+                        <span class="hidden sm:inline">Cart</span>
+
+                        @php
+                            $cartCount = session('cart') ? count(session('cart')) : 0;
+                        @endphp
+                        @if($cartCount > 0)
+                            <span class="absolute -top-2 -right-3 bg-indigo-500 text-white text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center shadow">
+                                {{ $cartCount }}
+                            </span>
+                        @endif
+                    </a>
+
+                    <!-- Login -->
+                    <a href="{{ route('login') }}" class="text-gray-300 hover:text-white text-sm font-semibold transition">
+                        Login
+                    </a>
+
+                    <!-- Register now -->
+                    <a href="{{ url('/vendor/register') }}" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2 rounded-xl transition shadow-md">
+                        Register now
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 🟢 Flash Success Notification -->
+    @if(session('success'))
+        <div class="bg-emerald-500 text-white px-4 py-2.5 shadow-md flex justify-between items-center max-w-xl mx-auto mt-4 rounded-xl text-sm font-medium">
+            <span>{{ session('success') }}</span>
+            <button onclick="this.parentElement.remove()" class="text-white hover:text-gray-200 text-lg font-bold ml-4 focus:outline-none">
+                &times;
+            </button>
+        </div>
+    @endif
+
+    <!-- 🎨 STEP 1: Hero Banner (የማስታወቂያ ፕሮሞሽን ባነር) -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+        <div class="relative bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-900 text-white rounded-3xl p-8 sm:p-12 overflow-hidden shadow-xl border border-indigo-700/30">
+            <div class="relative z-10 max-w-xl">
+                <span class="bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">🔥 Mega Ethiopian New Year Sale</span>
+                <h1 class="text-3xl sm:text-5xl font-black mt-4 leading-tight">ምርጥ ምርቶችን በታላቅ ቅናሽ ይግዙ!</h1>
+                <p class="text-indigo-200 text-sm mt-3 leading-relaxed">የሀገር ውስጥ እና የውጭ ምርቶችን በታማኝ ሱቆች በቅናሽ ዋጋ ያግኙ። ፈጣን ማድረስ እና ደህንነቱ የተጠበቀ የክፍያ አማራጭ።</p>
+                <div class="mt-6 flex flex-wrap gap-3">
+                    <a href="#products-section" class="bg-white text-indigo-900 hover:bg-indigo-50 font-black text-xs px-6 py-3 rounded-xl transition shadow-lg">
+                        Shop Now 🛒
+                    </a>
+                    <a href="{{ url('/vendor/products') }}" class="bg-indigo-600/50 hover:bg-indigo-600 text-white border border-indigo-400/40 font-bold text-xs px-6 py-3 rounded-xl transition">
+                        Become a Vendor 🏪
+                    </a>
+                </div>
+            </div>
+            <!-- Background Decorative Element -->
+            <div class="absolute -right-10 -bottom-10 opacity-20 text-[180px] select-none pointer-events-none">🛍️</div>
+        </div>
+    </div>
+
+    <!-- 📂 Category Navigation (ከእርስዎ ዳታቤዝ ጋር የተስተካከለ) -->
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <h3 class="text-xs font-black text-gray-400 uppercase tracking-wider mb-4">Browse Categories</h3>
+    <div class="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-none">
         
-        <!-- Icon / Logo Badge -->
-        <div class="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-indigo-500 to-blue-600 text-white rounded-2xl text-3xl mb-6 shadow-lg shadow-indigo-500/30">
-            🛒
-        </div>
+        <a href="{{ route('home') }}" 
+           class="px-5 py-2.5 rounded-2xl text-xs font-bold transition whitespace-nowrap {{ request('category') == '' ? 'bg-indigo-600 text-white shadow-md' : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50' }}">
+            ✨ All Products
+        </a>
 
-        <!-- Heading -->
-        <h1 class="text-3xl font-extrabold text-gray-900 mb-3 tracking-tight">
-            WELCOME TO <span class="bg-gradient-to-r from-indigo-600 to-blue-600 bg-clip-text text-transparent">HABESHACART</span>!
-        </h1>
-        <p class="text-gray-600 text-sm md:text-base mb-8 font-medium">
-            PLEASE CHOOSE YOUR ROLE BELOW TO CONTINUE EXPLORING OUR PLATFORM:
-        </p>
+        <a href="{{ route('home', ['category' => 'Electronics']) }}" 
+           class="px-5 py-2.5 rounded-2xl text-xs font-bold transition whitespace-nowrap {{ request('category') == 'Electronics' ? 'bg-indigo-600 text-white shadow-md' : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50' }}">
+            ⚡ Electronics
+        </a>
 
-        <!-- Role Selection Buttons -->
-        <div class="space-y-4">
-            
-            <!-- Customer Button -->
-            <a href="{{ route('products.index') }}" 
-               class="group relative flex items-center justify-center gap-3 w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white py-4 px-6 rounded-2xl font-bold shadow-lg shadow-blue-500/25 transition-all duration-300 transform hover:-translate-y-0.5 tracking-wide">
-                <span class="text-xl">🛍️</span>
-                <span class="text-sm md:text-base">I WANT TO BUY ITEMS (CUSTOMER)</span>
-                <svg class="w-5 h-5 ml-auto transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-                </svg>
-            </a>
+        <a href="{{ route('home', ['category' => 'Electronics & Laptops']) }}" 
+           class="px-5 py-2.5 rounded-2xl text-xs font-bold transition whitespace-nowrap {{ request('category') == 'Electronics & Laptops' ? 'bg-indigo-600 text-white shadow-md' : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50' }}">
+            💻 Electronics & Laptops
+        </a>
 
-            <!-- Vendor Button -->
-            <a href="{{ route('vendor.register') }}" 
-               class="group relative flex items-center justify-center gap-3 w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white py-4 px-6 rounded-2xl font-bold shadow-lg shadow-emerald-500/25 transition-all duration-300 transform hover:-translate-y-0.5 tracking-wide">
-                <span class="text-xl">🏪</span>
-                <span class="text-sm md:text-base">I WANT TO SELL & OPEN A STORE (VENDOR)</span>
-                <svg class="w-5 h-5 ml-auto transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-                </svg>
-            </a>
+        <a href="{{ route('home', ['category' => 'Mobile & Accessories']) }}" 
+           class="px-5 py-2.5 rounded-2xl text-xs font-bold transition whitespace-nowrap {{ request('category') == 'Mobile & Accessories' ? 'bg-indigo-600 text-white shadow-md' : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50' }}">
+            📱 Mobile & Accessories
+        </a>
 
-        </div>
+        <a href="{{ route('home', ['category' => 'Clothing & Fashion']) }}" 
+           class="px-5 py-2.5 rounded-2xl text-xs font-bold transition whitespace-nowrap {{ request('category') == 'Clothing & Fashion' ? 'bg-indigo-600 text-white shadow-md' : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50' }}">
+            👕 Clothing & Fashion
+        </a>
 
-        <!-- Footer Note -->
-        <div class="mt-8 pt-6 border-t border-gray-100 text-xs text-gray-400 tracking-widest font-semibold">
-            HABESHACART &bull; MULTI-VENDOR E-COMMERCE PLATFORM
-        </div>
+        <a href="{{ route('home', ['category' => 'Shoes & Bags']) }}" 
+           class="px-5 py-2.5 rounded-2xl text-xs font-bold transition whitespace-nowrap {{ request('category') == 'Shoes & Bags' ? 'bg-indigo-600 text-white shadow-md' : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50' }}">
+            👟 Shoes & Bags
+        </a>
+
+        <a href="{{ route('home', ['category' => 'Home & Kitchen']) }}" 
+           class="px-5 py-2.5 rounded-2xl text-xs font-bold transition whitespace-nowrap {{ request('category') == 'Home & Kitchen' ? 'bg-indigo-600 text-white shadow-md' : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50' }}">
+            🏠 Home & Kitchen
+        </a>
 
     </div>
+</div>
+
+           
+    <!-- 📦 STEP 3: Products Grid with Wishlist & Rating -->
+    <div id="products-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+        
+        <div class="flex justify-between items-center mb-6">
+            <div>
+                <h2 class="text-2xl font-black text-gray-900">Featured Products</h2>
+                <p class="text-xs text-gray-500">በቅርቡ የተለጠፉ እና ተወዳጅ የሆኑ ምርቶች</p>
+            </div>
+            <a href="{{ url('/vendor/products') }}" class="text-xs bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-xl transition font-bold shadow-sm">
+                🏪 Sell as Vendor
+            </a>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            @forelse($products ?? [] as $product)
+                <!-- 📦 ከዳታቤዝ የሚመጡ እውነተኛ ምርቶች -->
+                <div class="bg-white rounded-3xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-lg transition-all duration-300 flex flex-col justify-between group relative">
+                    
+                    <!-- Wishlist Heart Button -->
+                    <button @click="wishlist.includes({{ $product->id }}) ? wishlist = wishlist.filter(id => id !== {{ $product->id }}) : wishlist.push({{ $product->id }})"
+                            class="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-white/80 backdrop-blur border border-gray-100 flex items-center justify-center text-rose-500 shadow-sm hover:scale-110 transition">
+                        <span x-text="wishlist.includes({{ $product->id }}) ? '❤️' : '🤍'"></span>
+                    </button>
+
+                    <div>
+                        <div class="h-48 bg-gray-50 w-full overflow-hidden flex items-center justify-center relative">
+                            @if($product->image)
+                                <img src="{{ asset('storage/' . $product->image) }}" alt="{{ $product->name }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                            @else
+                                <span class="text-gray-400 text-xs font-semibold">No Image</span>
+                            @endif
+                            <span class="absolute bottom-2 left-2 bg-slate-900/70 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg backdrop-blur">
+                                {{ $product->vendor?->shop_name ?? 'HabeshaCart' }}
+                            </span>
+                        </div>
+
+                        <div class="p-5">
+                            <!-- Rating Stars -->
+                            <div class="flex items-center gap-1 mb-2 text-amber-400 text-xs">
+                                <span>★★★★★</span>
+                                <span class="text-gray-400 text-[10px] font-bold ml-1">(4.8)</span>
+                            </div>
+
+                            <h3 class="font-bold text-gray-900 text-sm mb-2 line-clamp-2 hover:text-indigo-600 transition">{{ $product->name }}</h3>
+                            <p class="text-indigo-600 font-black text-lg">{{ number_format($product->price, 2) }} ETB</p>
+                        </div>
+                    </div>
+
+                    <!-- Add to Cart Form -->
+                    <div class="p-5 pt-0">
+                        <form action="{{ route('cart.add', $product->id) }}" method="POST">
+                            @csrf
+                            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition shadow-md flex items-center justify-center gap-2">
+                                🛒 Add to Cart
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            @empty
+                <!-- 💻 ዳታቤዝ ውስጥ ዕቃ ከሌለ የሚታዩ ናሙና (Demo) ምርቶች -->
+                
+                <!-- Demo Product 1 -->
+                <div class="bg-white rounded-3xl shadow-sm border border-gray-200 p-5 flex flex-col justify-between group hover:shadow-lg transition">
+                    <div>
+                        <div class="h-48 bg-gray-100 rounded-2xl mb-4 flex items-center justify-center text-4xl group-hover:scale-105 transition">💻</div>
+                        <div class="flex items-center gap-1 mb-1 text-amber-400 text-xs">★★★★★ <span class="text-gray-400 text-[10px] ml-1">(4.9)</span></div>
+                        <h3 class="font-bold text-gray-900 text-sm line-clamp-2">HP EliteBook G6 Intel Core i5 8GB RAM 512GB SSD</h3>
+                        <p class="text-indigo-600 font-black text-lg mt-2">100,000.00 ETB</p>
+                    </div>
+                    <form action="{{ route('cart.add', 1) }}" method="POST" class="mt-4">
+                        @csrf
+                        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-xs transition">
+                            🛒 Add to Cart
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Demo Product 2 -->
+                <div class="bg-white rounded-3xl shadow-sm border border-gray-200 p-5 flex flex-col justify-between group hover:shadow-lg transition">
+                    <div>
+                        <div class="h-48 bg-gray-100 rounded-2xl mb-4 flex items-center justify-center text-4xl group-hover:scale-105 transition">📱</div>
+                        <div class="flex items-center gap-1 mb-1 text-amber-400 text-xs">★★★★☆ <span class="text-gray-400 text-[10px] ml-1">(4.5)</span></div>
+                        <h3 class="font-bold text-gray-900 text-sm line-clamp-2">Tecno Spark 20 Pro 256GB Storage 8GB RAM</h3>
+                        <p class="text-indigo-600 font-black text-lg mt-2">25,000.00 ETB</p>
+                    </div>
+                    <form action="{{ route('cart.add', 2) }}" method="POST" class="mt-4">
+                        @csrf
+                        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-xs transition">
+                            🛒 Add to Cart
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Demo Product 3 -->
+                <div class="bg-white rounded-3xl shadow-sm border border-gray-200 p-5 flex flex-col justify-between group hover:shadow-lg transition">
+                    <div>
+                        <div class="h-48 bg-gray-100 rounded-2xl mb-4 flex items-center justify-center text-4xl group-hover:scale-105 transition">🎧</div>
+                        <div class="flex items-center gap-1 mb-1 text-amber-400 text-xs">★★★★★ <span class="text-gray-400 text-[10px] ml-1">(5.0)</span></div>
+                        <h3 class="font-bold text-gray-900 text-sm line-clamp-2">Wireless Bluetooth Noise Cancelling Headset</h3>
+                        <p class="text-indigo-600 font-black text-lg mt-2">3,500.00 ETB</p>
+                    </div>
+                    <form action="{{ route('cart.add', 3) }}" method="POST" class="mt-4">
+                        @csrf
+                        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-xs transition">
+                            🛒 Add to Cart
+                        </button>
+                    </form>
+                </div>
+
+            @endforelse
+        </div>
+    </div>
+
+    <!-- 🦶 STEP 4: Professional E-Commerce Footer -->
+    <footer class="bg-slate-900 text-gray-400 pt-12 pb-8 border-t border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8 mb-8 text-xs">
+            <div>
+                <span class="font-black text-lg text-white">🛒 HABESHACART</span>
+                <p class="mt-3 text-gray-400 leading-relaxed">የኢትዮጵያ አስተማማኝ መልቲ-ቬንደር ኢ-ኮሜርስ ፕላትፎርም። ምርቶችን በቅናሽ ይግዙ ወይም የራስዎን ሱቅ ከፍተው ይሽጡ።</p>
+            </div>
+            <div>
+    <h4 class="font-bold text-white uppercase tracking-wider mb-3">Quick Links</h4>
+    <ul class="space-y-2">
+        <li><a href="{{ route('about') }}" class="hover:text-white transition">About Us</a></li>
+        <li><a href="{{ route('vendor.register') }}" class="hover:text-white transition">Become a Vendor</a></li>
+        <li><a href="{{ route('privacy') }}" class="hover:text-white transition">Privacy Policy</a></li>
+        <li><a href="{{ route('terms') }}" class="hover:text-white transition">Terms & Conditions</a></li>
+    </ul>
+</div>
+<div>
+    <h4 class="font-bold text-white uppercase tracking-wider mb-3">Customer Care</h4>
+    <ul class="space-y-2">
+        <li><a href="{{ route('contact') }}" class="hover:text-white transition">Help Center</a></li>
+        <li><a href="{{ route('contact') }}" class="hover:text-white transition">Track Order</a></li>
+        <li><a href="{{ route('contact') }}" class="hover:text-white transition">Returns & Refunds</a></li>
+        <li><a href="{{ route('contact') }}" class="hover:text-white transition">Contact Us</a></li>
+    </ul>
+</div>
+<div>
+    <h4 class="font-bold text-white uppercase tracking-wider mb-3">Payment Methods</h4>
+    <p class="text-gray-400 mb-3">በቴሌብር፣ በሲቢኢ ብር እና ባንክ ትራንስፈር በደህና ይክፈሉ፡</p>
+    <div class="flex gap-2">
+        <span class="bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-lg text-white font-bold text-[10px]">CBE Birr</span>
+        <span class="bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-lg text-white font-bold text-[10px]">Telebirr</span>
+        <span class="bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-lg text-white font-bold text-[10px]">BOA</span>
+    </div>
+</div>
+           
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-slate-800 pt-6 text-center text-[11px] text-gray-500">
+            © {{ date('Y') }} HabeshaCart. All rights reserved. Developed with ❤️ for Ethiopia.
+        </div>
+    </footer>
 
 </body>
 </html>

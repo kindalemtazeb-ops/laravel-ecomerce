@@ -59,23 +59,71 @@
             </div>
             <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-green-500">
                 <h3 class="text-gray-500 text-sm font-medium">የተለጠፉ እቃዎች</h3>
-                <p class="text-xl font-bold text-green-600 mt-2">{{ $productsCount ?? 0 }} እቃዎች</p>
+                <p class="text-xl font-bold text-green-600 mt-2">{{ $products->count() }} እቃዎች</p>
             </div>
         </div>
 
-        <!-- ዋና መቆጣጠሪያ ክፍል (የታችኛው ክፍል) -->
+        <!-- ዋና መቆጣጠሪያ ክፍል (የዕቃዎች ዝርዝር ማሳያ) -->
         <div class="bg-white p-6 rounded-lg shadow-md">
-            <h2 class="text-lg font-bold text-gray-800 mb-4">📦 እቃዎችን ማስተዳደሪያ</h2>
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-bold text-gray-800">📦 እቃዎችን ማስተዳደሪያ</h2>
+                @if($vendor->status == 'approved')
+                    <a href="{{ route('vendor.products.create') }}" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm transition">
+                        + አዲስ እቃ ይጫኑ (Add Product)
+                    </a>
+                @endif
+            </div>
             <p class="text-gray-600 text-sm mb-4">እዚህ ጋር አዳዲስ እቃዎችዎን ማስተዳደር እና የሸጡዋቸውን እቃዎች መከታተል ይችላሉ።</p>
-            
-            @if($vendor->status == 'approved')
-                <a href="{{ route('vendor.products.create') }}" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm inline-block transition">
-                    + አዲስ እቃ ይጫኑ (Add Product)
-                </a>
+
+            <!-- የዕቃዎች table ወይም ዝርዝር -->
+            @if($products->count() > 0)
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ምርት (Product)</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ዋጋ (Price)</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ስታተስ (Status)</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">እርምጃዎች (Actions)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            @foreach($products as $product)
+                                <tr>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                                        {{ $product->name }}
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        {{ number_format($product->price, 2) }} ETB
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
+                                            {{ $product->status == 'approved' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800' }}">
+                                            {{ ucfirst($product->status) }}
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium flex items-center gap-2">
+                                        <!-- ✏️ Edit አዝራር -->
+                                        <a href="{{ route('vendor.products.edit', $product->id) }}" class="bg-blue-50 text-blue-600 hover:bg-blue-100 px-3 py-1 rounded-md text-xs font-semibold transition">
+                                            አስተካክል (Edit)
+                                        </a>
+
+                                        <!-- 🗑️ Delete አዝራር -->
+                                        <form action="{{ route('vendor.products.destroy', $product->id) }}" method="POST" onsubmit="return confirm('እርግጠኛ ኖት ይህንን ምርት ማጥፋት ይፈልጋሉ?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="bg-red-50 text-red-600 hover:bg-red-100 px-3 py-1 rounded-md text-xs font-semibold transition">
+                                                አጥፋ (Delete)
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
             @else
-                <button disabled class="bg-gray-300 text-gray-500 px-4 py-2 rounded-lg text-sm cursor-not-allowed">
-                    🔒 እቃ ለመጫን የአድሚን ፈቃድ ይጠብቁ
-                </button>
+                <p class="text-gray-500 text-sm bg-gray-50 p-4 rounded-lg text-center">እስካሁን የለጠፉት ምርት የለም።</p>
             @endif
         </div>
     </div>

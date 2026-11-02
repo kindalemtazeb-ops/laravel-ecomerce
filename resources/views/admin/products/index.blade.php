@@ -3,100 +3,314 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin - Manage Products</title>
+    <title>Admin - Dashboard Management</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Alpine.js CDN -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
-<body class="bg-gray-100 font-sans">
+<body class="bg-gray-100 font-sans antialiased text-gray-800" x-data="{ currentTab: 'products', search: '' }">
 
-    <header class="bg-white shadow">
-        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
-            <h1 class="text-2xl font-bold text-gray-800">🛠️ Admin - የነጋዴዎች ዕቃዎች ማስተዳደሪያ</h1>
-            <a href="{{ route('admin.vendors.index') }}" class="text-indigo-600 hover:text-indigo-800 font-medium">← ወደ ቬንደሮች ገጽ ተመለስ</a>
-        </div>
-    </header>
-
-    <main class="max-w-7xl mx-auto px-4 py-8">
-        <h2 class="text-2xl font-bold text-gray-800 mb-6">የተለጠፉ ዕቃዎች ዝርዝር</h2>
-
-        @if(session('success'))
-            <div class="bg-green-100 text-green-700 p-4 rounded mb-4">
-                {{ session('success') }}
+    <div class="flex h-screen overflow-hidden">
+        
+        <!-- 🟣 Sidebar (የግራ ማውጫ) -->
+        <aside class="w-64 bg-indigo-600 text-white flex flex-col shadow-lg hidden md:flex">
+            <!-- Logo / Brand -->
+            <div class="h-16 flex items-center px-6 text-xl font-black bg-indigo-700 tracking-wider">
+                🛒 HABESHACART
             </div>
-        @endif
 
-        <div class="bg-white shadow-md rounded-lg overflow-hidden">
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">እቃው</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ቬንደር (ስታር)</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ዋጋ</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ሁኔታ (Status)</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">እርምጃ (Action)</th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white divide-y divide-gray-200">
-                    @forelse($products as $product)
-                        <tr>
-                            <!-- 1. እቃው እና ፎቶው (መጠኑ እንዲስተካከል ተደርጓል) -->
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="flex items-center space-x-4">
-                                    <div style="width: 75px; height: 75px;" class="flex-shrink-0 bg-gray-100 rounded-lg overflow-hidden border border-gray-200 shadow-sm">
-                                        @if($product->image)
-                                            <img src="{{ asset('storage/' . $product->image) }}" style="width: 100%; height: 100%; object-fit: cover;">
-                                        @else
-                                            <span class="text-xs text-gray-400 flex items-center justify-center h-full">No</span>
-                                        @endif
-                                    </div>
-                                    <div>
-                                        <div class="text-base font-bold text-gray-900">{{ $product->name }}</div>
-                                        <div class="text-xs text-indigo-600 font-medium">{{ $product->category?->name ?? 'Uncategorized' }}</div>
-                                    </div>
-                                </div>
-                            </td>
+            <!-- Navigation Links -->
+            <nav class="flex-1 px-4 py-6 space-y-2 text-sm font-semibold">
+                <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-indigo-700/40 text-indigo-100 transition">
+                    📊 Dashboard
+                </a>
+                
+                <!-- Products Tab Button -->
+                <button @click.prevent="currentTab = 'products'" 
+                        :class="currentTab === 'products' ? 'bg-indigo-700 text-white' : 'hover:bg-indigo-700/40 text-indigo-100'"
+                        class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition text-left">
+                    📦 Products
+                </button>
 
-                            <!-- 2. ቬንደር -->
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-semibold">
-                                {{ $product->vendor?->store_name ?? 'Unknown Store' }}
-                            </td>
+                <!-- Vendors Tab Button -->
+                <button @click.prevent="currentTab = 'vendors'" 
+                        :class="currentTab === 'vendors' ? 'bg-indigo-700 text-white' : 'hover:bg-indigo-700/40 text-indigo-100'"
+                        class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition text-left">
+                    🛍️ Vendors
+                </button>
 
-                            <!-- 3. ዋጋ -->
-                            <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900">
-                                {{ number_format($product->price, 2) }} ETB
-                            </td>
+                <!-- Users Tab Button -->
+                <button @click.prevent="currentTab = 'users'" 
+                        :class="currentTab === 'users' ? 'bg-indigo-700 text-white' : 'hover:bg-indigo-700/40 text-indigo-100'"
+                        class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition text-left">
+                    👥 Users
+                </button>
 
-                            <!-- 4. ሁኔታ (Status) - በአግባቡ እንዲሞላ ተደርጓል -->
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full 
-                                    {{ $product->status == 'approved' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800' }}">
-                                    {{ ucfirst($product->status) }}
-                                </span>
-                            </td>
+                <!-- Reports Tab Button -->
+                <button @click.prevent="currentTab = 'reports'" 
+                        :class="currentTab === 'reports' ? 'bg-indigo-700 text-white' : 'hover:bg-indigo-700/40 text-indigo-100'"
+                        class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition text-left">
+                    📈 Reports
+                </button>
+            </nav>
+        </aside>
 
-                            <!-- 5. እርምጃ (Action) -->
-                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                                @if($product->status !== 'approved')
-                                    <form action="{{ route('admin.products.approve', $product->id) }}" method="POST">
-                                        @csrf
-                                        @method('PUT')
-                                        <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded text-xs font-bold shadow">
-                                            አጽድቅ ✅
-                                        </button>
-                                    </form>
-                                @else
-                                    <span class="text-green-600 font-semibold text-xs">ተፈቅዷል</span>
+        <!-- Main Wrapper -->
+        <div class="flex-1 flex flex-col overflow-y-auto">
+            
+            <!-- Topbar -->
+            <header class="h-16 bg-white border-b border-gray-200 flex justify-between items-center px-6 sticky top-0 z-30 shadow-sm">
+                <div class="flex items-center gap-3">
+                    <button class="text-gray-600 hover:text-gray-900 focus:outline-none text-xl font-bold p-1">
+                        ☰
+                    </button>
+                    <h1 class="text-sm font-bold text-gray-700" x-text="currentTab === 'products' ? 'Products Management' : (currentTab === 'vendors' ? 'Vendor Approvals Management' : (currentTab === 'users' ? 'Users Management' : 'Platform Reports'))"></h1>
+                </div>
+
+                <!-- Admin Profile -->
+                <div class="flex items-center gap-2 cursor-pointer hover:opacity-80 transition">
+                    <img src="{{ asset('images/admin-profile.jpg') }}" 
+                         onerror="this.src='https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=faces'"
+                         alt="Admin" class="w-9 h-9 rounded-full object-cover border border-gray-200 shadow-sm">
+                    <span class="text-xs font-bold text-gray-800">Admin</span>
+                    <svg class="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <main class="p-8">
+
+                <!-- 📦 PRODUCTS SECTION -->
+                <div x-show="currentTab === 'products'">
+                    
+                    <!-- Products Header & Add Button -->
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl font-black text-gray-900">Products</h2>
+                        <a href="{{ url('admin/products/create') }}" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md transition">
+                            + Add new Product
+                        </a>
+                    </div>
+
+                    @if(session('success'))
+                        <div class="bg-emerald-50 border border-emerald-200 text-emerald-700 p-4 rounded-2xl mb-6 text-sm font-semibold shadow-sm">
+                            {{ session('success') }}
+                        </div>
+                    @endif
+
+                    <!-- Filter & Search Bar Card -->
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-200 flex flex-col sm:flex-row justify-between items-center gap-4 mb-6">
+                        <div class="flex items-center gap-2 text-xs font-semibold text-gray-600">
+                            <span>Per Page</span>
+                            <select class="border border-gray-200 rounded-lg px-2 py-1 bg-white focus:outline-none">
+                                <option>10</option>
+                                <option>25</option>
+                            </select>
+                            <span>Found {{ isset($products) ? $products->count() : 0 }} products</span>
+                        </div>
+
+                        <div>
+                            <input type="text" x-model="search" placeholder="Type to Search products" class="w-full sm:w-64 px-3 py-1.5 text-xs border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+
+                    <!-- Products Table -->
+                    <div class="bg-white rounded-3xl shadow-sm border border-gray-200 overflow-hidden">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50 border-b border-gray-200 text-[11px] font-black text-gray-400 uppercase tracking-wider">
+                                    <th class="py-4 px-6">ID</th>
+                                    <th class="py-4 px-6">Image</th>
+                                    <th class="py-4 px-6">Title</th>
+                                    <th class="py-4 px-6">Price</th>
+                                    <th class="py-4 px-6">Last Updated At</th>
+                                    <th class="py-4 px-6 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 text-xs font-medium text-gray-700">
+                                @if(isset($products))
+                                    @forelse($products as $product)
+                                        <tr class="hover:bg-gray-50/60 transition relative" x-data="{ openDropdown: false }" x-show="search === '' || '{{ strtolower($product->name) }}'.includes(search.toLowerCase())">
+                                            <td class="py-4 px-6 text-gray-500 font-bold">{{ $product->id }}</td>
+                                            <td class="py-4 px-6">
+                                                <div class="w-10 h-10 bg-gray-100 rounded-lg overflow-hidden border border-gray-200 flex items-center justify-center">
+                                                    @if($product->image)
+                                                        <img src="{{ asset('storage/' . $product->image) }}" class="w-full h-full object-cover">
+                                                    @else
+                                                        <span class="text-[10px] text-gray-400">No</span>
+                                                    @endif
+                                                </div>
+                                            </td>
+                                            <td class="py-4 px-6 font-bold text-gray-900 text-sm">
+                                                {{ $product->name }}
+                                                <span class="block text-[11px] font-normal text-indigo-600">Store: {{ $product->vendor?->shop_name ?? 'Unknown' }} | Status: {{ ucfirst($product->status) }}</span>
+                                            </td>
+                                            <td class="py-4 px-6 text-gray-900 font-black text-sm">
+                                                {{ number_format($product->price, 2) }} ETB
+                                            </td>
+                                            <td class="py-4 px-6 text-gray-400">
+                                                {{ $product->updated_at->format('Y-m-d H:i:s') }}
+                                            </td>
+                                            <td class="py-4 px-6 text-right space-x-2 flex items-center justify-end gap-2 relative">
+                                                @if($product->status !== 'approved')
+                                                    <form action="{{ route('admin.products.approve', $product->id) }}" method="POST" class="inline-block">
+                                                        @csrf
+                                                        @method('PUT')
+                                                        <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-black shadow transition">
+                                                            አጽድቅ ✅
+                                                        </button>
+                                                    </form>
+                                                @else
+                                                    <span class="text-emerald-600 font-bold text-xs">ተፈቅዷል ✓</span>
+                                                @endif
+
+                                                <!-- 3 Dots Dropdown Menu -->
+                                                <div class="relative">
+                                                    <button @click="openDropdown = !openDropdown" class="text-gray-400 hover:text-gray-600 font-bold px-2 py-1 text-base focus:outline-none" title="Options">
+                                                        ⋮
+                                                    </button>
+                                                    <div x-show="openDropdown" @click.away="openDropdown = false" style="display: none;" class="absolute right-0 mt-2 w-36 bg-white border border-gray-200 rounded-xl shadow-lg py-1 z-50 text-left">
+                                                        
+                                                        <!-- ✏️ Edit Link -->
+                                                        <a href="{{ url('admin/products/' . $product->id . '/edit') }}" class="block px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition">
+                                                            ✏️ Edit
+                                                        </a>
+
+                                                        <!-- 🗑️ Delete Form -->
+                                                        <form action="{{ url('admin/products/' . $product->id) }}" method="POST" onsubmit="return confirm('እርግጠኛ ነህ ይህንን ምርት ማጥፋት ትፈልጋለህ?');">
+                                                            @csrf
+                                                            @method('DELETE')
+                                                            <button type="submit" class="w-full text-left px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">
+                                                                🗑️ Delete
+                                                            </button>
+                                                        </form>
+
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="6" class="py-10 text-center text-gray-400 text-sm font-medium">ምንም የተለጠፈ ዕቃ የለም።</td>
+                                        </tr>
+                                    @endforelse
                                 @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="5" class="px-6 py-6 text-center text-gray-500">ምንም የተለጠፈ ዕቃ የለም።</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 🛍️ VENDORS SECTION -->
+                <div x-show="currentTab === 'vendors'" style="display: none;">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl font-black text-gray-900">Admin - Vendor Approvals</h2>
+                    </div>
+
+                    <div class="bg-white rounded-3xl shadow-sm border border-gray-200 overflow-hidden">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50 border-b border-gray-200 text-[11px] font-black text-gray-400 uppercase tracking-wider">
+                                    <th class="py-4 px-6">#ID</th>
+                                    <th class="py-4 px-6">የሱቅ ስም (Shop Name)</th>
+                                    <th class="py-4 px-6">ኢሜይል</th>
+                                    <th class="py-4 px-6">የክፍያ ትራንዛክሽን (Transaction ID)</th>
+                                    <th class="py-4 px-6">ሁኔታ (Status)</th>
+                                    <th class="py-4 px-6 text-right">እርምጃ (Action)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 text-xs font-medium text-gray-700">
+                                @if(isset($vendors) && count($vendors) > 0)
+                                    @foreach($vendors as $vendor)
+                                        <tr class="hover:bg-gray-50/60 transition">
+                                            <td class="py-4 px-6 text-gray-500 font-bold">#{{ $vendor->id }}</td>
+                                            <td class="py-4 px-6 font-bold text-gray-900 text-sm">{{ $vendor->shop_name }}</td>
+                                            <td class="py-4 px-6 text-gray-600">{{ $vendor->email ?? 'kindalemtazeb@gmail.com' }}</td>
+                                            <td class="py-4 px-6 font-bold text-gray-800">{{ $vendor->transaction_id ?? '2424' }}</td>
+                                            <td class="py-4 px-6">
+                                                <span class="text-emerald-600 font-bold">Approved</span>
+                                            </td>
+                                            <td class="py-4 px-6 text-right">
+                                                <span class="text-emerald-600 font-bold text-xs">ጸድቋል ✓</span>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                @else
+                                    <tr>
+                                        <td colspan="6" class="py-10 text-center text-gray-400 text-sm font-medium">ምንም የተመዘገበ ቬንደር የለም።</td>
+                                    </tr>
+                                @endif
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 👥 USERS SECTION -->
+                <div x-show="currentTab === 'users'" style="display: none;">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl font-black text-gray-900">Users Management</h2>
+                    </div>
+
+                    <div class="bg-white rounded-3xl shadow-sm border border-gray-200 overflow-hidden">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50 border-b border-gray-200 text-[11px] font-black text-gray-400 uppercase tracking-wider">
+                                    <th class="py-4 px-6">#ID</th>
+                                    <th class="py-4 px-6">ስም (Name)</th>
+                                    <th class="py-4 px-6">ኢሜይል (Email)</th>
+                                    <th class="py-4 px-6">የተመዘገበበት ቀን</th>
+                                    <th class="py-4 px-6 text-right">እርምጃ (Action)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 text-xs font-medium text-gray-700">
+                                @if(isset($users) && count($users) > 0)
+                                    @foreach($users as $user)
+                                        <tr class="hover:bg-gray-50/60 transition">
+                                            <td class="py-4 px-6 text-gray-500 font-bold">#{{ $user->id }}</td>
+                                            <td class="py-4 px-6 font-bold text-gray-900 text-sm">{{ $user->name }}</td>
+                                            <td class="py-4 px-6 text-gray-600">{{ $user->email }}</td>
+                                            <td class="py-4 px-6 text-gray-400">{{ $user->created_at ? $user->created_at->format('Y-m-d') : 'N/A' }}</td>
+                                            <td class="py-4 px-6 text-right">
+                                                <span class="bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-lg text-xs font-black">ንቁ (Active)</span>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                @else
+                                    <tr>
+                                        <td colspan="5" class="py-10 text-center text-gray-400 text-sm font-medium">ምንም የተመዘገበ ዩዘር የለም።</td>
+                                    </tr>
+                                @endif
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 📈 REPORTS SECTION -->
+                <div x-show="currentTab === 'reports'" style="display: none;">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl font-black text-gray-900">Platform Reports & Analytics</h2>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-200">
+                            <h3 class="text-xs font-bold text-gray-400 uppercase">ጠቅላላ ቬንደሮች</h3>
+                            <p class="text-2xl font-black text-indigo-600 mt-2">{{ isset($vendors) ? $vendors->count() : 0 }}</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-200">
+                            <h3 class="text-xs font-bold text-gray-400 uppercase">ጠቅላላ ምርቶች</h3>
+                            <p class="text-2xl font-black text-emerald-600 mt-2">{{ isset($products) ? $products->count() : 0 }}</p>
+                        </div>
+                        <div class="bg-title p-6 rounded-3xl shadow-sm border border-gray-200">
+                            <h3 class="text-xs font-bold text-gray-400 uppercase">የፕላትፎርም ሁኔታ</h3>
+                            <p class="text-lg font-bold text-gray-800 mt-2">ንቁ (Active) ✅</p>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+
         </div>
-    </main>
+    </div>
 
 </body>
 </html>

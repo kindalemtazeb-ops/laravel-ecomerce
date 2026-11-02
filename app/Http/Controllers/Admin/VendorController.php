@@ -9,13 +9,11 @@ use Illuminate\Http\Request;
 class VendorController extends Controller
 {
     // የተመዘገቡ ነጋዴዎች ዝርዝር ማሳያ
-    public function index()
-    {
-        // ከ User ሞዴል ጋር በማቀናጀት መረጃውን ማምጣት
-        $vendors = Vendor::with('user')->latest()->get();
-        return view('admin.vendors.index', compact('vendors'));
-    }
-
+   public function index()
+{
+    $vendors = Vendor::all(); // ወይም Paginate
+    return view('admin.vendors.index', compact('vendors'));
+}
     // ነጋዴውን ማጽደቅ (Approve ማድረግ)
     public function approve($id)
     {

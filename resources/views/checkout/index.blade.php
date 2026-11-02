@@ -3,136 +3,134 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Checkout - F-Commerce</title>
+    <title>Checkout - HABESHACART</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-gradient-to-br from-gray-50 via-gray-100 to-indigo-50 min-h-screen font-sans">
+<body class="bg-gray-50 min-h-screen font-sans antialiased text-gray-800">
 
-    <!-- Header -->
-    <header class="bg-white shadow-sm border-b sticky top-0 z-50">
-        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
-            <h1 class="text-2xl font-extrabold text-gray-900">
-                <a href="{{ route('products.index') }}" class="flex items-center gap-2 hover:text-indigo-600 transition">
-                    🛒 <span class="bg-gradient-to-r from-indigo-600 to-blue-600 bg-clip-text text-transparent">E-Commerce Shop</span>
+    <!-- Top Header -->
+    <header class="bg-white border-b sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 h-16 flex justify-between items-center">
+            <h1 class="text-xl font-extrabold text-gray-900">
+                <a href="{{ route('products.index') }}" class="flex items-center gap-2">
+                    🛒 <span class="bg-gradient-to-r from-indigo-600 to-blue-600 bg-clip-text text-transparent">HABESHACART</span>
                 </a>
             </h1>
-            <span class="text-sm font-medium text-gray-500 bg-gray-100 px-3 py-1 rounded-full">Secure Checkout</span>
+            <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">Secure Checkout</span>
         </div>
     </header>
 
-    <main class="max-w-6xl mx-auto px-4 py-10">
+    <main class="max-w-5xl mx-auto px-4 py-6">
         
         <!-- Page Title -->
-        <div class="text-center mb-10">
-            <h2 class="text-3xl font-extrabold text-gray-900">የትዕዛዝ ማረጋገጫ እና ክፍያ (Checkout)</h2>
-            <p class="text-sm text-gray-500 mt-1">እቃው የሚደርስበትን አድራሻ በመሙላት ክፍያዎን ያጠናቅቁ</p>
+        <div class="text-center mb-6">
+            <h2 class="text-2xl font-black text-gray-900">የትዕዛዝ ማረጋገጫ እና ክፍያ (Checkout)</h2>
+            <p class="text-xs text-gray-500 mt-1">አድራሻዎን በመሙላት ክፍያውን ያጠናቅቁ</p>
         </div>
 
         @if(session('error'))
-            <div class="bg-red-50 border-l-4 border-red-500 text-red-700 p-4 rounded-xl shadow-sm mb-6 max-w-2xl mx-auto">
+            <div class="bg-red-50 border border-red-200 text-red-700 p-3 rounded-xl mb-4 text-sm">
                 {{ session('error') }}
             </div>
         @endif
 
-        <!-- Two Column Grid Layout (Shopify / Amazon Style) -->
-        <form action="{{ route('checkout.store') }}" method="POST" class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <!-- Form Layout -->
+        <form action="{{ route('checkout.store') }}" method="POST" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
             @csrf
 
-            <!-- LEFT SIDE: Shipping & Payment Details (7 Cols) -->
-            <div class="lg:col-span-7 space-y-6">
+            <!-- LEFT SIDE: Address & Payment (7 Cols) -->
+            <div class="lg:col-span-7 space-y-4">
                 
-                <div class="bg-white shadow-xl rounded-2xl p-6 md:p-8 border border-gray-100 space-y-6">
-                    <h3 class="text-lg font-bold text-gray-800 border-b pb-3 flex items-center gap-2">
+                <!-- Shipping Address Box -->
+                <div class="bg-white shadow-sm rounded-2xl p-5 border border-gray-100 space-y-4">
+                    <h3 class="text-sm font-bold text-gray-800 border-b pb-2 flex items-center gap-2">
                         📦 የማድረሻ አድራሻ እና ስልክ
                     </h3>
 
-                    <!-- Shipping Address -->
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-2">Shipping Address</label>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">Shipping Address</label>
                         <input type="text" name="shipping_address" required placeholder="e.g. Debark, University Road" 
-                               class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                               class="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
 
-                    <!-- Phone Number -->
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-2">Phone Number</label>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">Phone Number</label>
                         <input type="text" name="phone" required placeholder="e.g. 0912345678" 
-                               class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                               class="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
                 </div>
 
-                <div class="bg-white shadow-xl rounded-2xl p-6 md:p-8 border border-gray-100 space-y-6">
-                    <h3 class="text-lg font-bold text-gray-800 border-b pb-3 flex items-center gap-2">
+                <!-- Payment Method Box -->
+                <div class="bg-white shadow-sm rounded-2xl p-5 border border-gray-100 space-y-4">
+                    <h3 class="text-sm font-bold text-gray-800 border-b pb-2 flex items-center gap-2">
                         💳 የክፍያ አማራጭ (Payment Method)
                     </h3>
 
-                    <!-- Payment Method Selection -->
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-2">Payment Gateway</label>
-                        <select id="payment_method" name="payment_method" class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" required>
-                            <option value="chapa">Chapa (Chapa Payment Gateway)</option>
-                            <option value="telebirr">Telebirr (Mobile Payment)</option>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">Payment Gateway</label>
+                        <select id="payment_method" name="payment_method" class="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+                            <option value="chapa">Chapa Payment Gateway</option>
+                            <option value="telebirr" selected>Telebirr (Mobile Payment)</option>
                         </select>
                     </div>
 
-                    <!-- Telebirr Manual Payment Box -->
-                    <div id="telebirr-info" class="hidden bg-yellow-50 border border-yellow-200 rounded-2xl p-5 space-y-3 transition-all duration-300">
+                    <!-- Telebirr Instruction Box -->
+                    <div id="telebirr-info" class="bg-yellow-50/70 border border-yellow-200 rounded-xl p-4 space-y-2">
                         <div class="flex items-center space-x-2">
-                            <span class="text-2xl">📱</span>
-                            <h4 class="text-base font-bold text-yellow-900">የቴሌብር የክፍያ መመሪያ (Telebirr Payment)</h4>
+                            <span>📱</span>
+                            <h4 class="text-xs font-bold text-yellow-900">የቴሌብር የክፍያ መመሪያ</h4>
                         </div>
-                        <p class="text-sm text-yellow-800">
-                            እባክዎ ጠቅላላ ክፍያውን ከታች ባለው የቴሌብር አካውንት ገቢ ያድርጉ፡
-                        </p>
-                        <div class="bg-white p-4 rounded-xl border border-yellow-300 text-sm font-semibold text-gray-800 space-y-1.5 shadow-inner">
-                            <p>👤 <span class="text-gray-500 font-normal">ስም (Account Name):</span> <span class="text-indigo-700 font-bold">Kindalem Tazeb Belete</span></p>
-                            <p>📞 <span class="text-gray-500 font-normal">የቴሌብር ቁጥር (Phone Number):</span> <span class="text-indigo-700 font-bold">0919967772</span></p>
+                        <p class="text-xs text-yellow-800">ክፍያውን ከታች ባለው አካውንት ገቢ ያድርጉ፡</p>
+                        <div class="bg-white p-3 rounded-lg border border-yellow-200 text-xs font-medium space-y-1">
+                            <p>👤 <span class="text-gray-500">ስም:</span> <strong class="text-indigo-600">Kindalem Tazeb Belete</strong></p>
+                            <p>📞 <span class="text-gray-500">ቁጥር:</span> <strong class="text-indigo-600">0919967772</strong></p>
                         </div>
-                        <p class="text-xs text-yellow-700">
-                            * ክፍያውን እንደፈጸሙ <strong>"Place Order Now"</strong> የሚለውን ይጫኑ። አድሚኑ ክፍያውን አረጋግጦ ትዕዛዝዎን ያጸድቃል።
-                        </p>
                     </div>
                 </div>
 
             </div>
 
-            <!-- RIGHT SIDE: Order Summary Card (5 Cols) -->
+            <!-- RIGHT SIDE: Order Summary (5 Cols) -->
             <div class="lg:col-span-5">
-                <div class="bg-white shadow-xl rounded-2xl p-6 md:p-8 border border-gray-100 sticky top-24 space-y-6">
-                    <h3 class="text-xl font-bold text-gray-900 border-b pb-4">📋 Order Summary</h3>
+                <div class="bg-white shadow-sm rounded-2xl p-5 border border-gray-100 sticky top-20 space-y-4">
+                    <h3 class="text-sm font-bold text-gray-900 border-b pb-3">📋 Order Summary</h3>
                     
                     @php $total = 0; @endphp
-                    <ul class="divide-y divide-gray-200 max-h-60 overflow-y-auto pr-1 space-y-3">
+                    <ul class="divide-y divide-gray-100 max-h-48 overflow-y-auto pr-1 space-y-2">
                         @foreach(session('cart', []) as $details)
-                            @php $total += $details['price'] * $details['quantity']; @endphp
-                            <li class="py-2.5 flex justify-between items-center text-sm text-gray-700">
+                            @php 
+                                $subtotal = $details['price'] * $details['quantity'];
+                                $total += $subtotal; 
+                            @endphp
+                            <li class="py-2 flex justify-between items-center text-xs text-gray-700">
                                 <div>
-                                    <span class="font-semibold text-gray-900 block">{{ $details['name'] }}</span>
-                                    <span class="text-xs text-gray-500">Qty: x{{ $details['quantity'] }}</span>
+                                    <span class="font-bold text-gray-900 block">{{ $details['name'] }}</span>
+                                    <!-- 💡 እዚህ ጋር የዕቃው ትክክለኛ ብዛት እና Subtotal በሰንጠረዡ ውስጥ በትክክል ይስተካከላል -->
+                                    <span class="text-gray-400">Qty: x{{ $details['quantity'] }}</span>
                                 </div>
-                                <span class="font-bold text-gray-800">{{ number_format($details['price'] * $details['quantity'], 2) }} ETB</span>
+                                <span class="font-bold text-gray-800">{{ number_format($subtotal, 2) }} ETB</span>
                             </li>
                         @endforeach
                     </ul>
 
-                    <div class="border-t pt-4 space-y-2">
-                        <div class="flex justify-between text-sm text-gray-600">
+                    <div class="border-t pt-3 space-y-1.5 text-xs">
+                        <div class="flex justify-between text-gray-500">
                             <span>Subtotal</span>
                             <span>{{ number_format($total, 2) }} ETB</span>
                         </div>
-                        <div class="flex justify-between text-sm text-gray-600">
+                        <div class="flex justify-between text-gray-500">
                             <span>Shipping</span>
-                            <span class="text-green-600 font-semibold">Free</span>
+                            <span class="text-green-600 font-bold">Free</span>
                         </div>
-                        <div class="flex justify-between font-extrabold text-xl text-gray-900 border-t pt-3">
-                            <span>Total Amount:</span>
+                        <div class="flex justify-between font-extrabold text-base text-gray-900 border-t pt-2">
+                            <span>Total:</span>
                             <span class="text-indigo-600">{{ number_format($total, 2) }} ETB</span>
                         </div>
                     </div>
 
                     <!-- Submit Button -->
-                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-6 rounded-xl shadow-lg hover:shadow-indigo-500/30 transition duration-300 text-center text-base">
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-xl shadow-md transition text-sm text-center">
                         Place Order Now 🚀
                     </button>
                 </div>
@@ -155,7 +153,6 @@
                 }
             }
 
-            // ገጹ ሲከፈት እና አማራጩ ሲቀየር ይፈትሻል
             toggleTelebirrInfo();
             paymentSelect.addEventListener('change', toggleTelebirrInfo);
         });
