@@ -16,11 +16,22 @@ use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\VendorController as AdminVendorController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 
+use Illuminate\Support\Facades\Session;
+
 /*
 |--------------------------------------------------------------------------
 | Web Routes - HabeshaCart Platform
 |--------------------------------------------------------------------------
 */
+
+// 🌐 0. የቋንቋ መቀየሪያ ራውት (Language Switcher Route - አንዴ ብቻ በትክክል ተቀምጧል)
+Route::get('lang/{locale}', function ($locale) {
+    if (in_array($locale, ['am', 'om', 'ti', 'ar', 'en'])) {
+        Session::put('locale', $locale);
+        session(['locale' => $locale]);
+    }
+    return redirect()->back();
+})->name('change.lang');
 
 // 1. 🌐 ዋናው መነሻ ገጽ (ሆምፔጅ - ከ Search እና Category ማጣሪያዎች ጋር)
 Route::get('/', function (Request $request) {
@@ -87,7 +98,7 @@ Route::get('/dashboard', function () {
 // ==========================================
 Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
     
-    // 📦 አድሚን ዳሽቦርድ (Products, Vendors, Users, Orders በአንድ ላይ በ AdminProductController የሚመሩበት)
+    // 📦 አድሚን ዳሽቦርድ (Products, Vendors, Users, Orders በአንድ ላይ)
     Route::get('/products', [AdminProductController::class, 'index'])->name('products.index');
     
     // 📦 የኦርደር ስቴተስን ለማሻሻል

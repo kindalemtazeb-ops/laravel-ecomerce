@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="am">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit Product - Admin Dashboard</title>
+    <title>{{ __('Edit Product') }} - Admin Dashboard</title>
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-gray-100 font-sans antialiased text-gray-800">
@@ -13,9 +13,9 @@
             
             <!-- Header -->
             <div class="flex justify-between items-center mb-6 border-b pb-4">
-                <h2 class="text-2xl font-black text-gray-900">✏️ Edit Product: {{ $product->name }}</h2>
+                <h2 class="text-2xl font-black text-gray-900">✏️ {{ __('Edit Product') }}: {{ $product->name }}</h2>
                 <a href="{{ route('admin.products.index') }}" class="text-xs font-bold text-indigo-600 hover:text-indigo-800">
-                    &larr; Back to Dashboard
+                    &larr; {{ __('Back to Dashboard') }}
                 </a>
             </div>
 
@@ -37,13 +37,13 @@
 
                 <!-- Product Name -->
                 <div>
-                    <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Product Name</label>
+                    <label class="block text-xs font-bold text-gray-700 uppercase mb-2">{{ __('Product Name') }}</label>
                     <input type="text" name="name" value="{{ old('name', $product->name) }}" required class="w-full px-4 py-2.5 text-xs border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
 
                 <!-- Category -->
                 <div>
-                    <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Category</label>
+                    <label class="block text-xs font-bold text-gray-700 uppercase mb-2">{{ __('Category') }}</label>
                     <select name="category_id" required class="w-full px-4 py-2.5 text-xs border border-gray-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
                         @foreach($categories as $category)
                             <option value="{{ $category->id }}" {{ $product->category_id == $category->id ? 'selected' : '' }}>
@@ -56,24 +56,24 @@
                 <!-- Price & Stock -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Price (ETB)</label>
+                        <label class="block text-xs font-bold text-gray-700 uppercase mb-2">{{ __('Price') }} (ETB)</label>
                         <input type="number" step="0.01" name="price" value="{{ old('price', $product->price) }}" required class="w-full px-4 py-2.5 text-xs border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Stock</label>
+                        <label class="block text-xs font-bold text-gray-700 uppercase mb-2">{{ __('Stock') }}</label>
                         <input type="number" name="stock" value="{{ old('stock', $product->stock) }}" required class="w-full px-4 py-2.5 text-xs border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
                 </div>
 
                 <!-- Description -->
                 <div>
-                    <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Description</label>
+                    <label class="block text-xs font-bold text-gray-700 uppercase mb-2">{{ __('Description') }}</label>
                     <textarea name="description" rows="4" class="w-full px-4 py-2.5 text-xs border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">{{ old('description', $product->description) }}</textarea>
                 </div>
 
                 <!-- Product Image -->
                 <div>
-                    <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Product Image</label>
+                    <label class="block text-xs font-bold text-gray-700 uppercase mb-2">{{ __('Product Image') }}</label>
                     @if($product->image)
                         <div class="mb-3">
                             <img src="{{ asset('storage/' . $product->image) }}" class="w-20 h-20 object-cover rounded-xl border border-gray-200">
@@ -85,10 +85,10 @@
                 <!-- Submit Button -->
                 <div class="flex justify-end gap-3 pt-4 border-t">
                     <a href="{{ route('admin.products.index') }}" class="px-5 py-2.5 text-xs font-bold text-gray-600 bg-gray-100 rounded-xl hover:bg-gray-200 transition">
-                        Cancel
+                        {{ __('Cancel') }}
                     </a>
                     <button type="submit" class="px-6 py-2.5 text-xs font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 shadow-md transition">
-                        Update Product 🚀
+                        {{ __('Update Product') }} 🚀
                     </button>
                 </div>
 

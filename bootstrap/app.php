@@ -12,7 +12,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // 👇 አድሚን ሚድልዌርን እዚህ ላይ እንመዝገባለን (Alias)
+        // 👇 ቋንቋዎችን በሁሉም ሪኩዌስት ላይ እንዲያነብ ሚድልዌሩን እንጨምራለን
+        $middleware->web(append: [
+            \App\Http\Middleware\SetLocale::class,
+        ]);
+
+        // 👇 አድሚን ሚድልዌር አላይስ
         $middleware->alias([
             'admin' => \App\Http\Middleware\AdminMiddleware::class,
         ]);
