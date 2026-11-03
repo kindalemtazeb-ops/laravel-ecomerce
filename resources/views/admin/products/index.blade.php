@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin - Dashboard Management</title>
+    <title>Admin - Dashboard Management | HABESHACART</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Alpine.js CDN -->
@@ -15,12 +15,10 @@
         
         <!-- 🟣 Sidebar (የግራ ማውጫ) -->
         <aside class="w-64 bg-indigo-600 text-white flex flex-col shadow-lg hidden md:flex">
-            <!-- Logo / Brand -->
             <div class="h-16 flex items-center px-6 text-xl font-black bg-indigo-700 tracking-wider">
                 🛒 HABESHACART
             </div>
 
-            <!-- Navigation Links -->
             <nav class="flex-1 px-4 py-6 space-y-2 text-sm font-semibold">
                 <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-indigo-700/40 text-indigo-100 transition">
                     📊 Dashboard
@@ -32,6 +30,13 @@
                         class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition text-left">
                     📦 Products
                 </button>
+
+                <!-- Orders Tab Button (በዚሁ ዳሽቦርድ ውስጥ በታብ መልክ እንዲከፈት) -->
+<button @click.prevent="currentTab = 'orders'" 
+        :class="currentTab === 'orders' ? 'bg-indigo-700 text-white' : 'hover:bg-indigo-700/40 text-indigo-100'"
+        class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition text-left">
+    📦 Orders
+</button>
 
                 <!-- Vendors Tab Button -->
                 <button @click.prevent="currentTab = 'vendors'" 
@@ -65,7 +70,7 @@
                     <button class="text-gray-600 hover:text-gray-900 focus:outline-none text-xl font-bold p-1">
                         ☰
                     </button>
-                    <h1 class="text-sm font-bold text-gray-700" x-text="currentTab === 'products' ? 'Products Management' : (currentTab === 'vendors' ? 'Vendor Approvals Management' : (currentTab === 'users' ? 'Users Management' : 'Platform Reports'))"></h1>
+                    <h1 class="text-sm font-bold text-gray-700" x-text="currentTab === 'products' ? 'Products Management' : (currentTab === 'orders' ? 'Customer Orders List' : (currentTab === 'vendors' ? 'Vendor Approvals Management' : (currentTab === 'users' ? 'Users Management' : 'Platform Reports')))"></h1>
                 </div>
 
                 <!-- Admin Profile -->
@@ -85,8 +90,6 @@
 
                 <!-- 📦 PRODUCTS SECTION -->
                 <div x-show="currentTab === 'products'">
-                    
-                    <!-- Products Header & Add Button -->
                     <div class="flex justify-between items-center mb-6">
                         <h2 class="text-2xl font-black text-gray-900">Products</h2>
                         <a href="{{ url('admin/products/create') }}" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md transition">
@@ -100,7 +103,6 @@
                         </div>
                     @endif
 
-                    <!-- Filter & Search Bar Card -->
                     <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-200 flex flex-col sm:flex-row justify-between items-center gap-4 mb-6">
                         <div class="flex items-center gap-2 text-xs font-semibold text-gray-600">
                             <span>Per Page</span>
@@ -110,13 +112,11 @@
                             </select>
                             <span>Found {{ isset($products) ? $products->count() : 0 }} products</span>
                         </div>
-
                         <div>
                             <input type="text" x-model="search" placeholder="Type to Search products" class="w-full sm:w-64 px-3 py-1.5 text-xs border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                         </div>
                     </div>
 
-                    <!-- Products Table -->
                     <div class="bg-white rounded-3xl shadow-sm border border-gray-200 overflow-hidden">
                         <table class="w-full text-left border-collapse">
                             <thead>
@@ -166,19 +166,14 @@
                                                     <span class="text-emerald-600 font-bold text-xs">ተፈቅዷል ✓</span>
                                                 @endif
 
-                                                <!-- 3 Dots Dropdown Menu -->
                                                 <div class="relative">
                                                     <button @click="openDropdown = !openDropdown" class="text-gray-400 hover:text-gray-600 font-bold px-2 py-1 text-base focus:outline-none" title="Options">
                                                         ⋮
                                                     </button>
                                                     <div x-show="openDropdown" @click.away="openDropdown = false" style="display: none;" class="absolute right-0 mt-2 w-36 bg-white border border-gray-200 rounded-xl shadow-lg py-1 z-50 text-left">
-                                                        
-                                                        <!-- ✏️ Edit Link -->
                                                         <a href="{{ url('admin/products/' . $product->id . '/edit') }}" class="block px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition">
                                                             ✏️ Edit
                                                         </a>
-
-                                                        <!-- 🗑️ Delete Form -->
                                                         <form action="{{ url('admin/products/' . $product->id) }}" method="POST" onsubmit="return confirm('እርግጠኛ ነህ ይህንን ምርት ማጥፋት ትፈልጋለህ?');">
                                                             @csrf
                                                             @method('DELETE')
@@ -186,7 +181,6 @@
                                                                 🗑️ Delete
                                                             </button>
                                                         </form>
-
                                                     </div>
                                                 </div>
                                             </td>
@@ -201,7 +195,83 @@
                         </table>
                     </div>
                 </div>
+<!-- 📦 ORDERS SECTION (በዚሁ ዳሽቦርድ ውስጥ በታብ መልክ የሚከፈት) -->
+<div x-show="currentTab === 'orders'" style="display: none;">
+    <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-black text-gray-900">Customer Orders List (Total: {{ isset($orders) ? count($orders) : 0 }})</h2>
+    </div>
 
+    <div class="bg-white rounded-3xl shadow-sm border border-gray-200 overflow-hidden">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-gray-50 border-b border-gray-200 text-[11px] font-black text-gray-400 uppercase tracking-wider">
+                    <th class="py-4 px-6">ORDER ID</th>
+                    <th class="py-4 px-6">PHONE / ADDRESS / ITEMS</th>
+                    <th class="py-4 px-6">TOTAL PRICE</th>
+                    <th class="py-4 px-6">STATUS</th>
+                    <th class="py-4 px-6 text-right">ACTION</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100 text-xs font-medium text-gray-700">
+                @if(isset($orders) && count($orders) > 0)
+                    @foreach($orders as $order)
+                        <tr class="hover:bg-gray-50/60 transition">
+                            <td class="py-4 px-6 font-bold text-gray-900">#{{ $order->id }}</td>
+                            <td class="py-4 px-6">
+                                <div class="space-y-1">
+                                    <p class="font-bold text-gray-800">ስልክ: <span class="font-normal">{{ $order->phone ?? 'N/A' }}</span></p>
+                                    <p class="font-bold text-gray-800">አድራሻ: <span class="font-normal">{{ $order->shipping_address ?? 'Debark, University Road' }}</span></p>
+                                    <div class="bg-gray-50 p-2 rounded-xl border border-gray-100 mt-2">
+                                        <p class="font-bold text-gray-700 mb-1">የተገዙ ዕቃዎች:</p>
+                                        @if(isset($order->items) && count($order->items) > 0)
+                                            @foreach($order->items as $item)
+                                                <p class="text-gray-600">• {{ $item->product->name ?? 'Product' }} (x{{ $item->quantity }})</p>
+                                            @endforeach
+                                        @else
+                                            <p class="text-gray-400 italic">ምንም ዝርዝር የለም</p>
+                                        @endif
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-4 px-6 font-black text-gray-900 text-sm">
+                                {{ number_format((float)$order->total_price, 2) }} ETB
+                            </td>
+                            <td class="py-4 px-6">
+                                <span class="px-3 py-1 rounded-full text-[11px] font-bold 
+                                    @if(strtolower($order->status ?? '') == 'paid' || strtolower($order->status ?? '') == 'completed') bg-emerald-100 text-emerald-700 
+                                    @elseif(strtolower($order->status ?? '') == 'cancelled') bg-rose-100 text-rose-700 
+                                    @else bg-amber-100 text-amber-700 @endif">
+                                    {{ ucfirst($order->status ?? 'Pending') }}
+                                </span>
+                            </td>
+                            <td class="py-4 px-6 text-right">
+                                <form action="{{ route('admin.orders.updateStatus', $order->id) }}" method="POST" class="flex items-center justify-end gap-2">
+                                    @csrf
+                                    @method('PUT')
+                                    <select name="status" class="border border-gray-300 rounded-lg px-2 py-1 text-xs focus:outline-none bg-white font-semibold">
+                                        <option value="Pending" {{ strtolower($order->status) == 'pending' ? 'selected' : '' }}>Pending</option>
+                                        <option value="Paid" {{ strtolower($order->status) == 'paid' ? 'selected' : '' }}>Paid</option>
+                                        <option value="Completed" {{ strtolower($order->status) == 'completed' ? 'selected' : '' }}>Completed</option>
+                                        <option value="Cancelled" {{ strtolower($order->status) == 'cancelled' ? 'selected' : '' }}>Cancelled</option>
+                                    </select>
+                                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1 rounded-lg text-xs font-bold transition shadow-sm">
+                                        Update
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    @endforeach
+                @else
+                    <tr>
+                        <td colspan="5" class="py-12 text-center text-gray-400 text-sm font-medium">
+                            🛒 እስካሁን ምንም የተመዘገበ ትዕዛዝ (Order) የለም።
+                        </td>
+                    </tr>
+                @endif
+            </tbody>
+        </table>
+    </div>
+</div>
                 <!-- 🛍️ VENDORS SECTION -->
                 <div x-show="currentTab === 'vendors'" style="display: none;">
                     <div class="flex justify-between items-center mb-6">
@@ -213,11 +283,11 @@
                             <thead>
                                 <tr class="bg-gray-50 border-b border-gray-200 text-[11px] font-black text-gray-400 uppercase tracking-wider">
                                     <th class="py-4 px-6">#ID</th>
-                                    <th class="py-4 px-6">የሱቅ ስም (Shop Name)</th>
+                                    <th class="py-4 px-6">የሱቅ ስም (SHOP NAME)</th>
                                     <th class="py-4 px-6">ኢሜይል</th>
-                                    <th class="py-4 px-6">የክፍያ ትራንዛክሽን (Transaction ID)</th>
-                                    <th class="py-4 px-6">ሁኔታ (Status)</th>
-                                    <th class="py-4 px-6 text-right">እርምጃ (Action)</th>
+                                    <th class="py-4 px-6">የክፍያ ትራንዛክሽን (TRANSACTION ID)</th>
+                                    <th class="py-4 px-6">ሁኔታ (STATUS)</th>
+                                    <th class="py-4 px-6 text-right">እርምጃ (ACTION)</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100 text-xs font-medium text-gray-700">
@@ -300,7 +370,7 @@
                             <h3 class="text-xs font-bold text-gray-400 uppercase">ጠቅላላ ምርቶች</h3>
                             <p class="text-2xl font-black text-emerald-600 mt-2">{{ isset($products) ? $products->count() : 0 }}</p>
                         </div>
-                        <div class="bg-title p-6 rounded-3xl shadow-sm border border-gray-200">
+                        <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-200">
                             <h3 class="text-xs font-bold text-gray-400 uppercase">የፕላትፎርም ሁኔታ</h3>
                             <p class="text-lg font-bold text-gray-800 mt-2">ንቁ (Active) ✅</p>
                         </div>

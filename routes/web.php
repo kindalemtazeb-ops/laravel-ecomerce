@@ -24,7 +24,6 @@ use App\Http\Controllers\Admin\ProductController as AdminProductController;
 
 // 1. 🌐 ዋናው መነሻ ገጽ (ሆምፔጅ - ከ Search እና Category ማጣሪያዎች ጋር)
 Route::get('/', function (Request $request) {
-    // 💡 ማስታወሻ: ሁሉም ምርቶች እንዲታዩ ከፈለጉ where('status', 'approved') የሚለውን ማጥፋት ይቻላል።
     $query = Product::with(['vendor', 'category']);
 
     // Search ሎጂክ
@@ -84,22 +83,23 @@ Route::get('/dashboard', function () {
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 // ==========================================
-// 7. ADMIN ROUTES (የአድሚን ፓነል ራውቶች)
+// 7. ADMIN ROUTES (የአድሚን ፓነል ራውቶች - በታብ የሚሰሩ)
 // ==========================================
 Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
-    // Admin Orders Management
-    Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders');
+    
+    // 📦 አድሚን ዳሽቦርድ (Products, Vendors, Users, Orders በአንድ ላይ በ AdminProductController የሚመሩበት)
+    Route::get('/products', [AdminProductController::class, 'index'])->name('products.index');
+    
+    // 📦 የኦርደር ስቴተስን ለማሻሻል
     Route::put('/orders/{id}/status', [AdminOrderController::class, 'updateStatus'])->name('orders.updateStatus');
 
     // Admin Products Management & Approval
-    Route::get('/products', [ProductController::class, 'index'])->name('products.index');
-    Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
-    Route::post('/products', [ProductController::class, 'store'])->name('products.store');
-    
-    Route::get('/products/{id}/edit', [ProductController::class, 'edit'])->name('products.edit');
-    Route::put('/products/{id}', [ProductController::class, 'update'])->name('products.update');
-    Route::delete('/products/{id}', [ProductController::class, 'destroy'])->name('products.destroy');
-    Route::put('/products/{id}/approve', [ProductController::class, 'approve'])->name('products.approve');
+    Route::get('/products/create', [AdminProductController::class, 'create'])->name('products.create');
+    Route::post('/products', [AdminProductController::class, 'store'])->name('products.store');
+    Route::get('/products/{id}/edit', [AdminProductController::class, 'edit'])->name('products.edit');
+    Route::put('/products/{id}', [AdminProductController::class, 'update'])->name('products.update');
+    Route::delete('/products/{id}', [AdminProductController::class, 'destroy'])->name('products.destroy');
+    Route::put('/products/{id}/approve', [AdminProductController::class, 'approve'])->name('products.approve');
 
     // Admin Vendors Approval Routes
     Route::get('/vendors', [AdminVendorController::class, 'index'])->name('vendors.index');
@@ -110,31 +110,20 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 // 8. VENDOR ROUTES (የነጋዴ ዳሽቦርድ እና ዕቃዎች አስተዳደር)
 // ==========================================
 Route::middleware(['auth'])->prefix('vendor')->name('vendor.')->group(function () {
-    Route::get('/dashboard', [VendorRegisterController::class, 'dashboard'])->name('dashboard');
-
-    // የነጋዴ የዕቃዎች አስተዳደር (Vendor Products Management)
-    Route::get('/products', [ProductController::class, 'vendorIndex'])->name('products');
-    Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
-    Route::post('/products', [ProductController::class, 'store'])->name('products.store');
-    Route::get('/products/{id}/edit', [ProductController::class, 'edit'])->name('products.edit');
-    Route::put('/products/{id}', [ProductController::class, 'update'])->name('products.update');
-    Route::delete('/products/{id}', [ProductController::class, 'destroy'])->name('products.destroy');
-});
-// 📄 Footer Pages Routes
-Route::get('/about', function () {
-    return view('pages.about');
-})->name('about');
-Route::middleware(['auth'])->prefix('vendor')->name('vendor.')->group(function () {
     Route::get('/dashboard', [ProductController::class, 'vendorIndex'])->name('dashboard');
     Route::get('/products', [ProductController::class, 'vendorIndex'])->name('products');
     Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
     Route::post('/products', [ProductController::class, 'store'])->name('products.store');
-    
-    // ✏️ የቬንደር Edit እና Delete ራውቶች
     Route::get('/products/{id}/edit', [ProductController::class, 'vendorEdit'])->name('products.edit');
     Route::put('/products/{id}', [ProductController::class, 'vendorUpdate'])->name('products.update');
     Route::delete('/products/{id}', [ProductController::class, 'vendorDestroy'])->name('products.destroy');
 });
+
+// 📄 Footer Pages Routes
+Route::get('/about', function () {
+    return view('pages.about');
+})->name('about');
+
 Route::get('/contact', function () {
     return view('pages.contact');
 })->name('contact');
@@ -146,6 +135,7 @@ Route::get('/privacy', function () {
 Route::get('/terms', function () {
     return view('pages.terms');
 })->name('terms');
+
 // 9. Telebirr Payment Callback Routes
 Route::post('/telebirr/pay', [CheckoutController::class, 'payWithTelebirr'])->name('telebirr.pay');
 Route::post('/telebirr/notify', [CheckoutController::class, 'telebirrNotify'])->name('telebirr.notify');

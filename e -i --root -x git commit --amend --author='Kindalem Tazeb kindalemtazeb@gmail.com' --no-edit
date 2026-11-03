@@ -1,0 +1,8 @@
+[33m692a9f8[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m)[m Add Admin Orders navigation link to sidebar
+[33m7e34017[m Fix: test commit for checking GitHub stats
+[33m810897e[m Update welcome page branding to HabeshaCart and modernize UI
+[33m91ffb2b[m Add welcome landing page for customer and vendor roles selection
+[33m7182f75[m Add vendor product management and create-product view
+[33m193ead5[m Fixed OrderController namespace and resolved admin 403 authorization error
+[33m8d34283[m Add admin middleware, admin order controller, and user is_admin migration
+[33m5c15060[m Tailwind and Vue setup complete

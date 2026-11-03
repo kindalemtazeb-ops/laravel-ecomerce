@@ -212,6 +212,19 @@ public function vendorDestroy($id)
 
     return redirect()->route('vendor.products')->with('success', 'ምርቱ በተሳካ ሁኔታ ጠፍቷል! 🗑️');
 }
+// 🗑️ የአድሚን ምርት ማጥፊያ (Destroy) ፈንክሽን
+    public function destroy($id)
+    {
+        $product = Product::findOrFail($id);
+
+        if ($product->image) {
+            Storage::disk('public')->delete($product->image);
+        }
+
+        $product->delete();
+
+        return redirect()->route('admin.products.index')->with('success', 'ምርቱ በአድሚኑ በተሳካ ሁኔታ ጠፍቷል! 🗑️');
+    }
     // ✅ የአድሚን የምርት ማጽደቂያ (Approve) ፈንክሽን
     public function approve($id)
     {

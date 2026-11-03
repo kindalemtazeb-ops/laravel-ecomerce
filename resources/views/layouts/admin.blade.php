@@ -26,7 +26,7 @@
                 <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-indigo-700/40 text-indigo-100 transition">
                     📦 Products
                 </a>
-                <!-- 📦 ትክክለኛው የ Orders ራውት ከሌሎች ዲዛይን ጋር ተስተካክሎ -->
+                <!-- 📦 የ Orders ሊንክ -->
                 <a href="{{ route('admin.orders.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-indigo-700/40 text-indigo-100 transition">
                     📦 Orders
                 </a>
