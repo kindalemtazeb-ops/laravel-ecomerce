@@ -30,6 +30,21 @@ class AuthenticationTest extends TestCase
         $response->assertRedirect(route('dashboard', absolute: false));
     }
 
+    public function test_login_normalizes_email_case_and_surrounding_whitespace(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'shopper@example.com',
+        ]);
+
+        $response = $this->post('/login', [
+            'email' => '  SHOPPER@EXAMPLE.COM  ',
+            'password' => 'password',
+        ]);
+
+        $this->assertAuthenticatedAs($user);
+        $response->assertRedirect(route('dashboard', absolute: false));
+    }
+
     public function test_users_can_not_authenticate_with_invalid_password(): void
     {
         $user = User::factory()->create();

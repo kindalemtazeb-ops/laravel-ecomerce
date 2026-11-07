@@ -30,14 +30,13 @@ class AuthenticatedSessionController extends Controller
 
         $user = Auth::user();
 
-        // 🚀 1. ቬንዶር ከሆነ በቀጥታ ወደ ቬንዶር ዳሽቦርድ መምራት
-        if ($user->role === 'vendor') {
-            return redirect()->route('vendor.dashboard');
+        // Admin accounts may also own a vendor account, so check admin access first.
+        if ($user->isAdmin()) {
+            return redirect()->route('admin.dashboard');
         }
 
-        // 🚀 2. አድሚን ከሆነ ወደ አድሚን ዳሽቦርድ መምራት (ራውት ካለህ)
-        if ($user->role === 'admin') {
-            return redirect()->route('admin.dashboard'); 
+        if ($user->role === 'vendor') {
+            return redirect()->route('vendor.dashboard');
         }
 
         // 🚀 3. ተራ ተጠቃሚ (Customer) ከሆነ ወደ መደበኛው ዳሽቦርድ

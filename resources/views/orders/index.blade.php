@@ -1,35 +1,22 @@
 <!DOCTYPE html>
-<html lang="am">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Orders - F-Commerce</title>
+    <title>{{ __('My orders') }} - F-Commerce</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-gradient-to-br from-gray-50 via-gray-100 to-indigo-50 min-h-screen font-sans">
 
-    <!-- Header -->
-    <header class="bg-white shadow-sm border-b sticky top-0 z-50">
-        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
-            <h1 class="text-2xl font-extrabold text-gray-900">
-                <a href="{{ route('products.index') }}" class="flex items-center gap-2 hover:text-indigo-600 transition">
-                    🛒 <span class="bg-gradient-to-r from-indigo-600 to-blue-600 bg-clip-text text-transparent">E-Commerce</span>
-                </a>
-            </h1>
-            <a href="{{ route('products.index') }}" class="bg-indigo-50 text-indigo-600 hover:bg-indigo-100 px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-1.5">
-                ← Back to Shop
-            </a>
-        </div>
-    </header>
+    @include('layouts.storefront-header')
 
     <!-- Main Content -->
     <main class="max-w-5xl mx-auto px-4 py-10">
         
         <!-- Page Title Header -->
         <div class="mb-8">
-            <h2 class="text-3xl font-extrabold text-gray-900">📦 የትዕዛዝ ታሪክዎ (My Order History)</h2>
-            <p class="text-sm text-gray-500 mt-1">ያዘዟቸውን እቃዎች ሁኔታ እና ዝርዝር በእውነተኛ ሰዓት ይከታተሉ</p>
+            <h2 class="text-3xl font-extrabold text-gray-900">📦 {{ __('My order history') }}</h2>
+            <p class="text-sm text-gray-500 mt-1">{{ __('Track the status and details of your orders in real time.') }}</p>
         </div>
 
         @forelse($orders as $order)
@@ -38,7 +25,7 @@
                 <!-- Order Top Bar -->
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b pb-4 mb-5 gap-3">
                     <div>
-                        <span class="text-xs uppercase tracking-wider text-gray-400 font-semibold block">Order ID</span>
+                        <span class="text-xs uppercase tracking-wider text-gray-400 font-semibold block">{{ __('Order ID') }}</span>
                         <span class="text-lg font-extrabold text-gray-900">#{{ $order->id }}</span>
                         <span class="text-xs text-gray-500 ml-0 sm:ml-4 block sm:inline mt-1 sm:mt-0">📅 {{ $order->created_at->format('M d, Y - H:i') }}</span>
                     </div>
@@ -53,25 +40,25 @@
                 <!-- Shipping Details Box -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-gray-50 p-4 rounded-xl mb-6 text-sm border border-gray-100">
                     <div>
-                        <span class="text-gray-400 block text-xs font-bold uppercase tracking-wider">Shipping Address:</span>
+                        <span class="text-gray-400 block text-xs font-bold uppercase tracking-wider">{{ __('Shipping address:') }}</span>
                         <span class="font-bold text-gray-800 text-base">{{ $order->shipping_address }}</span>
                     </div>
                     <div>
-                        <span class="text-gray-400 block text-xs font-bold uppercase tracking-wider">Phone Number:</span>
+                        <span class="text-gray-400 block text-xs font-bold uppercase tracking-wider">{{ __('Phone number:') }}</span>
                         <span class="font-bold text-gray-800 text-base">{{ $order->phone }}</span>
                     </div>
                 </div>
 
                 <!-- Order Items -->
                 <div class="mb-6">
-                    <h4 class="text-xs font-extrabold text-gray-400 uppercase tracking-wider mb-3">Order Items:</h4>
+                    <h4 class="text-xs font-extrabold text-gray-400 uppercase tracking-wider mb-3">{{ __('Order items:') }}</h4>
                     <ul class="divide-y divide-gray-100 bg-white rounded-xl border border-gray-100 px-4">
                         @foreach($order->items as $item)
                             <li class="py-3.5 flex justify-between items-center text-sm">
                                 <div class="flex items-center gap-2">
                                     <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
-                                    <span class="font-semibold text-gray-800">Product ID: {{ $item->product_id }}</span>
-                                    <span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-md font-medium">Qty: {{ $item->quantity }}</span>
+                                    <span class="font-semibold text-gray-800">{{ $item->product?->name ?? __('Item no longer available') }}</span>
+                                    <span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-md font-medium">{{ __('Quantity') }}: {{ $item->quantity }}</span>
                                 </div>
                                 <span class="font-extrabold text-gray-900">{{ number_format($item->price * $item->quantity, 2) }} ETB</span>
                             </li>
@@ -81,7 +68,7 @@
 
                 <!-- Total Amount Footer -->
                 <div class="border-t pt-4 flex justify-between items-center">
-                    <span class="font-bold text-gray-700 text-base">Total Amount:</span>
+                    <span class="font-bold text-gray-700 text-base">{{ __('Total amount:') }}</span>
                     <span class="text-2xl font-extrabold text-indigo-600">{{ number_format($order->total_price, 2) }} ETB</span>
                 </div>
 
@@ -92,15 +79,16 @@
                 <div class="w-20 h-20 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-4 shadow-inner">
                     🛒
                 </div>
-                <h3 class="text-xl font-bold text-gray-800 mb-2">ምንም ትዕዛዝ የለም</h3>
-                <p class="text-sm text-gray-500 mb-6">እስካሁን ምንም አይነት እቃ አልገዙም ወይም ትዕዛዝ አልሰጡም።</p>
+                <h3 class="text-xl font-bold text-gray-800 mb-2">{{ __('No orders yet') }}</h3>
+                <p class="text-sm text-gray-500 mb-6">{{ __("You haven't placed any orders yet.") }}</p>
                 <a href="{{ route('products.index') }}" class="inline-block bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 px-8 rounded-xl shadow-lg hover:shadow-indigo-500/30 transition duration-300">
-                    ሸቀጣሸቀጦችን መመልከት ጀምር 🚀
+                    {{ __('Start shopping') }} 🚀
                 </a>
             </div>
         @endforelse
 
     </main>
 
+    @include('layouts.storefront-footer')
 </body>
 </html>

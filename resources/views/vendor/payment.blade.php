@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="am">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -18,7 +18,7 @@
         @endif
 
         <p class="text-sm text-gray-600 mb-6 text-center">
-            በዌብሳይቱ ላይ እቃ መለጠፍ ለመጀመር እባክዎ የወር ክፍያ <strong>500 ETB</strong> በሚከተለው የቴሌብር አካውንት ገቢ ያድርጉ።
+            በዌብሳይቱ ላይ እቃ ለመለጠፍ የወር ክፍያ <strong>500 ETB</strong> በሚከተለው የቴሌብር አካውንት ይክፈሉ። የትራንዛክሽን ቁጥሩን ካስገቡ በኋላ አድሚኑ እስኪያጸድቅ በዳሽቦርዱ ላይ ይጠብቁ።
         </p>
 
         <div class="bg-blue-50 p-4 border border-blue-200 rounded mb-6 text-sm">
@@ -35,7 +35,7 @@
             </div>
 
             <button type="submit" class="w-full bg-green-600 text-white py-2 rounded font-semibold hover:bg-green-700 transition">
-                የክፍያ ማረጋገጫ ላክ (Submit Verification)
+                የክፍያ ማረጋገጫ ላክ (Submit for Approval)
             </button>
         </form>
     </div>

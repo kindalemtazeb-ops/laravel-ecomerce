@@ -9,24 +9,25 @@ return new class extends Migration
     /**
      * Run the migrations.
      */
-public function up(): void
-{
-    Schema::create('products', function (Blueprint $table) {
-        $table->id();
-        $table->foreignId('vendor_id')->constrained()->cascadeOnDelete();
-        
-        // 👇 ይህንን መስመር እዚህ ጋር አስገባ (Category አማራጭ እንዲሆን)
-        $table->foreignId('category_id')->nullable()->constrained()->cascadeOnDelete();
-        
-        $table->string('name');
-        $table->string('slug')->unique();
-        $table->text('description')->nullable();
-        $table->decimal('price', 10, 2);
-        $table->integer('stock')->default(0);
-        $table->string('image')->nullable();
-        $table->timestamps();
-    });
-}
+    public function up(): void
+    {
+        Schema::create('products', function (Blueprint $table) {
+            $table->id();
+
+            // 🔒 Seeder ፋይል ያለ ቬንደር እቃዎችን ሲያስገባ ኤረር እንዳይፈጥር nullable() ተደረገ
+            $table->foreignId('vendor_id')->nullable()->constrained()->cascadeOnDelete();
+
+            $table->foreignId('category_id')->constrained()->cascadeOnDelete();
+            $table->string('name');
+            $table->string('slug')->unique();
+            $table->text('description')->nullable();
+            $table->decimal('price', 10, 2);
+            $table->integer('stock')->default(0);
+            $table->string('image')->nullable();
+            $table->timestamps();
+        });
+    }
+
     /**
      * Reverse the migrations.
      */

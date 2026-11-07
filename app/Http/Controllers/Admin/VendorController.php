@@ -4,22 +4,30 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Vendor;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class VendorController extends Controller
 {
     // የተመዘገቡ ነጋዴዎች ዝርዝር ማሳያ
-   public function index()
-{
-    $vendors = Vendor::all(); // ወይም Paginate
-    return view('admin.vendors.index', compact('vendors'));
-}
+    public function index()
+    {
+        $vendors = Vendor::all(); // ወይም Paginate
+
+        return view('admin.vendors.index', compact('vendors'));
+    }
+
     // ነጋዴውን ማጽደቅ (Approve ማድረግ)
     public function approve($id)
     {
         $vendor = Vendor::findOrFail($id);
-        $vendor->status = 'approved';
-        $vendor->save();
+
+        DB::transaction(function () use ($vendor) {
+            $vendor->update(['status' => 'approved']);
+            $vendor->user?->update([
+                'role' => 'vendor',
+                'status' => 'approved',
+            ]);
+        });
 
         return back()->with('success', 'ነጋዴው በተሳካ ሁኔታ ጸድቋል (Approved)!');
     }

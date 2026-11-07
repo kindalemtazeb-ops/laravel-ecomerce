@@ -82,6 +82,14 @@ return [
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 
+    'supported_locales' => [
+        'en' => 'English',
+        'am' => 'አማርኛ',
+        'om' => 'Afaan Oromoo',
+        'ti' => 'ትግርኛ',
+        'ar' => 'العربية',
+    ],
+
     'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),
 
     /*

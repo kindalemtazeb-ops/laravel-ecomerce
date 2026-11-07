@@ -2,19 +2,19 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Vendor;
+use App\Models\Product;
 use App\Models\User;
+use App\Models\Vendor;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 class VendorRegisterController extends Controller
 {
     // የነጋዴ መመዝገቢያ ፎርም ማሳያ
     public function showRegisterForm()
     {
-        // 🔒 Security Check: አውቶማቲክ ወደ ዳሽቦርድ መውሰዱን በማንሳት ሁልጊዜም የምዝገባ/የመግቢያ ገጹ እንዲከፈት እናደርጋለን።
-        // ይህም ሌላ ሰው መጥቶ አዝራሩን ሲነካ ያለ ፓስወርድ የሰው ዳሽቦርድ እንዳይከፈት ይከላከላል።
         return view('vendor.register');
     }
 
@@ -46,8 +46,9 @@ class VendorRegisterController extends Controller
         $user = Auth::user();
         if ($user) {
             $vendor = Vendor::where('user_id', $user->id)->first();
-            // ቬንዶሩ ቀደም ሲል ትራንዛክሽን ልኮ ከነበረ ወደ ክፍያ ገጽ ተመልሶ እንዳይቸገር ወደ ዳሽቦርድ እንወስደዋለን
-            if ($vendor && !empty($vendor->transaction_id)) {
+
+            // Approved vendors do not need to submit payment details again.
+            if ($vendor && ! empty($vendor->transaction_id) && $vendor->status === 'approved') {
                 return redirect()->route('vendor.dashboard');
             }
         }
@@ -64,16 +65,32 @@ class VendorRegisterController extends Controller
 
         $user = Auth::user();
 
-        Vendor::updateOrCreate(
-            ['user_id' => $user->id],
-            [
-                'shop_name' => $user->name,
-                'transaction_id' => $request->transaction_id,
-                'status' => 'pending',
-            ]
-        );
+        if ($user->role !== 'vendor') {
+            abort(403, 'Only vendor accounts can submit vendor payment details.');
+        }
 
-        return redirect()->route('vendor.dashboard')->with('success', 'የክፍያ መረጃዎ ተልኳል! አድሚኑ እስኪያጸድቅ ይጠብቁ።');
+        $existingVendor = Vendor::where('user_id', $user->id)->first();
+
+        if ($existingVendor && $existingVendor->status === 'approved') {
+            return redirect()->route('vendor.dashboard')
+                ->with('success', 'Your vendor account is already approved.');
+        }
+
+        DB::transaction(function () use ($user, $request) {
+            Vendor::updateOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'shop_name' => $user->name,
+                    'transaction_id' => $request->transaction_id,
+                    'status' => 'pending',
+                ]
+            );
+
+            $user->update(['status' => 'pending']);
+        });
+
+        return redirect()->route('vendor.dashboard')
+            ->with('success', 'የክፍያ መረጃዎ ተልኳል። አድሚኑ እስኪያጸድቅ ድረስ እባክዎ ይጠብቁ።');
     }
 
     // የነጋዴው ዳሽቦርድ ማሳያ እና ስታተስ ማረጋገጫ
@@ -82,12 +99,11 @@ class VendorRegisterController extends Controller
         $user = Auth::user();
         $vendor = Vendor::where('user_id', $user->id)->first();
 
-        if (!$vendor) {
-            return redirect()->route('vendor.register')->with('error', 'እባክዎ በመጀመሪያ ሱቅዎን ይመዝገቡ!');
+        if (! $vendor) {
+            return redirect()->route('vendor.payment')->with('error', 'እባክዎ የክፍያ መረጃዎን ያስገቡ!');
         }
 
-        // በግልጽ በሪሌሽን ወይም በሞዴል በመቁጠር
-        $productsCount = \App\Models\Product::where('vendor_id', $vendor->id)->count();
+        $productsCount = Product::where('vendor_id', $vendor->id)->count();
 
         return view('v-dashboard.index', compact('vendor', 'productsCount'));
     }

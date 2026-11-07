@@ -1,21 +1,18 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use Illuminate\Http\Request;
-use App\Models\Product;
-use App\Models\Category;
-
-use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\ProductController;
-use App\Http\Controllers\CheckoutController;
-use App\Http\Controllers\CartController;
-use App\Http\Controllers\OrderController;
-use App\Http\Controllers\VendorRegisterController;
-
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
-use App\Http\Controllers\Admin\VendorController as AdminVendorController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
-
+use App\Http\Controllers\Admin\VendorController as AdminVendorController;
+use App\Http\Controllers\CartController;
+use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\OrderController;
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\VendorRegisterController;
+use App\Http\Controllers\WishlistController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
 
 /*
@@ -24,44 +21,22 @@ use Illuminate\Support\Facades\Session;
 |--------------------------------------------------------------------------
 */
 
-// 🌐 0. የቋንቋ መቀየሪያ ራውት (Language Switcher Route - አንዴ ብቻ በትክክል ተቀምጧል)
+// 🌐 0. የቋንቋ መቀየሪያ ራውት (Language Switcher Route)
 Route::get('lang/{locale}', function ($locale) {
-    if (in_array($locale, ['am', 'om', 'ti', 'ar', 'en'])) {
-        Session::put('locale', $locale);
-        session(['locale' => $locale]);
-    }
+    abort_unless(array_key_exists($locale, config('app.supported_locales', [])), 404);
+
+    Session::put('locale', $locale);
+
     return redirect()->back();
 })->name('change.lang');
 
 // 1. 🌐 ዋናው መነሻ ገጽ (ሆምፔጅ - ከ Search እና Category ማጣሪያዎች ጋር)
-Route::get('/', function (Request $request) {
-    $query = Product::with(['vendor', 'category']);
-
-    // Search ሎጂክ
-    if ($request->filled('search')) {
-        $search = $request->search;
-        $query->where(function($q) use ($search) {
-            $q->where('name', 'like', "%{$search}%")
-              ->orWhere('description', 'like', "%{$search}%");
-        });
-    }
-
-    // Category ሎጂክ
-    if ($request->filled('category') && $request->category !== 'all') {
-        $query->whereHas('category', function($q) use ($request) {
-            $q->where('name', 'like', "%{$request->category}%");
-        });
-    }
-
-    $products = $query->latest()->get();
-    $categories = Category::all();
-
-    return view('welcome', compact('products', 'categories'));
-})->name('home');
+Route::get('/', [HomeController::class, 'index'])->name('home');
 
 // 2. የሱቁ አጠቃላይ ገጾች (Shop / Products Index)
-Route::get('/shop', [ProductController::class, 'index'])->name('products.index');
-Route::get('/store', [ProductController::class, 'index'])->name('shop.index');
+Route::get('/shop', [HomeController::class, 'index'])->name('products.index');
+Route::get('/store', [HomeController::class, 'index'])->name('shop.index');
+Route::get('/product/{product:slug}', [ProductController::class, 'show'])->name('product.show');
 
 // 3. የ Shopping Cart (የግዢ ቅርጫት) ራውቶች
 Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
@@ -83,24 +58,39 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
     Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
     Route::get('/payment/success/{order}', [CheckoutController::class, 'success'])->name('payment.success');
-    
+
     // User Order History
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
 });
 
 // 6. Dashboard
-Route::get('/dashboard', function () {
+Route::get('/dashboard', function (Request $request) {
+    $user = $request->user();
+
+    if ($user->isAdmin()) {
+        return redirect()->route('admin.dashboard');
+    }
+
+    if ($user->role === 'vendor') {
+        return redirect()->route('vendor.dashboard');
+    }
+
+    if (! $user->hasVerifiedEmail()) {
+        return redirect()->route('verification.notice');
+    }
+
     return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+})->middleware('auth')->name('dashboard');
 
 // ==========================================
-// 7. ADMIN ROUTES (የአድሚን ፓነል ራውቶች - በታብ የሚሰሩ)
+// 7. ADMIN ROUTES (የአድሚን ፓነል ራውቶች)
 // ==========================================
-Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
-    
+Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/dashboard', [AdminProductController::class, 'index'])->name('dashboard');
+
     // 📦 አድሚን ዳሽቦርድ (Products, Vendors, Users, Orders በአንድ ላይ)
     Route::get('/products', [AdminProductController::class, 'index'])->name('products.index');
-    
+
     // 📦 የኦርደር ስቴተስን ለማሻሻል
     Route::put('/orders/{id}/status', [AdminOrderController::class, 'updateStatus'])->name('orders.updateStatus');
 
@@ -118,16 +108,19 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 });
 
 // ==========================================
-// 8. VENDOR ROUTES (የነጋዴ ዳሽቦርድ እና ዕቃዎች አስተዳደር)
+// 8. VENDOR ROUTES (የነጋዴ ዳሽቦርድ እና ዕቃዎች አስተዳደር - በጥብቅ የደህንነት ጥበቃ የተጠበቀ)
 // ==========================================
-Route::middleware(['auth'])->prefix('vendor')->name('vendor.')->group(function () {
+Route::middleware('auth')->prefix('vendor')->name('vendor.')->group(function () {
     Route::get('/dashboard', [ProductController::class, 'vendorIndex'])->name('dashboard');
     Route::get('/products', [ProductController::class, 'vendorIndex'])->name('products');
-    Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
-    Route::post('/products', [ProductController::class, 'store'])->name('products.store');
-    Route::get('/products/{id}/edit', [ProductController::class, 'vendorEdit'])->name('products.edit');
-    Route::put('/products/{id}', [ProductController::class, 'vendorUpdate'])->name('products.update');
-    Route::delete('/products/{id}', [ProductController::class, 'vendorDestroy'])->name('products.destroy');
+
+    Route::middleware('vendor.approved')->group(function () {
+        Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
+        Route::post('/products', [ProductController::class, 'store'])->name('products.store');
+        Route::get('/products/{id}/edit', [ProductController::class, 'vendorEdit'])->name('products.edit');
+        Route::put('/products/{id}', [ProductController::class, 'vendorUpdate'])->name('products.update');
+        Route::delete('/products/{id}', [ProductController::class, 'vendorDestroy'])->name('products.destroy');
+    });
 });
 
 // 📄 Footer Pages Routes
@@ -150,6 +143,11 @@ Route::get('/terms', function () {
 // 9. Telebirr Payment Callback Routes
 Route::post('/telebirr/pay', [CheckoutController::class, 'payWithTelebirr'])->name('telebirr.pay');
 Route::post('/telebirr/notify', [CheckoutController::class, 'telebirrNotify'])->name('telebirr.notify');
+
+Route::middleware(['auth'])->group(function () {
+    Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist.index');
+    Route::post('/wishlist/toggle/{product}', [WishlistController::class, 'toggle'])->name('wishlist.toggle');
+});
 
 // 10. Profile Routes
 Route::middleware('auth')->group(function () {
