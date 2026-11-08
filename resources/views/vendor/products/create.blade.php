@@ -5,25 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Vendor - Add New Product | F-Commerce</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-gradient-to-br from-gray-50 via-gray-100 to-indigo-50 min-h-screen font-sans">
+<body class="min-h-screen bg-slate-100 font-sans text-slate-900">
 
     <!-- Top Navigation Header -->
-    <header class="bg-white shadow-sm border-b sticky top-0 z-50">
-        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
-            <h1 class="text-2xl font-extrabold text-gray-900 flex items-center gap-2">
-                <span>🛠️</span> <span class="bg-gradient-to-r from-indigo-600 to-blue-600 bg-clip-text text-transparent">Vendor Dashboard</span>
+    <header class="sticky top-0 z-40 border-b border-slate-200 bg-white shadow-sm">
+        <div class="mx-auto flex max-w-7xl flex-col justify-between gap-3 px-4 py-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
+            <h1 class="flex items-center gap-2 text-xl font-black text-slate-950">
+                <span>🛠️</span> <span>HABESHA<span class="text-amber-500">CART</span> <span class="font-semibold text-slate-500">Seller Center</span></span>
             </h1>
-            <a href="{{ route('vendor.products') }}" class="bg-indigo-50 text-indigo-600 hover:bg-indigo-100 px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-1.5">
+            <a href="{{ route('vendor.products') }}" class="flex items-center gap-1.5 rounded-full bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-200">
                 📦 Manage Products
             </a>
         </div>
     </header>
 
     <!-- Main Content -->
-    <main class="max-w-3xl mx-auto px-4 py-10">
-        <div class="bg-white shadow-2xl rounded-3xl p-8 md:p-10 border border-gray-100">
+    <main class="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
             
             <!-- Header Title -->
             <div class="mb-8 border-b pb-4">

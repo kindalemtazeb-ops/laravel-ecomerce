@@ -10,12 +10,13 @@
 
     @include('layouts.storefront-header')
 
-    <main class="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+    <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
         
         <!-- Page Title -->
-        <div class="text-center mb-6">
-            <h2 class="text-2xl font-black text-gray-900">{{ __('Checkout') }}</h2>
-            <p class="text-xs text-gray-500 mt-1">{{ __('Complete your order by entering your delivery details.') }}</p>
+        <div class="mb-6 text-center">
+            <p class="text-xs font-bold uppercase tracking-[0.18em] text-indigo-700">{{ __('HabeshaCart') }}</p>
+            <h2 class="mt-1 text-2xl font-black text-slate-950">{{ __('Checkout') }}</h2>
+            <p class="mt-1 text-sm text-slate-500">{{ __('Complete your order by entering your delivery details.') }}</p>
         </div>
 
         @if(session('error'))
@@ -35,14 +36,14 @@
         @endif
 
         <!-- Form Layout -->
-        <form action="{{ route('checkout.store') }}" method="POST" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <form action="{{ route('checkout.store') }}" method="POST" class="grid grid-cols-1 gap-6 lg:grid-cols-12">
             @csrf
 
             <!-- LEFT SIDE: Address & Payment (7 Cols) -->
-            <div class="lg:col-span-7 space-y-4">
+            <div class="space-y-4 lg:col-span-7">
                 
                 <!-- Shipping Address Box -->
-                <div class="bg-white shadow-sm rounded-2xl p-5 border border-gray-100 space-y-4">
+                <div class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                     <h3 class="text-sm font-bold text-gray-800 border-b pb-2 flex items-center gap-2">
                         📦 {{ __('Delivery address and phone') }}
                     </h3>
@@ -61,7 +62,7 @@
                 </div>
 
                 <!-- Payment Method Box -->
-                <div class="bg-white shadow-sm rounded-2xl p-5 border border-gray-100 space-y-4">
+                <div class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                     <h3 class="text-sm font-bold text-gray-800 border-b pb-2 flex items-center gap-2">
                         💳 {{ __('Payment method') }}
                     </h3>
@@ -92,7 +93,7 @@
 
             <!-- RIGHT SIDE: Order Summary (5 Cols) -->
             <div class="lg:col-span-5">
-                <div class="bg-white shadow-sm rounded-2xl p-5 border border-gray-100 sticky top-20 space-y-4">
+                <div class="sticky top-36 space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                     <h3 class="text-sm font-bold text-gray-900 border-b pb-3">📋 {{ __('Order summary') }}</h3>
                     
                     @php $total = 0; @endphp
@@ -129,7 +130,7 @@
                     </div>
 
                     <!-- Submit Button -->
-                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-xl shadow-md transition text-sm text-center">
+                    <button type="submit" class="w-full rounded-full border border-amber-400 bg-amber-300 px-4 py-3 text-center text-sm font-extrabold text-slate-950 transition hover:bg-amber-400">
                         {{ __('Place order now') }} 🚀
                     </button>
                 </div>

@@ -216,6 +216,55 @@ class StorefrontTest extends TestCase
         }
     }
 
+    public function test_information_pages_are_translated_in_every_supported_language(): void
+    {
+        $pageTranslations = [
+            'en' => [
+                'about' => 'HabeshaCart is a trusted multi-vendor marketplace in Ethiopia.',
+                'contact' => 'Questions or feedback? Reach us using the contact details below.',
+                'privacy' => 'HabeshaCart works to protect your information.',
+                'terms' => 'By using HabeshaCart, you agree to follow its terms and policies.',
+            ],
+            'am' => [
+                'about' => 'HabeshaCart በኢትዮጵያ የታመነ ብዙ ሻጮችን የሚያገናኝ',
+                'contact' => 'ጥያቄ ወይም አስተያየት አለዎት?',
+                'privacy' => 'HabeshaCart መረጃዎን ለመጠበቅ ይሠራል።',
+                'terms' => 'HabeshaCartን በመጠቀም ውሎቹንና መመሪያዎቹን',
+            ],
+            'om' => [
+                'about' => 'HabeshaCart gabaa elektirooniksii amanamaa Itoophiyaa',
+                'contact' => 'Gaaffii yookaan yaada qabduu?',
+                'privacy' => 'HabeshaCart odeeffannoo keessan eeguuf hojjetti.',
+                'terms' => 'HabeshaCart fayyadamuudhaan ulaagaalee fi imaammata isaa',
+            ],
+            'ti' => [
+                'about' => 'HabeshaCart ኣብ ኢትዮጵያ ዝተኣመነ ብዙሓት ነጋዶ',
+                'contact' => 'ሕቶ ወይ ርእይቶ ኣለኩም?',
+                'privacy' => 'HabeshaCart ሓበሬታኹም ንምሕላው ይሰርሕ።',
+                'terms' => 'HabeshaCart ብምጥቃምኩም ውዕላቱን ፖሊሲታቱን',
+            ],
+            'ar' => [
+                'about' => 'حبشة كارت سوق إلكتروني موثوق في إثيوبيا',
+                'contact' => 'هل لديك سؤال أو ملاحظات؟',
+                'privacy' => 'تعمل حبشة كارت على حماية معلوماتك.',
+                'terms' => 'باستخدام حبشة كارت، فإنك توافق على الالتزام',
+            ],
+        ];
+
+        foreach ($pageTranslations as $locale => $pages) {
+            $this->from(route('home'))
+                ->get(route('change.lang', $locale))
+                ->assertRedirect(route('home', absolute: false));
+
+            foreach ($pages as $page => $translation) {
+                $this->get(route($page))
+                    ->assertOk()
+                    ->assertSee($translation)
+                    ->assertSee('HABESHA');
+            }
+        }
+    }
+
     public function test_unsupported_language_cannot_be_selected(): void
     {
         $this->get('/lang/xx')->assertNotFound();

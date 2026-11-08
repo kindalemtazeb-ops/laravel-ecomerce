@@ -5,56 +5,43 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ __('Admin Dashboard') }} - HABESHACART</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Alpine.js ለቋንቋ ድሮፕዳውን (Language Dropdown Toggle) ያስፈልጋል -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
-<body class="bg-gray-100 font-sans antialiased">
-
-    <div class="flex h-screen overflow-hidden">
+<body class="min-h-screen bg-slate-100 font-sans antialiased text-slate-900">
+    <div class="flex min-h-screen">
         
         <!-- 🟣 Sidebar (የግራ ንዑስ ማውጫ) -->
-        <aside class="w-64 bg-indigo-600 text-white flex flex-col shadow-lg hidden md:flex">
+        <aside class="hidden w-64 shrink-0 flex-col bg-slate-950 text-white shadow-lg md:flex">
             <!-- Logo / Brand -->
-            <div class="h-16 flex items-center px-6 text-xl font-black bg-indigo-700 tracking-wider">
-                🛒 HABESHACART
+            <div class="flex h-16 items-center bg-slate-900 px-6 text-lg font-black tracking-tight">
+                HABESHA<span class="text-amber-400">CART</span>
             </div>
 
             <!-- Navigation Links -->
-            <nav class="flex-1 px-4 py-6 space-y-2 text-sm font-semibold">
-                <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-indigo-700/40 text-indigo-100 transition">
-                    📊 {{ __('Dashboard') }}
+            <nav class="grid flex-1 content-start gap-2 px-4 py-6 text-sm font-semibold">
+                <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-slate-200 transition hover:bg-slate-800">
+                    {{ __('Dashboard') }}
                 </a>
-                <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-indigo-700/40 text-indigo-100 transition">
-                    📦 {{ __('Products') }}
+                <a href="{{ route('admin.products.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-slate-200 transition hover:bg-slate-800">
+                    {{ __('Products') }}
                 </a>
                 <!-- 📦 የ Orders ሊንክ -->
-                <a href="{{ route('admin.orders.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-indigo-700/40 text-indigo-100 transition">
-                    📦 {{ __('Orders') }}
+                <a href="{{ route('admin.orders.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-slate-200 transition hover:bg-slate-800">
+                    {{ __('Orders') }}
                 </a>
                 
                 <!-- 🛡️ ትክክለኛው የ Vendors ሊንክ -->
-                <a href="{{ route('admin.vendors.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-indigo-700/40 text-indigo-100 transition">
-                    🛡️ {{ __('Vendors') }}
+                <a href="{{ route('admin.vendors.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-slate-200 transition hover:bg-slate-800">
+                    {{ __('Vendors') }}
                 </a>
 
-                <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-indigo-700/40 text-indigo-100 transition">
-                    👥 {{ __('Users') }}
-                </a>
-                <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-indigo-700/40 text-indigo-100 transition">
-                    ⭐ {{ __('Customers') }}
-                </a>
-                <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-indigo-700/40 text-indigo-100 transition">
-                    📈 {{ __('Reports') }}
-                </a>
             </nav>
         </aside>
 
         <!-- Main Wrapper -->
-        <div class="flex-1 flex flex-col overflow-y-auto">
+        <div class="flex min-w-0 flex-1 flex-col">
             
             <!-- Topbar -->
-            <header class="h-16 bg-white border-b border-gray-200 flex justify-between items-center px-6 sticky top-0 z-30 shadow-sm">
+            <header class="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 shadow-sm sm:px-6">
                 <button class="text-gray-600 focus:outline-none md:hidden">
                     ☰
                 </button>
@@ -65,16 +52,16 @@
                     @include('layouts.language-switcher')
 
                     <!-- Admin Profile Info -->
-                    <div class="text-sm font-bold text-gray-700 flex items-center gap-2">
-                        <span class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-black">A</span>
-                        Admin
+                    <div class="flex items-center gap-2 text-sm font-bold text-slate-700">
+                        <span class="flex h-8 w-8 items-center justify-center rounded-full bg-amber-100 font-black text-amber-900">{{ str(auth()->user()->name)->substr(0, 1)->upper() }}</span>
+                        {{ auth()->user()->name }}
                     </div>
 
                 </div>
             </header>
 
             <!-- Page Content -->
-            <main class="p-6">
+            <main class="w-full flex-1 p-4 sm:p-6">
                 @yield('content')
             </main>
 

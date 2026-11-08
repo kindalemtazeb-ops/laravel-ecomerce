@@ -3,20 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vendor Register - Merchant Portal</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>{{ __('Become a seller') }} - HabeshaCart</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-gradient-to-br from-indigo-50 via-white to-blue-100 min-h-screen flex items-center justify-center p-4">
+<body class="flex min-h-screen flex-col bg-slate-100 font-sans text-slate-900">
+    @include('layouts.storefront-header')
 
-    <div class="bg-white shadow-2xl rounded-2xl max-w-lg w-full p-8 border border-gray-100">
+    <main class="mx-auto flex w-full max-w-7xl flex-1 items-center justify-center px-4 py-8 sm:px-6">
+    <div class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         
         <!-- Header / Logo Area -->
-        <div class="text-center mb-8">
-            <div class="inline-flex items-center justify-center w-16 h-16 bg-indigo-100 text-indigo-600 rounded-full text-2xl mb-4 shadow-inner">
+        <div class="mb-8 text-center">
+            <div class="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 text-2xl text-amber-900">
                 🏪
             </div>
-            <h2 class="text-2xl font-extrabold text-gray-900">የነጋዴ (Merchant) ምዝገባ</h2>
-            <p class="text-sm text-gray-500 mt-1">መደብርዎን በመክፈት እቃዎችን መሸጥ ይጀምሩ</p>
+            <h2 class="text-2xl font-black text-slate-950">የነጋዴ (Merchant) ምዝገባ</h2>
+            <p class="mt-1 text-sm text-slate-500">መደብርዎን በመክፈት እቃዎችን መሸጥ ይጀምሩ</p>
         </div>
 
         <!-- Validation Errors Display -->
@@ -59,19 +61,21 @@
             </div>
 
             <!-- Submit Button -->
-            <button type="submit" class="w-full mt-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg hover:shadow-indigo-500/30 transition duration-300">
+            <button type="submit" class="mt-2 w-full rounded-full border border-amber-400 bg-amber-300 px-4 py-3.5 font-bold text-slate-950 transition hover:bg-amber-400">
                 ተመዝገብ እና ወደ ክፍያ ሂድ 🚀
             </button>
         </form>
 
         <!-- Footer link -->
-        <div class="text-center mt-6">
-            <p class="text-sm text-gray-600">አካውንት አለዎት?[cite: 7]
-                <a href="{{ route('login') }}" class="text-indigo-600 font-semibold hover:underline">ግባ (Login)</a>[cite: 7]
+        <div class="mt-6 text-center">
+            <p class="text-sm text-slate-600">አካውንት አለዎት?
+                <a href="{{ route('login') }}" class="font-semibold text-indigo-700 hover:underline">ግባ (Login)</a>
             </p>
         </div>
 
     </div>
+    </main>
+    @include('layouts.storefront-footer')
 
 </body>
 </html>

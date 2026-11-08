@@ -1,4 +1,7 @@
 <footer class="mt-10 bg-slate-950 text-slate-300">
+    <div class="border-b border-slate-800 bg-slate-900 px-4 py-3 text-center text-xs font-semibold text-slate-200">
+        {{ __('Shop local. Delivered with care.') }}
+    </div>
     <div class="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
         <div>
             <a href="{{ route('home') }}" class="text-lg font-black tracking-tight text-white">HABESHA<span class="text-amber-400">CART</span></a>

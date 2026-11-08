@@ -1,9 +1,14 @@
 <header class="sticky top-0 z-40 text-white shadow-md">
     <div class="bg-slate-950">
         <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3 sm:gap-5 sm:px-6 lg:px-8">
-            <a href="{{ route('home') }}" class="shrink-0 rounded px-1 py-1 text-lg font-black tracking-tight hover:outline hover:outline-1 hover:outline-white sm:text-xl" aria-label="{{ __('HabeshaCart home') }}">
+            <a href="{{ route('home') }}" class="shrink-0 rounded px-1 py-1 text-lg font-black tracking-tight hover:outline hover:outline-1 hover:outline-white sm:text-2xl" aria-label="{{ __('HabeshaCart home') }}">
                 <span class="text-white">HABESHA</span><span class="text-amber-400">CART</span>
             </a>
+
+            <div class="hidden shrink-0 text-xs leading-tight sm:block">
+                <span class="block text-slate-300">{{ __('Delivering across') }}</span>
+                <span class="font-bold">{{ __('Ethiopia') }}</span>
+            </div>
 
             <form action="{{ route('home') }}" method="GET" role="search" class="order-3 flex w-full flex-none overflow-hidden rounded-lg border-2 border-transparent bg-white focus-within:border-amber-400 md:order-none md:flex-1">
                 @if (request('category'))
@@ -17,10 +22,6 @@
             </form>
 
             <nav class="ml-auto flex shrink-0 items-center gap-3 text-xs sm:gap-5 sm:text-sm" aria-label="{{ __('Main navigation') }}">
-                <div class="hidden text-right leading-tight sm:block">
-                    <span class="block text-[11px] text-slate-300">{{ __('Delivering across') }}</span>
-                    <span class="font-bold">Ethiopia</span>
-                </div>
                 @auth
                     <a href="{{ route('orders.index') }}" class="hidden leading-tight hover:text-amber-300 sm:block">
                         <span class="block text-[11px] text-slate-300">{{ __('Your') }}</span>
@@ -48,7 +49,11 @@
     </div>
     <div class="bg-slate-800">
         <div class="mx-auto flex max-w-7xl items-center gap-5 overflow-x-auto px-4 py-2 text-xs font-semibold sm:px-6 sm:text-sm lg:px-8">
-            <a href="{{ route('products.index') }}" class="shrink-0 hover:text-amber-300">{{ __('All products') }}</a>
+            <a href="{{ route('products.index') }}" class="shrink-0 rounded border border-white/30 px-3 py-1.5 hover:border-amber-300 hover:text-amber-300">{{ __('All products') }}</a>
+            <a href="{{ route('cart.index') }}" class="shrink-0 hover:text-amber-300">{{ __('Shopping cart') }}</a>
+            @auth
+                <a href="{{ route('wishlist.index') }}" class="shrink-0 hover:text-amber-300">{{ __('Wishlist') }}</a>
+            @endauth
             <a href="{{ route('vendor.register') }}" class="shrink-0 hover:text-amber-300">{{ __('Sell on HabeshaCart') }}</a>
             <a href="{{ route('about') }}" class="shrink-0 hover:text-amber-300">{{ __('About us') }}</a>
             <span class="ml-auto hidden shrink-0 text-slate-300 sm:block">{{ __('Shop local. Delivered with care.') }}</span>

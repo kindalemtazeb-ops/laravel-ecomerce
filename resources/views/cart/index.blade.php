@@ -10,10 +10,13 @@
     @include('layouts.storefront-header')
 
     <!-- Main Content -->
-    <main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
         
         <div class="flex items-center justify-between mb-8">
-            <h2 class="text-3xl font-black text-gray-900 tracking-tight">{{ __('Your shopping cart') }}</h2>
+            <div>
+                <p class="text-xs font-bold uppercase tracking-[0.18em] text-indigo-700">{{ __('HabeshaCart') }}</p>
+                <h2 class="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">{{ __('Your shopping cart') }}</h2>
+            </div>
             <a href="{{ route('home') }}" class="text-indigo-700 hover:text-indigo-900 font-bold text-sm transition">
                 ← {{ __('Continue shopping') }}
             </a>
@@ -26,11 +29,11 @@
         @endif
 
         @if(session('cart') && count(session('cart')) > 0)
-            <div class="bg-white shadow-sm border border-gray-100 rounded-3xl overflow-hidden mb-8">
+            <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div class="overflow-x-auto">
                 <table class="w-full min-w-[42rem] text-left border-collapse">
                     <thead>
-                        <tr class="bg-gray-50/75 text-gray-400 uppercase text-[11px] font-black tracking-widest border-b border-gray-100">
+                        <tr class="border-b border-slate-200 bg-slate-50 text-[11px] font-black uppercase tracking-widest text-slate-500">
                             <th class="py-4 px-6">{{ __('Product item') }}</th>
                             <th class="py-4 px-6">{{ __('Price') }}</th>
                             <th class="py-4 px-6">{{ __('Quantity') }}</th>
@@ -98,7 +101,7 @@
                 </div>
 
                 <!-- Cart Footer Summary -->
-                <div class="p-8 bg-gray-50/75 flex flex-col sm:flex-row justify-between items-center gap-6 border-t border-gray-100">
+                <div class="flex flex-col items-center justify-between gap-6 border-t border-slate-200 bg-slate-50 p-6 sm:flex-row sm:p-8">
                     <div>
                         <span class="text-xs font-bold text-gray-400 block uppercase tracking-wider">{{ __('Total cart amount') }}</span>
                         <span class="text-3xl font-black text-gray-900">
@@ -106,17 +109,20 @@
                         </span>
                     </div>
 
-                    <a href="{{ route('checkout.index') }}" class="w-full sm:w-auto bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white font-black px-8 py-4 rounded-2xl shadow-xl shadow-green-500/20 transition transform active:scale-95 text-center tracking-wide block">
-    {{ __('Proceed to checkout') }} 🔒
-</a>
+                    <div class="grid w-full gap-3 sm:w-auto">
+                        <a href="{{ route('checkout.index') }}" class="block rounded-full border border-amber-400 bg-amber-300 px-8 py-4 text-center font-black tracking-wide text-slate-950 shadow-sm transition hover:bg-amber-400">
+                            {{ __('Proceed to checkout') }} 🔒
+                        </a>
+                        <p class="text-center text-xs text-slate-500">{{ __('Secure checkout with local payment options') }}</p>
+                    </div>
                 </div>
             </div>
 
         @else
-            <div class="text-center bg-white p-16 rounded-3xl border border-gray-100 shadow-sm">
-                <div class="text-6xl mb-4">🛒</div>
-                <h3 class="text-2xl font-black text-gray-800 mb-2">{{ __('Your cart is empty') }}</h3>
-                <p class="text-gray-500 text-sm mb-6 font-medium">{{ __("You haven't added any products to your cart yet.") }}</p>
+            <div class="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm sm:p-16">
+                <div class="mb-4 text-6xl">🛒</div>
+                <h3 class="mb-2 text-2xl font-black text-slate-900">{{ __('Your cart is empty') }}</h3>
+                <p class="mb-6 text-sm font-medium text-slate-500">{{ __("You haven't added any products to your cart yet.") }}</p>
                 <a href="{{ route('home') }}" class="inline-block rounded-full bg-amber-300 px-8 py-3.5 font-black text-slate-900 shadow-lg transition hover:bg-amber-400">
                     {{ __('Start shopping') }} ✨
                 </a>

@@ -1,60 +1,57 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ __('Admin - Dashboard Management') }} | HABESHACART</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Alpine.js CDN -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
-<body class="bg-gray-100 font-sans antialiased text-gray-800" x-data="{ currentTab: 'products', search: '' }">
+<body class="bg-slate-100 font-sans antialiased text-slate-800" x-data="{ currentTab: 'products', search: '' }">
 
     <div class="flex h-screen overflow-hidden">
         
         <!-- 🟣 Sidebar (የግራ ማውጫ) -->
-        <aside class="w-64 bg-indigo-600 text-white flex flex-col shadow-lg hidden md:flex">
-            <div class="h-16 flex items-center px-6 text-xl font-black bg-indigo-700 tracking-wider">
-                🛒 HABESHACART
+        <aside class="hidden w-64 shrink-0 flex-col bg-slate-950 text-white shadow-lg md:flex">
+            <div class="flex h-16 items-center bg-slate-900 px-6 text-lg font-black tracking-tight">
+                HABESHA<span class="text-amber-400">CART</span>
             </div>
 
-            <nav class="flex-1 px-4 py-6 space-y-2 text-sm font-semibold">
-                <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-indigo-700/40 text-indigo-100 transition">
+            <nav class="grid flex-1 content-start gap-2 px-4 py-6 text-sm font-semibold">
+                <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-slate-200 transition hover:bg-slate-800">
                     📊 {{ __('Dashboard') }}
                 </a>
                 
                 <!-- Products Tab Button -->
                 <button @click.prevent="currentTab = 'products'" 
-                        :class="currentTab === 'products' ? 'bg-indigo-700 text-white' : 'hover:bg-indigo-700/40 text-indigo-100'"
+                        :class="currentTab === 'products' ? 'bg-slate-800 text-white' : 'text-slate-200 hover:bg-slate-800'"
                         class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition text-left">
                     📦 {{ __('Products') }}
                 </button>
 
                 <!-- Orders Tab Button -->
                 <button @click.prevent="currentTab = 'orders'" 
-                        :class="currentTab === 'orders' ? 'bg-indigo-700 text-white' : 'hover:bg-indigo-700/40 text-indigo-100'"
+                        :class="currentTab === 'orders' ? 'bg-slate-800 text-white' : 'text-slate-200 hover:bg-slate-800'"
                         class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition text-left">
                     📦 {{ __('Orders') }}
                 </button>
 
                 <!-- Vendors Tab Button -->
                 <button @click.prevent="currentTab = 'vendors'" 
-                        :class="currentTab === 'vendors' ? 'bg-indigo-700 text-white' : 'hover:bg-indigo-700/40 text-indigo-100'"
+                        :class="currentTab === 'vendors' ? 'bg-slate-800 text-white' : 'text-slate-200 hover:bg-slate-800'"
                         class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition text-left">
                     🛍️ {{ __('Vendors') }}
                 </button>
 
                 <!-- Users Tab Button -->
                 <button @click.prevent="currentTab = 'users'" 
-                        :class="currentTab === 'users' ? 'bg-indigo-700 text-white' : 'hover:bg-indigo-700/40 text-indigo-100'"
+                        :class="currentTab === 'users' ? 'bg-slate-800 text-white' : 'text-slate-200 hover:bg-slate-800'"
                         class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition text-left">
                     👥 {{ __('Users') }}
                 </button>
 
                 <!-- Reports Tab Button -->
                 <button @click.prevent="currentTab = 'reports'" 
-                        :class="currentTab === 'reports' ? 'bg-indigo-700 text-white' : 'hover:bg-indigo-700/40 text-indigo-100'"
+                        :class="currentTab === 'reports' ? 'bg-slate-800 text-white' : 'text-slate-200 hover:bg-slate-800'"
                         class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition text-left">
                     📈 {{ __('Reports') }}
                 </button>
@@ -65,7 +62,7 @@
         <div class="flex-1 flex flex-col overflow-y-auto">
             
             <!-- Topbar -->
-            <header class="h-16 bg-white border-b border-gray-200 flex justify-between items-center px-6 sticky top-0 z-30 shadow-sm">
+            <header class="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 shadow-sm sm:px-6">
                 <div class="flex items-center gap-3">
                     <button class="text-gray-600 hover:text-gray-900 focus:outline-none text-xl font-bold p-1">
                         ☰
@@ -98,10 +95,8 @@
 
                     <!-- Admin Profile -->
                     <div class="flex items-center gap-2 cursor-pointer hover:opacity-80 transition">
-                        <img src="{{ asset('images/admin-profile.jpg') }}" 
-                             onerror="this.src='https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=faces'"
-                             alt="Admin" class="w-9 h-9 rounded-full object-cover border border-gray-200 shadow-sm">
-                        <span class="text-xs font-bold text-gray-800">Admin</span>
+                        <span class="flex h-9 w-9 items-center justify-center rounded-full bg-amber-100 font-black text-amber-900">{{ str(auth()->user()->name)->substr(0, 1)->upper() }}</span>
+                        <span class="text-xs font-bold text-slate-800">{{ auth()->user()->name }}</span>
                         <svg class="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
                         </svg>
@@ -111,13 +106,13 @@
             </header>
 
             <!-- Page Content -->
-            <main class="p-8">
+            <main class="p-4 sm:p-6 lg:p-8">
 
                 <!-- 📦 PRODUCTS SECTION -->
                 <div x-show="currentTab === 'products'">
                     <div class="flex justify-between items-center mb-6">
                         <h2 class="text-2xl font-black text-gray-900">{{ __('Products') }}</h2>
-                        <a href="{{ url('admin/products/create') }}" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md transition">
+                        <a href="{{ route('admin.products.create') }}" class="rounded-full border border-amber-400 bg-amber-300 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-sm transition hover:bg-amber-400">
                             + {{ __('Add new Product') }}
                         </a>
                     </div>
@@ -142,7 +137,7 @@
                         </div>
                     </div>
 
-                    <div class="bg-white rounded-3xl shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
                         <table class="w-full text-left border-collapse">
                             <thead>
                                 <tr class="bg-gray-50 border-b border-gray-200 text-[11px] font-black text-gray-400 uppercase tracking-wider">
@@ -196,10 +191,10 @@
                                                         ⋮
                                                     </button>
                                                     <div x-show="openDropdown" @click.away="openDropdown = false" style="display: none;" class="absolute right-0 mt-2 w-36 bg-white border border-gray-200 rounded-xl shadow-lg py-1 z-50 text-left">
-                                                        <a href="{{ url('admin/products/' . $product->id . '/edit') }}" class="block px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition">
+                                                        <a href="{{ route('admin.products.edit', $product->id) }}" class="block px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition">
                                                             ✏️ {{ __('Edit') }}
                                                         </a>
-                                                        <form action="{{ url('admin/products/' . $product->id) }}" method="POST" onsubmit="return confirm('{{ __('Are you sure you want to delete this product?') }}');">
+                                                        <form action="{{ route('admin.products.destroy', $product->id) }}" method="POST" onsubmit="return confirm('{{ __('Are you sure you want to delete this product?') }}');">
                                                             @csrf
                                                             @method('DELETE')
                                                             <button type="submit" class="w-full text-left px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">
@@ -227,7 +222,7 @@
                         <h2 class="text-2xl font-black text-gray-900">{{ __('Customer Orders List') }} ({{ __('Total') }}: {{ isset($orders) ? count($orders) : 0 }})</h2>
                     </div>
 
-                    <div class="bg-white rounded-3xl shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
                         <table class="w-full text-left border-collapse">
                             <thead>
                                 <tr class="bg-gray-50 border-b border-gray-200 text-[11px] font-black text-gray-400 uppercase tracking-wider">

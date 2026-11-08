@@ -3,14 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ምርት ማስተካከያ - Edit Product</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>{{ __('Edit Product') }} - HabeshaCart</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-gray-100 font-sans">
+<body class="min-h-screen bg-slate-100 font-sans text-slate-900">
 
-    <div class="container mx-auto p-6 max-w-2xl">
-        <div class="bg-white p-8 rounded-lg shadow-md">
-            <h1 class="text-2xl font-bold text-gray-800 mb-6">✏️ ምርቱን ማስተካከል (Edit Product)</h1>
+    <div class="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-12">
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+            <div class="mb-6 flex flex-col justify-between gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center">
+                <h1 class="text-2xl font-black text-slate-950">✏️ ምርቱን ማስተካከል (Edit Product)</h1>
+                <a href="{{ route('vendor.products') }}" class="text-sm font-bold text-indigo-700 hover:underline">{{ __('Back to Dashboard') }}</a>
+            </div>
 
             @if ($errors->any())
                 <div class="mb-4 bg-red-50 border-l-4 border-red-500 text-red-700 p-4 rounded">
@@ -67,11 +70,11 @@
                     <input type="file" name="image" class="w-full px-4 py-2 border rounded-lg bg-gray-50">
                 </div>
 
-                <div class="flex justify-between items-center mt-6">
-                    <a href="{{ route('vendor.products') }}" class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 transition">
+                <div class="mt-6 flex flex-col-reverse justify-between gap-3 border-t border-slate-100 pt-4 sm:flex-row">
+                    <a href="{{ route('vendor.products') }}" class="rounded-full bg-slate-100 px-4 py-2.5 text-center text-sm font-semibold text-slate-700 hover:bg-slate-200">
                         ይቅር (Cancel)
                     </a>
-                    <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-blue-700 transition">
+                    <button type="submit" class="rounded-full border border-amber-400 bg-amber-300 px-6 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-amber-400">
                         ለውጦችን አስቀምጥ (Update Product)
                     </button>
                 </div>

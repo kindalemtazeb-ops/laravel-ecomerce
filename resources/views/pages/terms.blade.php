@@ -2,14 +2,18 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 <head>
     <meta charset="UTF-8">
-    <title>ደንቦች እና ሁኔታዎች - HabeshaCart</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ __('Terms and conditions') }} - HabeshaCart</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-gray-50 text-gray-800 font-sans p-8">
-    <div class="max-w-4xl mx-auto">
-        <a href="{{ route('home') }}" class="text-indigo-600 font-bold mb-4 inline-block">← ወደ ዋናው ገጽ ተመለስ</a>
-        <h1 class="text-3xl font-black mb-4">ደንቦች እና ሁኔታዎች (Terms & Conditions)</h1>
-        <p class="text-gray-600 leading-relaxed">HabeshaCartን በመጠቀምዎ ስምምነቶቻችንን እና ህጎቻችንን ሙሉ በሙሉ ተቀብለዋል ማለት ነው።</p>
-    </div>
+<body class="flex min-h-screen flex-col bg-slate-100 font-sans text-slate-900 antialiased">
+    @include('layouts.storefront-header')
+
+    <main class="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 lg:py-12">
+        <h1 class="text-3xl font-black">{{ __('Terms and conditions') }}</h1>
+        <p class="mt-4 leading-7 text-slate-600">{{ __('By using HabeshaCart, you agree to follow its terms and policies.') }}</p>
+    </main>
+
+    @include('layouts.storefront-footer')
 </body>
 </html>

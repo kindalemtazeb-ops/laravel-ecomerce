@@ -3,20 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>የነጋዴ ዳሽቦርድ - Vendor Dashboard</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>HabeshaCart | Vendor Dashboard</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-gray-100 font-sans">
+<body class="min-h-screen bg-slate-100 font-sans text-slate-900">
 
-    <div class="container mx-auto p-6">
+    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <!-- ሄደር ክፍል -->
-        <div class="flex justify-between items-center mb-6 bg-white p-4 rounded-lg shadow-md">
+        <div class="mb-6 flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
             <div>
-                <h1 class="text-2xl font-bold text-gray-800">🛒 የነጋዴ ዳሽቦርድ (Vendor Dashboard)</h1>
-                <p class="text-sm text-gray-500 mt-1">እንኳን ደህና መጡ፣ <strong>{{ $vendor->shop_name }}</strong></p>
+                <p class="text-xs font-bold uppercase tracking-[0.18em] text-indigo-700">HABESHACART SELLER CENTER</p>
+                <h1 class="mt-1 text-2xl font-black text-slate-950">የነጋዴ ዳሽቦርድ (Vendor Dashboard)</h1>
+                <p class="mt-1 text-sm text-slate-500">እንኳን ደህና መጡ፣ <strong>{{ $vendor->shop_name }}</strong></p>
             </div>
             <div class="flex items-center gap-4">
-                <span class="font-semibold px-3 py-1 rounded-full text-sm 
+                <span class="rounded-full px-3 py-1 text-sm font-semibold
                     {{ $vendor->status == 'approved' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700' }}">
                     ስታተስ: {{ ucfirst($vendor->status) }} {{ $vendor->status == 'approved' ? '✅' : '⏳' }}
                 </span>
@@ -53,24 +54,24 @@
         @endif
 
         <!-- ስታቲስቲክስ ካርዶች -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-            <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-blue-500">
+        <div class="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div class="rounded-2xl border border-slate-200 border-l-4 border-l-indigo-500 bg-white p-6 shadow-sm">
                 <h3 class="text-gray-500 text-sm font-medium">የሱቅዎ ስም</h3>
                 <p class="text-xl font-bold text-gray-800 mt-2">{{ $vendor->shop_name }}</p>
             </div>
-            <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-yellow-500">
+            <div class="rounded-2xl border border-slate-200 border-l-4 border-l-amber-400 bg-white p-6 shadow-sm">
                 <h3 class="text-gray-500 text-sm font-medium">የክፍያ ትራንዛክሽን (Transaction ID)</h3>
                 <p class="text-xl font-bold text-gray-800 mt-2 font-mono">{{ $vendor->transaction_id }}</p>
             </div>
-            <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-green-500">
+            <div class="rounded-2xl border border-slate-200 border-l-4 border-l-emerald-500 bg-white p-6 shadow-sm">
                 <h3 class="text-gray-500 text-sm font-medium">የተለጠፉ እቃዎች</h3>
                 <p class="text-xl font-bold text-green-600 mt-2">{{ $products->count() }} እቃዎች</p>
             </div>
         </div>
 
         <!-- ዋና መቆጣጠሪያ ክፍል (የዕቃዎች ዝርዝር ማሳያ) -->
-        <div class="bg-white p-6 rounded-lg shadow-md">
-            <div class="flex justify-between items-center mb-4">
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <div class="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <h2 class="text-lg font-bold text-gray-800">📦 እቃዎችን ማስተዳደሪያ</h2>
                 @if($vendor->status == 'approved')
                     <a href="{{ route('vendor.products.create') }}" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm transition">
@@ -78,13 +79,13 @@
                     </a>
                 @endif
             </div>
-            <p class="text-gray-600 text-sm mb-4">እዚህ ጋር አዳዲስ እቃዎችዎን ማስተዳደር እና የሸጡዋቸውን እቃዎች መከታተል ይችላሉ።</p>
+            <p class="mb-4 text-sm text-slate-500">እዚህ ጋር አዳዲስ እቃዎችዎን ማስተዳደር እና የሸጡዋቸውን እቃዎች መከታተል ይችላሉ።</p>
 
             <!-- የዕቃዎች table ወይም ዝርዝር -->
             @if($products->count() > 0)
                 <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
+                    <table class="min-w-full divide-y divide-slate-200">
+                        <thead class="bg-slate-50">
                             <tr>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ምርት (Product)</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ዋጋ (Price)</th>
@@ -92,22 +93,22 @@
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">እርምጃዎች (Actions)</th>
                             </tr>
                         </thead>
-                        <tbody class="bg-white divide-y divide-gray-200">
+                        <tbody class="divide-y divide-slate-100 bg-white">
                             @foreach($products as $product)
                                 <tr>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                                    <td class="whitespace-nowrap px-6 py-4 text-sm font-semibold text-slate-900">
                                         {{ $product->name }}
                                     </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                    <td class="whitespace-nowrap px-6 py-4 text-sm text-slate-600">
                                         {{ number_format($product->price, 2) }} ETB
                                     </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                    <td class="whitespace-nowrap px-6 py-4 text-sm">
                                         <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
                                             {{ $product->status == 'approved' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800' }}">
                                             {{ ucfirst($product->status) }}
                                         </span>
                                     </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium flex items-center gap-2">
+                                    <td class="flex items-center gap-2 whitespace-nowrap px-6 py-4 text-sm font-medium">
                                         @if($vendor->status === 'approved')
                                             <a href="{{ route('vendor.products.edit', $product->id) }}" class="bg-blue-50 text-blue-600 hover:bg-blue-100 px-3 py-1 rounded-md text-xs font-semibold transition">
                                                 አስተካክል (Edit)

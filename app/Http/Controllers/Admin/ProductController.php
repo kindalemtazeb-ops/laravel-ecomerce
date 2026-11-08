@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Product;
-use App\Models\Vendor;
-use App\Models\User;
+use App\Models\Category;
 use App\Models\Order;
+use App\Models\Product;
+use App\Models\User;
+use App\Models\Vendor;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class ProductController extends Controller
 {
@@ -22,49 +26,72 @@ class ProductController extends Controller
         return view('admin.products.index', compact('products', 'vendors', 'users', 'orders'));
     }
 
-  public function create()
+    public function create()
     {
-        $vendors = Vendor::all();
-        
-        // ካቴጎሪዎችን እንደ ઑብጀክት (id እና name ባላቸው) መልክ እናዘጋጃለን
-        $categories = collect([
-            (object)['id' => 'Electronics', 'name' => 'Electronics'],
-            (object)['id' => 'Electronics & Laptops', 'name' => 'Electronics & Laptops'],
-            (object)['id' => 'Mobile & Accessories', 'name' => 'Mobile & Accessories'],
-            (object)['id' => 'Clothing & Fashion', 'name' => 'Clothing & Fashion'],
-            (object)['id' => 'Shoes & Bags', 'name' => 'Shoes & Bags'],
-            (object)['id' => 'Home & Kitchen', 'name' => 'Home & Kitchen'],
-        ]);
+        $categories = Category::query()->orderBy('name')->get(['id', 'name']);
 
-        return view('admin.products.create', compact('vendors', 'categories'));
+        return view('admin.products.create', compact('categories'));
     }
-    /**
-     * አዲሱን ምርት ወደ ዳታቤዝ ለመመዝገብ
-     */
-    public function store(Request $request)
+
+    public function store(Request $request): RedirectResponse
     {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'price' => 'required|numeric',
-            'category' => 'nullable|string',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'category_id' => ['required', 'exists:categories,id'],
+            'description' => ['nullable', 'string'],
+            'price' => ['required', 'numeric', 'min:0'],
+            'stock' => ['required', 'integer', 'min:0'],
+            'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif', 'max:2048'],
         ]);
 
-        $imagePath = null;
         if ($request->hasFile('image')) {
-            $imagePath = $request->file('image')->store('products', 'public');
+            $validated['image'] = $request->file('image')->store('products', 'public');
         }
 
         Product::create([
-            'name' => $request->name,
-            'price' => $request->price,
-            'category' => $request->category ?? 'Electronics',
-            'vendor_id' => $request->vendor_id ?? null,
-            'image' => $imagePath,
+            ...$validated,
+            'slug' => $this->uniqueSlug($validated['name']),
             'status' => 'approved',
         ]);
 
         return redirect()->route('admin.products.index')->with('success', 'ዕቃው በተሳካ ሁኔታ ተፈጥሯል!');
+    }
+
+    public function edit(int $id): View
+    {
+        $product = Product::findOrFail($id);
+        $categories = Category::query()->orderBy('name')->get(['id', 'name']);
+
+        return view('admin.products.edit', compact('product', 'categories'));
+    }
+
+    public function update(Request $request, int $id): RedirectResponse
+    {
+        $product = Product::findOrFail($id);
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'category_id' => ['required', 'exists:categories,id'],
+            'description' => ['nullable', 'string'],
+            'price' => ['required', 'numeric', 'min:0'],
+            'stock' => ['required', 'integer', 'min:0'],
+            'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif', 'max:2048'],
+        ]);
+
+        $validated['slug'] = $this->uniqueSlug($validated['name'], $product);
+
+        if ($request->hasFile('image')) {
+            $imagePath = $request->file('image')->store('products', 'public');
+
+            if ($product->image) {
+                Storage::disk('public')->delete($product->image);
+            }
+
+            $validated['image'] = $imagePath;
+        }
+
+        $product->update($validated);
+
+        return redirect()->route('admin.products.index')->with('success', 'ምርቱ በተሳካ ሁኔታ ተስተካክሏል!');
     }
 
     public function approve($id)
@@ -79,13 +106,29 @@ class ProductController extends Controller
     public function destroy($id)
     {
         $product = Product::findOrFail($id);
-        
+
         if ($product->image) {
             Storage::disk('public')->delete($product->image);
         }
-        
+
         $product->delete();
 
         return redirect()->route('admin.products.index')->with('success', 'ዕቃው በተሳካ ሁኔታ ተሰርዟል!');
+    }
+
+    private function uniqueSlug(string $name, ?Product $except = null): string
+    {
+        $baseSlug = Str::slug($name) ?: 'product';
+        $slug = $baseSlug;
+        $suffix = 1;
+
+        while (Product::query()
+            ->where('slug', $slug)
+            ->when($except, fn ($query) => $query->where('id', '!=', $except->id))
+            ->exists()) {
+            $slug = $baseSlug.'-'.$suffix++;
+        }
+
+        return $slug;
     }
 }

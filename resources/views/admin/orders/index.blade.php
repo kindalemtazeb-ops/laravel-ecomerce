@@ -1,22 +1,25 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ __('Manage Orders') }} - Admin Dashboard</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-gray-100 font-sans">
+<body class="min-h-screen bg-slate-100 font-sans text-slate-900">
 
-    <header class="bg-white shadow">
-        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
-            <h1 class="text-2xl font-bold text-gray-800">🛠️ {{ __('Admin - Manage Orders') }}</h1>
-            <a href="{{ route('admin.products.index') }}" class="text-indigo-600 hover:text-indigo-800 font-medium">{{ __('Manage Products') }}</a>
+    <header class="border-b border-slate-200 bg-white shadow-sm">
+        <div class="mx-auto flex max-w-7xl flex-col justify-between gap-3 px-4 py-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-[0.18em] text-indigo-700">{{ __('Admin Dashboard') }}</p>
+                <h1 class="mt-1 text-xl font-black text-slate-950 sm:text-2xl">{{ __('Admin - Manage Orders') }}</h1>
+            </div>
+            <a href="{{ route('admin.products.index') }}" class="font-semibold text-indigo-700 hover:text-indigo-900">{{ __('Manage Products') }}</a>
         </div>
     </header>
 
-    <main class="max-w-7xl mx-auto px-4 py-8">
-        <h2 class="text-2xl font-bold text-gray-800 mb-6">{{ __('Customer Orders List') }}</h2>
+    <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <h2 class="mb-6 text-2xl font-black text-slate-950">{{ __('Customer Orders List') }}</h2>
 
         @if(session('success'))
             <div class="bg-green-100 text-green-700 p-4 rounded mb-4">
@@ -24,9 +27,9 @@
             </div>
         @endif
 
-        <div class="bg-white shadow-md rounded-lg overflow-hidden">
+        <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
             <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
+                <thead class="bg-slate-50">
                     <tr>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{{ __('Order ID') }}</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{{ __('Phone / Address / Items') }}</th>
