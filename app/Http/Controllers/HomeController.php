@@ -5,18 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class HomeController extends Controller
 {
-    public function index(Request $request): View|RedirectResponse
+    public function index(Request $request): View
     {
-        if ($request->user()?->isAdmin()) {
-            return redirect()->route('admin.dashboard');
-        }
-
         $products = Product::query()
             ->with(['category:id,name,slug', 'vendor:id,shop_name'])
             ->where('status', 'approved')

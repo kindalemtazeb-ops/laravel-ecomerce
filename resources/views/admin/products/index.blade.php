@@ -318,13 +318,25 @@
                                         <tr class="hover:bg-gray-50/60 transition">
                                             <td class="py-4 px-6 text-gray-500 font-bold">#{{ $vendor->id }}</td>
                                             <td class="py-4 px-6 font-bold text-gray-900 text-sm">{{ $vendor->shop_name }}</td>
-                                            <td class="py-4 px-6 text-gray-600">{{ $vendor->email ?? 'kindalemtazeb@gmail.com' }}</td>
-                                            <td class="py-4 px-6 font-bold text-gray-800">{{ $vendor->transaction_id ?? '2424' }}</td>
+                                            <td class="py-4 px-6 text-gray-600">{{ $vendor->user?->email ?? 'N/A' }}</td>
+                                            <td class="py-4 px-6 font-bold text-gray-800">{{ $vendor->transaction_id ?? __('Payment not sent') }}</td>
                                             <td class="py-4 px-6">
-                                                <span class="text-emerald-600 font-bold">{{ __('Approved') }}</span>
+                                                <span class="{{ $vendor->status === 'approved' ? 'text-emerald-600' : 'text-amber-600' }} font-bold">
+                                                    {{ ucfirst($vendor->status) }}
+                                                </span>
                                             </td>
                                             <td class="py-4 px-6 text-right">
-                                                <span class="text-emerald-600 font-bold text-xs">{{ __('Approved') }} ✓</span>
+                                                @if ($vendor->status !== 'approved')
+                                                    <form action="{{ route('admin.vendors.approve', $vendor->id) }}" method="POST" class="inline-block">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <button type="submit" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-black text-white transition hover:bg-emerald-700">
+                                                            {{ __('Approve') }}
+                                                        </button>
+                                                    </form>
+                                                @else
+                                                    <span class="text-emerald-600 font-bold text-xs">{{ __('Approved') }} ✓</span>
+                                                @endif
                                             </td>
                                         </tr>
                                     @endforeach

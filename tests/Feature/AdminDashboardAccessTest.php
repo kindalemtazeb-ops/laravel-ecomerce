@@ -28,6 +28,66 @@ class AdminDashboardAccessTest extends TestCase
             ->assertSee('Products Management');
     }
 
+    public function test_admin_role_user_signs_in_to_the_admin_dashboard(): void
+    {
+        User::factory()->create([
+            'email' => 'admin-role@example.com',
+            'password' => 'password',
+            'role' => 'admin',
+        ]);
+
+        $this->post(route('login'), [
+            'email' => 'admin-role@example.com',
+            'password' => 'password',
+        ])->assertRedirect(route('admin.dashboard', absolute: false));
+    }
+
+    public function test_admin_login_page_is_linked_from_the_regular_login_page(): void
+    {
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee(route('admin.login', absolute: false), false);
+    }
+
+    public function test_admin_can_sign_in_through_the_admin_login_page(): void
+    {
+        $admin = User::factory()->create([
+            'email' => 'admin-login@example.com',
+            'password' => 'password',
+            'role' => 'admin',
+        ]);
+
+        $this->get(route('admin.login'))
+            ->assertOk()
+            ->assertViewIs('auth.login')
+            ->assertSee(route('admin.login.store', absolute: false), false);
+
+        $this->post(route('admin.login.store'), [
+            'email' => 'admin-login@example.com',
+            'password' => 'password',
+        ])->assertRedirect(route('admin.dashboard', absolute: false));
+
+        $this->assertAuthenticatedAs($admin);
+    }
+
+    public function test_vendor_cannot_sign_in_through_the_admin_login_page(): void
+    {
+        $vendor = User::factory()->create([
+            'email' => 'vendor-login@example.com',
+            'password' => 'password',
+            'role' => 'vendor',
+        ]);
+
+        $this->post(route('admin.login.store'), [
+            'email' => 'vendor-login@example.com',
+            'password' => 'password',
+        ])
+            ->assertRedirect(route('admin.login', absolute: false))
+            ->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
+
     public function test_regular_user_is_logged_out_and_redirected_to_login_from_admin_dashboard(): void
     {
         $user = User::factory()->create();
@@ -39,7 +99,7 @@ class AdminDashboardAccessTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_admin_visiting_homepage_is_sent_to_admin_dashboard(): void
+    public function test_admin_visiting_homepage_can_view_the_storefront(): void
     {
         $admin = User::factory()->create([
             'role' => 'admin',
@@ -47,7 +107,8 @@ class AdminDashboardAccessTest extends TestCase
 
         $this->actingAs($admin)
             ->get(route('home'))
-            ->assertRedirect(route('admin.dashboard', absolute: false));
+            ->assertOk()
+            ->assertViewIs('welcome');
     }
 
     public function test_admin_visiting_regular_dashboard_is_sent_to_admin_dashboard(): void
@@ -58,6 +119,17 @@ class AdminDashboardAccessTest extends TestCase
 
         $this->actingAs($admin)
             ->get(route('dashboard'))
+            ->assertRedirect(route('admin.dashboard', absolute: false));
+    }
+
+    public function test_admin_visiting_vendor_dashboard_is_sent_to_admin_dashboard(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('vendor.dashboard'))
             ->assertRedirect(route('admin.dashboard', absolute: false));
     }
 

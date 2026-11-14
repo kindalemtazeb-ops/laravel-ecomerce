@@ -101,4 +101,68 @@ class VendorApprovalFlowTest extends TestCase
 
         $this->assertDatabaseCount('vendors', 0);
     }
+
+    public function test_admin_dashboard_shows_pending_vendor_details_and_approval_action(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin',
+        ]);
+        $vendorUser = User::factory()->create([
+            'email' => 'pending-vendor@example.com',
+            'role' => 'vendor',
+            'status' => 'pending',
+        ]);
+        $vendor = Vendor::create([
+            'user_id' => $vendorUser->id,
+            'shop_name' => 'Pending Shop',
+            'transaction_id' => 'TXN-PENDING-123',
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('pending-vendor@example.com')
+            ->assertSee('TXN-PENDING-123')
+            ->assertSee('Pending')
+            ->assertDontSee('Approved')
+            ->assertSee(route('admin.vendors.approve', $vendor), false)
+            ->assertSee('Approve');
+    }
+
+    public function test_vendor_can_sign_in_and_open_their_pending_dashboard(): void
+    {
+        $vendorUser = User::factory()->create([
+            'email' => 'vendor-login@example.com',
+            'password' => 'password',
+            'role' => 'vendor',
+            'status' => 'pending',
+        ]);
+        Vendor::create([
+            'user_id' => $vendorUser->id,
+            'shop_name' => 'Pending Vendor Shop',
+            'transaction_id' => 'TXN-VENDOR-LOGIN',
+            'status' => 'pending',
+        ]);
+
+        $this->post(route('login'), [
+            'email' => 'vendor-login@example.com',
+            'password' => 'password',
+        ])->assertRedirect(route('vendor.dashboard', absolute: false));
+
+        $this->get(route('vendor.dashboard'))
+            ->assertOk()
+            ->assertSee('Pending Approval');
+    }
+
+    public function test_customer_cannot_open_the_vendor_dashboard(): void
+    {
+        $customer = User::factory()->create([
+            'role' => 'customer',
+        ]);
+
+        $this->actingAs($customer)
+            ->get(route('vendor.dashboard'))
+            ->assertRedirect(route('login', absolute: false));
+    }
 }

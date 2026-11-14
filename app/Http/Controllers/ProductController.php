@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\User;
 use App\Models\Vendor;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -33,12 +34,16 @@ class ProductController extends Controller
         return view('admin.products.index', compact('products', 'vendors', 'users'));
     }
 
-    public function vendorIndex()
+    public function vendorIndex(): View|RedirectResponse
     {
         $user = Auth::user();
 
+        if ($user?->isAdmin()) {
+            return redirect()->route('admin.dashboard');
+        }
+
         // 🔒 የደህንነት ማረጋገጫ (Security Check)
-        if (! $user || ($user->role !== 'vendor' && ! $user->isAdmin())) {
+        if (! $user || $user->role !== 'vendor') {
             return redirect()->route('login')->with('error', 'Please login as a vendor or admin to access this page.');
         }
 

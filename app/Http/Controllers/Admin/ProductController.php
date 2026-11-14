@@ -19,7 +19,7 @@ class ProductController extends Controller
     public function index()
     {
         $products = Product::with('vendor')->latest()->get();
-        $vendors = Vendor::all();
+        $vendors = Vendor::with('user:id,email')->get();
         $users = User::all();
         $orders = Order::with(['user', 'items.product'])->latest()->get();
 
