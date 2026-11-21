@@ -9,12 +9,36 @@
 <body class="min-h-screen bg-slate-100 font-sans text-slate-900">
 
     <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        @if (session('success'))
+            <div class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+                {{ session('success') }}
+            </div>
+        @endif
+
+        @if (session('error'))
+            <div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">
+                {{ session('error') }}
+            </div>
+        @endif
+
         <!-- ሄደር ክፍል -->
         <div class="mb-6 flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
-            <div>
-                <p class="text-xs font-bold uppercase tracking-[0.18em] text-indigo-700">HABESHACART SELLER CENTER</p>
-                <h1 class="mt-1 text-2xl font-black text-slate-950">የነጋዴ ዳሽቦርድ (Vendor Dashboard)</h1>
-                <p class="mt-1 text-sm text-slate-500">እንኳን ደህና መጡ፣ <strong>{{ $vendor->shop_name }}</strong></p>
+            <div class="flex items-center gap-4">
+                @if ($vendor->profile_photo)
+                    <img src="{{ asset('storage/' . $vendor->profile_photo) }}"
+                         alt="{{ $vendor->shop_name }}"
+                         class="h-14 w-14 rounded-full border-2 border-amber-400 object-cover shadow-sm">
+                @else
+                    <div class="flex h-14 w-14 items-center justify-center rounded-full border-2 border-amber-300 bg-amber-100 text-lg font-black text-amber-900">
+                        {{ str($vendor->shop_name ?? auth()->user()->name ?? 'V')->substr(0, 1)->upper() }}
+                    </div>
+                @endif
+
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-[0.18em] text-indigo-700">HABESHACART SELLER CENTER</p>
+                    <h1 class="mt-1 text-2xl font-black text-slate-950">የነጋዴ ዳሽቦርድ (Vendor Dashboard)</h1>
+                    <p class="mt-1 text-sm text-slate-500">እንኳን ደህና መጡ፣ <strong>{{ $vendor->shop_name }}</strong></p>
+                </div>
             </div>
             <div class="flex items-center gap-4">
                 <span class="rounded-full px-3 py-1 text-sm font-semibold
@@ -28,6 +52,46 @@
                     </button>
                 </form>
             </div>
+        </div>
+
+        <!-- 🖼️ የነጋዴ ፕሮፋይል ፎቶ ማስገቢያ እና መቀየሪያ ክፍል -->
+        <div class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                <div class="flex items-center gap-4">
+                    @if ($vendor->profile_photo)
+                        <img src="{{ asset('storage/' . $vendor->profile_photo) }}"
+                             alt="{{ $vendor->shop_name }}"
+                             class="h-16 w-16 rounded-full border-2 border-indigo-200 object-cover shadow-sm">
+                    @else
+                        <div class="flex h-16 w-16 items-center justify-center rounded-full border-2 border-indigo-200 bg-indigo-50 text-xl font-black text-indigo-700">
+                            {{ str($vendor->shop_name ?? auth()->user()->name ?? 'V')->substr(0, 1)->upper() }}
+                        </div>
+                    @endif
+
+                    <div>
+                        <h2 class="text-base font-extrabold text-slate-900">የነጋዴ ፕሮፋይል ፎቶ (Vendor Profile Photo)</h2>
+                        <p class="text-xs text-slate-500">አዲስ ፎቶ ይምረጡ ወይም ያለውን ፎቶ ይቀይሩ (JPG, PNG, WEBP — እስከ 2MB)</p>
+                    </div>
+                </div>
+
+                <form action="{{ route('vendor.profile-photo.update') }}" method="POST" enctype="multipart/form-data" class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    @csrf
+                    <input type="file"
+                           name="profile_photo"
+                           accept="image/jpeg,image/png,image/webp"
+                           required
+                           class="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-xs file:font-bold file:text-slate-800 hover:file:bg-slate-200 sm:w-auto">
+
+                    <button type="submit"
+                            class="rounded-xl bg-indigo-700 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-indigo-800">
+                        {{ $vendor->profile_photo ? 'ፎቶ ቀይር (Change Photo)' : 'ፎቶ አስገባ (Upload Photo)' }}
+                    </button>
+                </form>
+            </div>
+
+            @error('profile_photo')
+                <p class="mt-2 text-xs font-bold text-rose-600">{{ $message }}</p>
+            @enderror
         </div>
 
         <!-- 🚀 የፈቃድ እና የስታተስ ማሳወቂያ ክፍል (Approval Alert Box) -->

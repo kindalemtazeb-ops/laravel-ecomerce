@@ -33,8 +33,17 @@
                 <a href="{{ route('admin.vendors.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-slate-200 transition hover:bg-slate-800">
                     {{ __('Vendors') }}
                 </a>
-
             </nav>
+
+            <!-- Sidebar Logout -->
+            <div class="border-t border-slate-800 p-4">
+                <form action="{{ route('logout') }}" method="POST">
+                    @csrf
+                    <button type="submit" class="flex w-full items-center justify-center gap-2 rounded-xl bg-rose-600/90 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-rose-600">
+                        {{ __('Log Out') }}
+                    </button>
+                </form>
+            </div>
         </aside>
 
         <!-- Main Wrapper -->
@@ -47,15 +56,23 @@
                 </button>
 
                 <!-- 🌐 እዚህ ጋር የቋንቋ መቀየሪያውን (Language Switcher) አቀናጅተነዋል -->
-                <div class="ml-auto flex items-center gap-4">
+                <div class="ml-auto flex items-center gap-3 sm:gap-4">
                     
                     @include('layouts.language-switcher')
 
                     <!-- Admin Profile Info -->
                     <div class="flex items-center gap-2 text-sm font-bold text-slate-700">
                         <span class="flex h-8 w-8 items-center justify-center rounded-full bg-amber-100 font-black text-amber-900">{{ str(auth()->user()->name)->substr(0, 1)->upper() }}</span>
-                        {{ auth()->user()->name }}
+                        <span class="hidden sm:inline">{{ auth()->user()->name }}</span>
                     </div>
+
+                    <!-- Topbar Log Out Button -->
+                    <form action="{{ route('logout') }}" method="POST">
+                        @csrf
+                        <button type="submit" class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-extrabold text-rose-700 transition hover:bg-rose-600 hover:text-white">
+                            {{ __('Log Out') }}
+                        </button>
+                    </form>
 
                 </div>
             </header>

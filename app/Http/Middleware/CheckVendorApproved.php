@@ -14,18 +14,25 @@ class CheckVendorApproved
     {
         $user = Auth::user();
 
-        if ($user && $user->role === 'vendor') {
-            $vendor = Vendor::where('user_id', $user->id)->first();
+        if (! $user) {
+            return redirect()->route('login')->with('error', 'Please login to continue.');
+        }
 
-            if (! $vendor) {
-                return redirect()->route('vendor.payment')
-                    ->with('error', 'Please submit your vendor payment details before managing products.');
-            }
+        if ($user->role !== 'vendor') {
+            return redirect()->route('dashboard')
+                ->with('error', 'Only approved vendors can access this area.');
+        }
 
-            if ($vendor->status !== 'approved') {
-                return redirect()->route('vendor.dashboard')
-                    ->with('error', 'Your vendor account is waiting for admin approval.');
-            }
+        $vendor = Vendor::where('user_id', $user->id)->first();
+
+        if (! $vendor) {
+            return redirect()->route('vendor.payment')
+                ->with('error', 'Please submit your vendor payment details before managing products.');
+        }
+
+        if ($vendor->status !== 'approved') {
+            return redirect()->route('vendor.dashboard')
+                ->with('error', 'Your vendor account is waiting for admin approval.');
         }
 
         return $next($request);

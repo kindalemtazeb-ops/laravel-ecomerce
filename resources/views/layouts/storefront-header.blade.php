@@ -50,10 +50,6 @@
     <div class="bg-slate-800">
         <div class="mx-auto flex max-w-7xl items-center gap-5 overflow-x-auto px-4 py-2 text-xs font-semibold sm:px-6 sm:text-sm lg:px-8">
             <a href="{{ route('products.index') }}" class="shrink-0 rounded border border-white/30 px-3 py-1.5 hover:border-amber-300 hover:text-amber-300">{{ __('All products') }}</a>
-            <a href="{{ route('cart.index') }}" class="shrink-0 hover:text-amber-300">{{ __('Shopping cart') }}</a>
-            @auth
-                <a href="{{ route('wishlist.index') }}" class="shrink-0 hover:text-amber-300">{{ __('Wishlist') }}</a>
-            @endauth
             <a href="{{ route('vendor.register') }}" class="shrink-0 hover:text-amber-300">{{ __('Sell on HabeshaCart') }}</a>
             <a href="{{ route('about') }}" class="shrink-0 hover:text-amber-300">{{ __('About us') }}</a>
             <span class="ml-auto hidden shrink-0 text-slate-300 sm:block">{{ __('Shop local. Delivered with care.') }}</span>

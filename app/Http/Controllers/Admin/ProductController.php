@@ -41,12 +41,15 @@ class ProductController extends Controller
             'description' => ['nullable', 'string'],
             'price' => ['required', 'numeric', 'min:0'],
             'stock' => ['required', 'integer', 'min:0'],
+            'is_ad' => ['nullable', 'boolean'],
             'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif', 'max:2048'],
         ]);
 
         if ($request->hasFile('image')) {
             $validated['image'] = $request->file('image')->store('products', 'public');
         }
+
+        $validated['is_ad'] = $request->boolean('is_ad');
 
         Product::create([
             ...$validated,
@@ -74,10 +77,12 @@ class ProductController extends Controller
             'description' => ['nullable', 'string'],
             'price' => ['required', 'numeric', 'min:0'],
             'stock' => ['required', 'integer', 'min:0'],
+            'is_ad' => ['nullable', 'boolean'],
             'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif', 'max:2048'],
         ]);
 
         $validated['slug'] = $this->uniqueSlug($validated['name'], $product);
+        $validated['is_ad'] = $request->boolean('is_ad');
 
         if ($request->hasFile('image')) {
             $imagePath = $request->file('image')->store('products', 'public');

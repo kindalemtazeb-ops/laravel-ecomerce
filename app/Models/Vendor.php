@@ -16,13 +16,13 @@ class Vendor extends Model
         'status',
     ];
 
-    // ከ User ጋር ያለው ግንኙነት (አንድ ነጋዴ አንድ ዩዘር አለው)
+    // áŠ¨ User áŒ‹áˆ­ á‹«áˆˆá‹ áŒáŠ•áŠ™áŠá‰µ (áŠ áŠ•á‹µ áŠáŒ‹á‹´ áŠ áŠ•á‹µ á‹©á‹˜áˆ­ áŠ áˆˆá‹)
     public function user()
     {
         return $this->belongsTo(User::class);
     }
 
-    // ከ Product ጋር ያለው ግንኙነት (አንድ ነጋዴ ብዙ እቃዎች ሊኖሩት ይችላል)
+    // áŠ¨ Product áŒ‹áˆ­ á‹«áˆˆá‹ áŒáŠ•áŠ™áŠá‰µ (áŠ áŠ•á‹µ áŠáŒ‹á‹´ á‰¥á‹™ áŠ¥á‰ƒá‹Žá‰½ áˆŠáŠ–áˆ©á‰µ á‹­á‰½áˆ‹áˆ)
     public function products()
     {
         return $this->hasMany(Product::class);

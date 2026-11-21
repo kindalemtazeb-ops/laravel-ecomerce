@@ -28,7 +28,11 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        $user = Auth::user();
+        $user = Auth::user()?->fresh();
+
+        if (! $user) {
+            return redirect()->route('login');
+        }
 
         // Admin accounts may also own a vendor account, so check admin access first.
         if ($user->isAdmin()) {
@@ -39,7 +43,7 @@ class AuthenticatedSessionController extends Controller
             return redirect()->route('vendor.dashboard');
         }
 
-        // 🚀 3. ተራ ተጠቃሚ (Customer) ከሆነ ወደ መደበኛው ዳሽቦርድ
+        // ተራ ተጠቃሚ (Customer) ከሆነ ወደ መደበኛው ዳሽቦርድ
         return redirect()->route('dashboard');
     }
 

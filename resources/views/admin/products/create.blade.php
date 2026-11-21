@@ -69,6 +69,14 @@
                     <textarea name="description" rows="4" class="w-full rounded-xl border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">{{ old('description') }}</textarea>
                 </div>
 
+                <!-- Sponsored / Ad Product -->
+                <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                    <label class="inline-flex items-center gap-2.5 text-sm font-bold text-slate-800">
+                        <input type="checkbox" name="is_ad" value="1" @checked(old('is_ad')) class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                        <span>{{ __('Sponsored / Ad Product') }}</span>
+                    </label>
+                </div>
+
                 <!-- Product Image -->
                 <div>
                     <label class="block text-gray-700 text-sm font-bold mb-2">{{ __('Product Image') }}</label>

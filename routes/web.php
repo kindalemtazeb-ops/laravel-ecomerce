@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Session;
 |--------------------------------------------------------------------------
 */
 
-// 🌐 0. የቋንቋ መቀየሪያ ራውት (Language Switcher Route)
+// ðŸŒ 0. á‹¨á‰‹áŠ•á‰‹ áˆ˜á‰€á‹¨áˆªá‹« áˆ«á‹á‰µ (Language Switcher Route)
 Route::get('lang/{locale}', function ($locale) {
     abort_unless(array_key_exists($locale, config('app.supported_locales', [])), 404);
 
@@ -30,21 +30,21 @@ Route::get('lang/{locale}', function ($locale) {
     return redirect()->back();
 })->name('change.lang');
 
-// 1. 🌐 ዋናው መነሻ ገጽ (ሆምፔጅ - ከ Search እና Category ማጣሪያዎች ጋር)
+// 1. ðŸŒ á‹‹áŠ“á‹ áˆ˜áŠáˆ» áŒˆáŒ½ (áˆ†áˆá”áŒ… - áŠ¨ Search áŠ¥áŠ“ Category áˆ›áŒ£áˆªá‹«á‹Žá‰½ áŒ‹áˆ­)
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
-// 2. የሱቁ አጠቃላይ ገጾች (Shop / Products Index)
+// 2. á‹¨áˆ±á‰ áŠ áŒ á‰ƒáˆ‹á‹­ áŒˆáŒ¾á‰½ (Shop / Products Index)
 Route::get('/shop', [HomeController::class, 'index'])->name('products.index');
 Route::get('/store', [HomeController::class, 'index'])->name('shop.index');
 Route::get('/product/{product:slug}', [ProductController::class, 'show'])->name('product.show');
 
-// 3. የ Shopping Cart (የግዢ ቅርጫት) ራውቶች
+// 3. á‹¨ Shopping Cart (á‹¨áŒá‹¢ á‰…áˆ­áŒ«á‰µ) áˆ«á‹á‰¶á‰½
 Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
 Route::post('/cart/add/{id}', [CartController::class, 'add'])->name('cart.add');
 Route::patch('/cart/update/{id}', [CartController::class, 'update'])->name('cart.update');
 Route::delete('/cart/remove/{id}', [CartController::class, 'remove'])->name('cart.remove');
 
-// 4. የነጋዴ ምዝገባ ራውቶች (Public & Auth)
+// 4. á‹¨áŠáŒ‹á‹´ áˆá‹áŒˆá‰£ áˆ«á‹á‰¶á‰½ (Public & Auth)
 Route::get('/vendor/register', [VendorRegisterController::class, 'showRegisterForm'])->name('vendor.register');
 Route::post('/vendor/register', [VendorRegisterController::class, 'register'])->name('vendor.register.submit');
 
@@ -63,7 +63,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
 });
 
-// 6. Dashboard
+// 6. Dashboard (á‰  Role áˆ˜áˆ°áˆ¨á‰µ á‹ˆá‹° á‰µáŠ­áŠ­áˆˆáŠ›á‹ á‹³áˆ½á‰¦áˆ­á‹µ á‰¥á‰» á‹«á‹žáˆ«áˆ)
 Route::get('/dashboard', function (Request $request) {
     $user = $request->user();
 
@@ -83,15 +83,15 @@ Route::get('/dashboard', function (Request $request) {
 })->middleware('auth')->name('dashboard');
 
 // ==========================================
-// 7. ADMIN ROUTES (የአድሚን ፓነል ራውቶች)
+// 7. ADMIN ROUTES (á‹¨áŠ á‹µáˆšáŠ• á“áŠáˆ áˆ«á‹á‰¶á‰½)
 // ==========================================
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminProductController::class, 'index'])->name('dashboard');
 
-    // 📦 አድሚን ዳሽቦርድ (Products, Vendors, Users, Orders በአንድ ላይ)
+    // ðŸ“¦ áŠ á‹µáˆšáŠ• á‹³áˆ½á‰¦áˆ­á‹µ (Products, Vendors, Users, Orders á‰ áŠ áŠ•á‹µ áˆ‹á‹­)
     Route::get('/products', [AdminProductController::class, 'index'])->name('products.index');
 
-    // 📦 የኦርደር ስቴተስን ለማሻሻል
+    // ðŸ“¦ á‹¨áŠ¦áˆ­á‹°áˆ­ áˆµá‰´á‰°áˆµáŠ• áˆˆáˆ›áˆ»áˆ»áˆ
     Route::put('/orders/{id}/status', [AdminOrderController::class, 'updateStatus'])->name('orders.updateStatus');
 
     // Admin Products Management & Approval
@@ -108,11 +108,26 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 });
 
 // ==========================================
-// 8. VENDOR ROUTES (የነጋዴ ዳሽቦርድ እና ዕቃዎች አስተዳደር - በጥብቅ የደህንነት ጥበቃ የተጠበቀ)
+// 8. VENDOR ROUTES (á‹¨áŠáŒ‹á‹´ á‹³áˆ½á‰¦áˆ­á‹µ áŠ¥áŠ“ á‹•á‰ƒá‹Žá‰½ áŠ áˆµá‰°á‹³á‹°áˆ­ - á‰ áŒ¥á‰¥á‰… á‹¨á‹°áˆ…áŠ•áŠá‰µ áŒ¥á‰ á‰ƒ á‹¨á‰°áŒ á‰ á‰€)
 // ==========================================
-Route::middleware('auth')->prefix('vendor')->name('vendor.')->group(function () {
-    Route::get('/dashboard', [ProductController::class, 'vendorIndex'])->name('dashboard');
-    Route::get('/products', [ProductController::class, 'vendorIndex'])->name('products');
+Route::middleware(['auth'])->prefix('vendor')->name('vendor.')->group(function () {
+    Route::get('/dashboard', function (Request $request) {
+        if ($request->user()->role !== 'vendor') {
+            return redirect()->route('dashboard')
+                ->with('error', 'This section is for vendors only.');
+        }
+
+        return app(ProductController::class)->vendorIndex($request);
+    })->name('dashboard');
+
+    Route::get('/products', function (Request $request) {
+        if ($request->user()->role !== 'vendor') {
+            return redirect()->route('dashboard')
+                ->with('error', 'This section is for vendors only.');
+        }
+
+        return app(ProductController::class)->vendorIndex($request);
+    })->name('products');
 
     Route::middleware('vendor.approved')->group(function () {
         Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
@@ -123,7 +138,7 @@ Route::middleware('auth')->prefix('vendor')->name('vendor.')->group(function () 
     });
 });
 
-// 📄 Footer Pages Routes
+// ðŸ“„ Footer Pages Routes
 Route::get('/about', function () {
     return view('pages.about');
 })->name('about');
@@ -148,7 +163,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist.index');
     Route::post('/wishlist/toggle/{product}', [WishlistController::class, 'toggle'])->name('wishlist.toggle');
 });
-
+Route::post('/profile-photo', [\App\Http\Controllers\ProductController::class, 'updateVendorProfilePhoto'])
+    ->name('profile-photo.update');
 // 10. Profile Routes
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -158,3 +174,6 @@ Route::middleware('auth')->group(function () {
 
 // 11. Auth Routes (Breeze / Jetstream)
 require __DIR__.'/auth.php';
+Route::middleware(['auth'])->prefix('vendor')->name('vendor.')->group(function () {
+    Route::post('/profile-photo', [\App\Http\Controllers\ProductController::class, 'updateVendorProfilePhoto'])->name('profile-photo.update');
+});

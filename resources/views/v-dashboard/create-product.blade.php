@@ -62,6 +62,15 @@
                         class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">{{ old('description') }}</textarea>
                 </div>
 
+                <!-- Sponsored / Ad Product -->
+                <div class="mb-4 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
+                    <label for="is_ad" class="inline-flex items-center gap-2.5 text-sm font-medium text-gray-800">
+                        <input type="checkbox" name="is_ad" id="is_ad" value="1" @checked(old('is_ad'))
+                            class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                        <span>Sponsored / Ad Product (ማስታወቂያ / ስፖንሰርድ ዕቃ)</span>
+                    </label>
+                </div>
+
                 <!-- የዕቃው ፎቶ -->
                 <div class="mb-6">
                     <label for="image" class="block text-gray-700 font-medium mb-2">የዕቃው ፎቶ (Product Image)</label>

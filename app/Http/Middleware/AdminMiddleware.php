@@ -11,13 +11,13 @@ class AdminMiddleware
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $user = $request->user();
+        $user = $request->user()?->fresh();
 
-        if ($user && $user->fresh()->isAdmin()) {
+        if ($user && $user->isAdmin()) {
             return $next($request);
         }
 
-        if ($user) {
+        if ($request->user()) {
             Auth::guard('web')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();

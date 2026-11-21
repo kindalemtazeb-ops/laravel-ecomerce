@@ -17,9 +17,19 @@ class Product extends Model
         'description',
         'price',
         'stock',
+        'is_ad',
         'image',
         'status',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_ad' => 'boolean',
+            'price' => 'decimal:2',
+            'stock' => 'integer',
+        ];
+    }
 
     // ከ Vendor ጋር ያለው ግንኙነት (አንድ ምርት የአንድ ቪንዶር/ነጋዴ ነው)
     public function vendor()

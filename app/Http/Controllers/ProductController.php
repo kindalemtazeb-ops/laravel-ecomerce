@@ -24,7 +24,7 @@ class ProductController extends Controller
         return view('products.show', compact('product'));
     }
 
-    // 🌐 የአድሚን የምርቶች ዝርዝር
+    // Ã°Å¸Å’Â Ã¡â€¹Â¨Ã¡Å Â Ã¡â€¹ÂµÃ¡Ë†Å¡Ã¡Å â€¢ Ã¡â€¹Â¨Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Â¶Ã¡â€°Â½ Ã¡â€¹ÂÃ¡Ë†Â­Ã¡â€¹ÂÃ¡Ë†Â­
     public function index()
     {
         $products = Product::with('vendor')->latest()->get();
@@ -42,7 +42,7 @@ class ProductController extends Controller
             return redirect()->route('admin.dashboard');
         }
 
-        // 🔒 የደህንነት ማረጋገጫ (Security Check)
+        // Ã°Å¸â€â€™ Ã¡â€¹Â¨Ã¡â€¹Â°Ã¡Ë†â€¦Ã¡Å â€¢Ã¡Å ÂÃ¡â€°Âµ Ã¡Ë†â€ºÃ¡Ë†Â¨Ã¡Å’â€¹Ã¡Å’Ë†Ã¡Å’Â« (Security Check)
         if (! $user || $user->role !== 'vendor') {
             return redirect()->route('login')->with('error', 'Please login as a vendor or admin to access this page.');
         }
@@ -53,18 +53,18 @@ class ProductController extends Controller
             return redirect()->route('vendor.payment')->with('error', 'Please submit your vendor payment details.');
         }
 
-        // የዚህን ቬንደር ሁሉም ምርቶች በሙሉ ያመጣል
+        // Ã¡â€¹Â¨Ã¡â€¹Å¡Ã¡Ë†â€¦Ã¡Å â€¢ Ã¡â€°Â¬Ã¡Å â€¢Ã¡â€¹Â°Ã¡Ë†Â­ Ã¡Ë†ÂÃ¡Ë†â€°Ã¡Ë†Â Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Â¶Ã¡â€°Â½ Ã¡â€°Â Ã¡Ë†â„¢Ã¡Ë†â€° Ã¡â€¹Â«Ã¡Ë†ËœÃ¡Å’Â£Ã¡Ë†Â
         $products = Product::where('vendor_id', $vendor->id)->latest()->get();
 
         return view('v-dashboard.index', compact('products', 'vendor'));
     }
 
-    // ➕ አዲስ ዕቃ መጫኛ ፎርም ማሳያ
+    // Ã¢Å¾â€¢ Ã¡Å Â Ã¡â€¹Â²Ã¡Ë†Âµ Ã¡â€¹â€¢Ã¡â€°Æ’ Ã¡Ë†ËœÃ¡Å’Â«Ã¡Å â€º Ã¡ÂÅ½Ã¡Ë†Â­Ã¡Ë†Â Ã¡Ë†â€ºÃ¡Ë†Â³Ã¡â€¹Â«
     public function create()
     {
         $user = Auth::user();
 
-        // 🔒 የደህንነት ማረጋገጫ (Security Check)
+        // Ã°Å¸â€â€™ Ã¡â€¹Â¨Ã¡â€¹Â°Ã¡Ë†â€¦Ã¡Å â€¢Ã¡Å ÂÃ¡â€°Âµ Ã¡Ë†â€ºÃ¡Ë†Â¨Ã¡Å’â€¹Ã¡Å’Ë†Ã¡Å’Â« (Security Check)
         if (! $user || ($user->role !== 'vendor' && ! $user->isAdmin())) {
             return redirect()->route('login')->with('error', 'Please login as a vendor or admin to access this page.');
         }
@@ -72,12 +72,12 @@ class ProductController extends Controller
         $vendor = Vendor::where('user_id', $user->id)->first();
 
         if (! $vendor) {
-            return redirect()->route('vendor.register')->with('error', 'እባክዎ በመጀመሪያ ሱቅዎን ይመዝገቡ!');
+            return redirect()->route('vendor.register')->with('error', 'Ã¡Å Â¥Ã¡â€°Â£Ã¡Å Â­Ã¡â€¹Å½ Ã¡â€°Â Ã¡Ë†ËœÃ¡Å’â‚¬Ã¡Ë†ËœÃ¡Ë†ÂªÃ¡â€¹Â« Ã¡Ë†Â±Ã¡â€°â€¦Ã¡â€¹Å½Ã¡Å â€¢ Ã¡â€¹Â­Ã¡Ë†ËœÃ¡â€¹ÂÃ¡Å’Ë†Ã¡â€°Â¡!');
         }
 
         if ($vendor->status !== 'approved') {
             return redirect()->route('vendor.dashboard')
-                ->with('error', 'አድሚኑ አካውንትዎን እስኪያጸድቅ ድረስ ምርት መጫን አይችሉም።');
+                ->with('error', 'Ã¡Å Â Ã¡â€¹ÂµÃ¡Ë†Å¡Ã¡Å â€˜ Ã¡Å Â Ã¡Å Â«Ã¡â€¹ÂÃ¡Å â€¢Ã¡â€°ÂµÃ¡â€¹Å½Ã¡Å â€¢ Ã¡Å Â¥Ã¡Ë†ÂµÃ¡Å ÂªÃ¡â€¹Â«Ã¡Å’Â¸Ã¡â€¹ÂµÃ¡â€°â€¦ Ã¡â€¹ÂµÃ¡Ë†Â¨Ã¡Ë†Âµ Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Âµ Ã¡Ë†ËœÃ¡Å’Â«Ã¡Å â€¢ Ã¡Å Â Ã¡â€¹Â­Ã¡â€°Â½Ã¡Ë†â€°Ã¡Ë†ÂÃ¡ÂÂ¢');
         }
 
         $categories = Category::all();
@@ -85,12 +85,12 @@ class ProductController extends Controller
         return view('vendor.products.create', compact('categories'));
     }
 
-    // 💾 አዲስ ዕቃ ዳታቤዝ ውስጥ ማስቀመጫ
+    // Ã°Å¸â€™Â¾ Ã¡Å Â Ã¡â€¹Â²Ã¡Ë†Âµ Ã¡â€¹â€¢Ã¡â€°Æ’ Ã¡â€¹Â³Ã¡â€°Â³Ã¡â€°Â¤Ã¡â€¹Â Ã¡â€¹ÂÃ¡Ë†ÂµÃ¡Å’Â¥ Ã¡Ë†â€ºÃ¡Ë†ÂµÃ¡â€°â‚¬Ã¡Ë†ËœÃ¡Å’Â«
     public function store(Request $request)
     {
         $user = Auth::user();
 
-        // 🔒 የደህንነት ማረጋገጫ (Security Check)
+        // Ã°Å¸â€â€™ Ã¡â€¹Â¨Ã¡â€¹Â°Ã¡Ë†â€¦Ã¡Å â€¢Ã¡Å ÂÃ¡â€°Âµ Ã¡Ë†â€ºÃ¡Ë†Â¨Ã¡Å’â€¹Ã¡Å’Ë†Ã¡Å’Â« (Security Check)
         if (! $user || ($user->role !== 'vendor' && ! $user->isAdmin())) {
             return redirect()->route('login')->with('error', 'Please login as a vendor or admin to access this page.');
         }
@@ -98,12 +98,12 @@ class ProductController extends Controller
         $vendor = Vendor::where('user_id', $user->id)->first();
 
         if (! $vendor) {
-            return redirect()->route('vendor.register')->with('error', 'እባክዎ በመጀመሪያ ሱቅዎን ይመዝገቡ!');
+            return redirect()->route('vendor.register')->with('error', 'Ã¡Å Â¥Ã¡â€°Â£Ã¡Å Â­Ã¡â€¹Å½ Ã¡â€°Â Ã¡Ë†ËœÃ¡Å’â‚¬Ã¡Ë†ËœÃ¡Ë†ÂªÃ¡â€¹Â« Ã¡Ë†Â±Ã¡â€°â€¦Ã¡â€¹Å½Ã¡Å â€¢ Ã¡â€¹Â­Ã¡Ë†ËœÃ¡â€¹ÂÃ¡Å’Ë†Ã¡â€°Â¡!');
         }
 
         if ($vendor->status !== 'approved') {
             return redirect()->route('vendor.dashboard')
-                ->with('error', 'አድሚኑ አካውንትዎን ስላላጸደቀው ምርት መለጠፍ አይችሉም።');
+                ->with('error', 'Ã¡Å Â Ã¡â€¹ÂµÃ¡Ë†Å¡Ã¡Å â€˜ Ã¡Å Â Ã¡Å Â«Ã¡â€¹ÂÃ¡Å â€¢Ã¡â€°ÂµÃ¡â€¹Å½Ã¡Å â€¢ Ã¡Ë†ÂµÃ¡Ë†â€¹Ã¡Ë†â€¹Ã¡Å’Â¸Ã¡â€¹Â°Ã¡â€°â‚¬Ã¡â€¹Â Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Âµ Ã¡Ë†ËœÃ¡Ë†Ë†Ã¡Å’Â Ã¡ÂÂ Ã¡Å Â Ã¡â€¹Â­Ã¡â€°Â½Ã¡Ë†â€°Ã¡Ë†ÂÃ¡ÂÂ¢');
         }
 
         $request->validate([
@@ -112,6 +112,7 @@ class ProductController extends Controller
             'description' => 'nullable|string',
             'price' => 'required|numeric|min:0',
             'stock' => 'required|integer|min:0',
+            'is_ad' => 'nullable|boolean',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
         ]);
 
@@ -119,6 +120,8 @@ class ProductController extends Controller
         if ($request->hasFile('image')) {
             $imagePath = $request->file('image')->store('products', 'public');
         }
+
+        $isAd = $request->boolean('is_ad');
 
         Product::create([
             'vendor_id' => $vendor->id,
@@ -128,14 +131,15 @@ class ProductController extends Controller
             'description' => $request->description,
             'price' => $request->price,
             'stock' => $request->stock,
+            'is_ad' => $isAd,
             'image' => $imagePath,
-            'status' => 'pending', // አድሚን እስኪያጸድቀው በ pending መልክ ይቀመጣል
+            'status' => 'pending',
         ]);
 
-        return redirect()->route('vendor.products')->with('success', 'ዕቃዎ ተጠይቆ ወደ አድሚን ፈቃድ ተልኳል! ✅');
+        return redirect()->route('vendor.products')->with('success', 'Ã¡â€¹â€¢Ã¡â€°Æ’Ã¡â€¹Å½ Ã¡â€°Â°Ã¡Å’Â Ã¡â€¹Â­Ã¡â€°â€  Ã¡â€¹Ë†Ã¡â€¹Â° Ã¡Å Â Ã¡â€¹ÂµÃ¡Ë†Å¡Ã¡Å â€¢ Ã¡ÂË†Ã¡â€°Æ’Ã¡â€¹Âµ Ã¡â€°Â°Ã¡Ë†ÂÃ¡Å Â³Ã¡Ë†Â! Ã¢Å“â€¦');
     }
 
-    // ✏️ 1. አድሚን የምርት ማስተካከያ (Edit) ፎርም
+    // Ã¢Å“ÂÃ¯Â¸Â 1. Ã¡Å Â Ã¡â€¹ÂµÃ¡Ë†Å¡Ã¡Å â€¢ Ã¡â€¹Â¨Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Âµ Ã¡Ë†â€ºÃ¡Ë†ÂµÃ¡â€°Â°Ã¡Å Â«Ã¡Å Â¨Ã¡â€¹Â« (Edit) Ã¡ÂÅ½Ã¡Ë†Â­Ã¡Ë†Â
     public function edit($id)
     {
         $product = Product::findOrFail($id);
@@ -144,7 +148,7 @@ class ProductController extends Controller
         return view('admin.products.edit', compact('product', 'categories'));
     }
 
-    // 🔄 2. አድሚን የምርት መረጃ ማስተካከያ (Update)
+    // Ã°Å¸â€â€ž 2. Ã¡Å Â Ã¡â€¹ÂµÃ¡Ë†Å¡Ã¡Å â€¢ Ã¡â€¹Â¨Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Âµ Ã¡Ë†ËœÃ¡Ë†Â¨Ã¡Å’Æ’ Ã¡Ë†â€ºÃ¡Ë†ÂµÃ¡â€°Â°Ã¡Å Â«Ã¡Å Â¨Ã¡â€¹Â« (Update)
     public function update(Request $request, $id)
     {
         $product = Product::findOrFail($id);
@@ -155,6 +159,7 @@ class ProductController extends Controller
             'description' => 'nullable|string',
             'price' => 'required|numeric|min:0',
             'stock' => 'required|integer|min:0',
+            'is_ad' => 'nullable|boolean',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
         ]);
 
@@ -171,46 +176,50 @@ class ProductController extends Controller
             'description' => $request->description,
             'price' => $request->price,
             'stock' => $request->stock,
+            'is_ad' => $request->boolean('is_ad'),
             'image' => $product->image,
         ]);
 
-        return redirect()->route('admin.products.index')->with('success', 'ምርቱ በተሳካ ሁኔታ ተስተካክሏል!');
+        return redirect()->route('admin.products.index')->with('success', 'Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Â± Ã¡â€°Â Ã¡â€°Â°Ã¡Ë†Â³Ã¡Å Â« Ã¡Ë†ÂÃ¡Å â€Ã¡â€°Â³ Ã¡â€°Â°Ã¡Ë†ÂµÃ¡â€°Â°Ã¡Å Â«Ã¡Å Â­Ã¡Ë†ÂÃ¡Ë†Â!');
     }
 
     // ==========================================
-    // 🏪 የነጋዴ (Vendor) የራሱ እቃዎች Edit እና Update ፈንክሽኖች
+    // Ã°Å¸ÂÂª Ã¡â€¹Â¨Ã¡Å ÂÃ¡Å’â€¹Ã¡â€¹Â´ (Vendor) Ã¡â€¹Â¨Ã¡Ë†Â«Ã¡Ë†Â± Ã¡Å Â¥Ã¡â€°Æ’Ã¡â€¹Å½Ã¡â€°Â½ Edit Ã¡Å Â¥Ã¡Å â€œ Update Ã¡ÂË†Ã¡Å â€¢Ã¡Å Â­Ã¡Ë†Â½Ã¡Å â€“Ã¡â€°Â½
     // ==========================================
 
-    // ቬንደሩ የራሱን እቃ ለማስተካከል የሚያስችለው Edit ፎርም
     public function vendorEdit($id)
     {
         $user = Auth::user();
 
-        // 🔒 የደህንነት ማረጋገጫ (Security Check)
         if (! $user || ($user->role !== 'vendor' && ! $user->isAdmin())) {
             return redirect()->route('login')->with('error', 'Please login as a vendor or admin to access this page.');
         }
 
         $vendor = Vendor::where('user_id', $user->id)->first();
 
-        // ቬንደሩ የራሱን እቃ ብቻ ማስተካከል እንዲችል ማረጋገጥ
+        if (! $vendor) {
+            return redirect()->route('vendor.register')->with('error', 'Ã¡Å Â¥Ã¡â€°Â£Ã¡Å Â­Ã¡â€¹Å½ Ã¡â€°Â Ã¡Ë†ËœÃ¡Å’â‚¬Ã¡Ë†ËœÃ¡Ë†ÂªÃ¡â€¹Â« Ã¡Ë†Â±Ã¡â€°â€¦Ã¡â€¹Å½Ã¡Å â€¢ Ã¡â€¹Â­Ã¡Ë†ËœÃ¡â€¹ÂÃ¡Å’Ë†Ã¡â€°Â¡!');
+        }
+
         $product = Product::where('id', $id)->where('vendor_id', $vendor->id)->firstOrFail();
         $categories = Category::all();
 
         return view('v-dashboard.edit', compact('product', 'categories'));
     }
 
-    // ቬንደሩ የራሱን እቃ Update የሚያደርግበት
     public function vendorUpdate(Request $request, $id)
     {
         $user = Auth::user();
 
-        // 🔒 የደህንነት ማረጋገጫ (Security Check)
         if (! $user || ($user->role !== 'vendor' && ! $user->isAdmin())) {
             return redirect()->route('login')->with('error', 'Please login as a vendor or admin to access this page.');
         }
 
         $vendor = Vendor::where('user_id', $user->id)->first();
+
+        if (! $vendor) {
+            return redirect()->route('vendor.register')->with('error', 'Ã¡Å Â¥Ã¡â€°Â£Ã¡Å Â­Ã¡â€¹Å½ Ã¡â€°Â Ã¡Ë†ËœÃ¡Å’â‚¬Ã¡Ë†ËœÃ¡Ë†ÂªÃ¡â€¹Â« Ã¡Ë†Â±Ã¡â€°â€¦Ã¡â€¹Å½Ã¡Å â€¢ Ã¡â€¹Â­Ã¡Ë†ËœÃ¡â€¹ÂÃ¡Å’Ë†Ã¡â€°Â¡!');
+        }
 
         $product = Product::where('id', $id)->where('vendor_id', $vendor->id)->firstOrFail();
 
@@ -220,6 +229,7 @@ class ProductController extends Controller
             'description' => 'nullable|string',
             'price' => 'required|numeric|min:0',
             'stock' => 'required|integer|min:0',
+            'is_ad' => 'nullable|boolean',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
         ]);
 
@@ -236,34 +246,32 @@ class ProductController extends Controller
             'description' => $request->description,
             'price' => $request->price,
             'stock' => $request->stock,
+            'is_ad' => $request->boolean('is_ad'),
             'image' => $product->image,
-            'status' => 'pending', // እቃው ከተስተካከለ እንደገና በአድሚን እንዲጸድቅ status ወደ pending ይቀየራል
+            'status' => 'pending',
         ]);
 
-        return redirect()->route('vendor.products')->with('success', 'ምርቱ ተስተካክሎ ለዕድሳት ወደ አድሚን ተልኳል!');
+        return redirect()->route('vendor.products')->with('success', 'Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Â± Ã¡â€°Â°Ã¡Ë†ÂµÃ¡â€°Â°Ã¡Å Â«Ã¡Å Â­Ã¡Ë†Å½ Ã¡Ë†Ë†Ã¡â€¹â€¢Ã¡â€¹ÂµÃ¡Ë†Â³Ã¡â€°Âµ Ã¡â€¹Ë†Ã¡â€¹Â° Ã¡Å Â Ã¡â€¹ÂµÃ¡Ë†Å¡Ã¡Å â€¢ Ã¡â€°Â°Ã¡Ë†ÂÃ¡Å Â³Ã¡Ë†Â!');
     }
 
-    // 🗑️ 3. ምርቱን ከዳታቤዝ ለማጥፋት (Destroy / Delete)
+    // Ã°Å¸â€”â€˜Ã¯Â¸Â 3. Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Â±Ã¡Å â€¢ Ã¡Å Â¨Ã¡â€¹Â³Ã¡â€°Â³Ã¡â€°Â¤Ã¡â€¹Â Ã¡Ë†Ë†Ã¡Ë†â€ºÃ¡Å’Â¥Ã¡Ââ€¹Ã¡â€°Âµ (Destroy / Delete)
     public function vendorDestroy($id)
     {
         $user = Auth::user();
 
-        // 🔒 የደህንነት ማረጋገጫ (Security Check)
         if (! $user || ($user->role !== 'vendor' && ! $user->isAdmin())) {
             return redirect()->route('login')->with('error', 'Please login as a vendor or admin to access this page.');
         }
 
-        // አድሚን ከሆነ ማንኛውንም እቃ ማጥፋት ይችላል፣ ቬንደር ከሆነ ግን የራሱን ብቻ ነው
         if ($user->isAdmin()) {
             $product = Product::findOrFail($id);
         } else {
             $vendor = Vendor::where('user_id', $user->id)->first();
 
             if (! $vendor) {
-                return redirect()->route('vendor.register')->with('error', 'እባክዎ በመጀመሪያ ሱቅዎን ይመዝገቡ!');
+                return redirect()->route('vendor.register')->with('error', 'Ã¡Å Â¥Ã¡â€°Â£Ã¡Å Â­Ã¡â€¹Å½ Ã¡â€°Â Ã¡Ë†ËœÃ¡Å’â‚¬Ã¡Ë†ËœÃ¡Ë†ÂªÃ¡â€¹Â« Ã¡Ë†Â±Ã¡â€°â€¦Ã¡â€¹Å½Ã¡Å â€¢ Ã¡â€¹Â­Ã¡Ë†ËœÃ¡â€¹ÂÃ¡Å’Ë†Ã¡â€°Â¡!');
             }
 
-            // ቬንደሩ የራሱን እቃ ብቻ ማጥፋት እንዲችል በ vendor_id ማረጋገጥ
             $product = Product::where('id', $id)->where('vendor_id', $vendor->id)->firstOrFail();
         }
 
@@ -273,15 +281,14 @@ class ProductController extends Controller
 
         $product->delete();
 
-        // እንደ ሮሉ ሁኔታ ወዴት መመለስ እንዳለበት ማስተካከል
         if ($user->isAdmin()) {
-            return redirect()->route('admin.products.index')->with('success', 'ምርቱ በአድሚን በተሳካ ሁኔታ ጠፍቷል! 🗑️');
+            return redirect()->route('admin.products.index')->with('success', 'Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Â± Ã¡â€°Â Ã¡Å Â Ã¡â€¹ÂµÃ¡Ë†Å¡Ã¡Å â€¢ Ã¡â€°Â Ã¡â€°Â°Ã¡Ë†Â³Ã¡Å Â« Ã¡Ë†ÂÃ¡Å â€Ã¡â€°Â³ Ã¡Å’Â Ã¡ÂÂÃ¡â€°Â·Ã¡Ë†Â! Ã°Å¸â€”â€˜Ã¯Â¸Â');
         }
 
-        return redirect()->route('vendor.products')->with('success', 'ምርቱ በተሳካ ሁኔታ ጠፍቷል! 🗑️');
+        return redirect()->route('vendor.products')->with('success', 'Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Â± Ã¡â€°Â Ã¡â€°Â°Ã¡Ë†Â³Ã¡Å Â« Ã¡Ë†ÂÃ¡Å â€Ã¡â€°Â³ Ã¡Å’Â Ã¡ÂÂÃ¡â€°Â·Ã¡Ë†Â! Ã°Å¸â€”â€˜Ã¯Â¸Â');
     }
 
-    // 🗑️ የአድሚን ምርት ማጥፊያ (Destroy) ፈንክሽን
+    // Ã°Å¸â€”â€˜Ã¯Â¸Â Ã¡â€¹Â¨Ã¡Å Â Ã¡â€¹ÂµÃ¡Ë†Å¡Ã¡Å â€¢ Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Âµ Ã¡Ë†â€ºÃ¡Å’Â¥Ã¡ÂÅ Ã¡â€¹Â« (Destroy) Ã¡ÂË†Ã¡Å â€¢Ã¡Å Â­Ã¡Ë†Â½Ã¡Å â€¢
     public function destroy($id)
     {
         $product = Product::findOrFail($id);
@@ -292,16 +299,47 @@ class ProductController extends Controller
 
         $product->delete();
 
-        return redirect()->route('admin.products.index')->with('success', 'ምርቱ በአድሚኑ በተሳካ ሁኔታ ጠፍቷል! 🗑️');
+        return redirect()->route('admin.products.index')->with('success', 'Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Â± Ã¡â€°Â Ã¡Å Â Ã¡â€¹ÂµÃ¡Ë†Å¡Ã¡Å â€˜ Ã¡â€°Â Ã¡â€°Â°Ã¡Ë†Â³Ã¡Å Â« Ã¡Ë†ÂÃ¡Å â€Ã¡â€°Â³ Ã¡Å’Â Ã¡ÂÂÃ¡â€°Â·Ã¡Ë†Â! Ã°Å¸â€”â€˜Ã¯Â¸Â');
     }
 
-    // ✅ የአድሚን የምርት ማጽደቂያ (Approve) ፈንክሽን
+    // Ã¢Å“â€¦ Ã¡â€¹Â¨Ã¡Å Â Ã¡â€¹ÂµÃ¡Ë†Å¡Ã¡Å â€¢ Ã¡â€¹Â¨Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Âµ Ã¡Ë†â€ºÃ¡Å’Â½Ã¡â€¹Â°Ã¡â€°â€šÃ¡â€¹Â« (Approve) Ã¡ÂË†Ã¡Å â€¢Ã¡Å Â­Ã¡Ë†Â½Ã¡Å â€¢
     public function approve($id)
     {
         $product = Product::findOrFail($id);
         $product->status = 'approved';
         $product->save();
 
-        return redirect()->back()->with('success', 'ምርቱ በተሳካ ሁኔታ ጸድቋል! ✅');
+        return redirect()->back()->with('success', 'Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Â± Ã¡â€°Â Ã¡â€°Â°Ã¡Ë†Â³Ã¡Å Â« Ã¡Ë†ÂÃ¡Å â€Ã¡â€°Â³ Ã¡Å’Â¸Ã¡â€¹ÂµÃ¡â€°â€¹Ã¡Ë†Â! Ã¢Å“â€¦');
+    }
+
+    // Ã°Å¸â€“Â¼Ã¯Â¸Â Ã¡â€¹Â¨Ã¡Å ÂÃ¡Å’â€¹Ã¡â€¹Â´ (Vendor) Profile Photo Ã¡Ë†â€ºÃ¡Ë†ÂµÃ¡Å’Ë†Ã¡â€°Â¢Ã¡â€¹Â« Ã¡Å Â¥Ã¡Å â€œ Ã¡Ë†ËœÃ¡â€°â‚¬Ã¡â€¹Â¨Ã¡Ë†ÂªÃ¡â€¹Â« Ã¡ÂË†Ã¡Å â€¢Ã¡Å Â­Ã¡Ë†Â½Ã¡Å â€¢
+    public function updateVendorProfilePhoto(Request $request): RedirectResponse
+    {
+        $user = Auth::user();
+
+        if (! $user || $user->role !== 'vendor') {
+            return redirect()->route('home')->with('error', 'This section is for vendors only.');
+        }
+
+        $request->validate([
+            'profile_photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ]);
+
+        $vendor = Vendor::where('user_id', $user->id)->first();
+
+        if (! $vendor) {
+            return back()->with('error', 'Vendor profile not found.');
+        }
+
+        if ($vendor->profile_photo && Storage::disk('public')->exists($vendor->profile_photo)) {
+            Storage::disk('public')->delete($vendor->profile_photo);
+        }
+
+        $path = $request->file('profile_photo')->store('vendor-profiles', 'public');
+
+        $vendor->profile_photo = $path;
+        $vendor->save();
+
+        return back()->with('success', 'Ã¡â€¹Â¨Ã¡Ââ€¢Ã¡Ë†Â®Ã¡Ââ€¹Ã¡â€¹Â­Ã¡Ë†Â Ã¡ÂÅ½Ã¡â€°Â¶ Ã¡â€°Â Ã¡â€°Â°Ã¡Ë†Â³Ã¡Å Â« Ã¡Ë†ÂÃ¡Å â€Ã¡â€°Â³ Ã¡â€°Â°Ã¡â€°â‚¬Ã¡â€¹Â­Ã¡Ë†Â¯Ã¡Ë†Â! Ã¢Å“â€¦');
     }
 }

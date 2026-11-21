@@ -51,13 +51,21 @@
                 </div>
 
                 <div class="mb-4">
-                    <label class="block text-gray-700 font-medium mb-2">ብዛት / ਸਟਾਕ (Stock)</label>
+                    <label class="block text-gray-700 font-medium mb-2">ብዛት / ስታክ (Stock)</label>
                     <input type="number" name="stock" value="{{ old('stock', $product->stock) }}" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
                 </div>
 
                 <div class="mb-4">
                     <label class="block text-gray-700 font-medium mb-2">መግለጫ (Description)</label>
                     <textarea name="description" rows="4" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">{{ old('description', $product->description) }}</textarea>
+                </div>
+
+                <!-- Sponsored / Ad Product -->
+                <div class="mb-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+                    <label class="inline-flex items-center gap-2.5 text-sm font-medium text-slate-800">
+                        <input type="checkbox" name="is_ad" value="1" @checked(old('is_ad', $product->is_ad)) class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                        <span>Sponsored / Ad Product (ማስታወቂያ / ስፖንሰርድ ዕቃ)</span>
+                    </label>
                 </div>
 
                 <div class="mb-4">

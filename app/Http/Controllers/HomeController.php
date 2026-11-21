@@ -12,7 +12,7 @@ class HomeController extends Controller
 {
     public function index(Request $request): View
     {
-        $products = Product::query()
+        $baseQuery = Product::query()
             ->with(['category:id,name,slug', 'vendor:id,shop_name'])
             ->where('status', 'approved')
             ->where('stock', '>', 0)
@@ -28,13 +28,22 @@ class HomeController extends Controller
                 $query->whereHas('category', function (Builder $query) use ($request): void {
                     $query->where('slug', $request->string('category')->toString());
                 });
-            })
+            });
+
+        $sponsoredProducts = (clone $baseQuery)
+            ->where('is_ad', true)
+            ->latest()
+            ->take(6)
+            ->get();
+
+        $products = (clone $baseQuery)
+            ->orderByDesc('is_ad')
             ->latest()
             ->paginate(12)
             ->withQueryString();
 
         $categories = Category::query()->orderBy('name')->get(['id', 'name', 'slug']);
 
-        return view('welcome', compact('products', 'categories'));
+        return view('welcome', compact('products', 'sponsoredProducts', 'categories'));
     }
 }
