@@ -28,6 +28,12 @@
             </div>
         @endif
 
+        @if(session('error'))
+            <div class="bg-red-50 border border-red-200 text-red-800 p-4 rounded-2xl mb-6 font-bold text-sm shadow-sm flex items-center gap-3">
+                <span>⚠️</span> {{ session('error') }}
+            </div>
+        @endif
+
         @if(session('cart') && count(session('cart')) > 0)
             <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div class="overflow-x-auto">
@@ -42,11 +48,16 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
-                        @php $grandTotal = 0; @endphp
+                        @php
+                            $grandTotal = 0;
+                            $cartProducts = \App\Models\Product::whereIn('id', array_keys(session('cart')))->get()->keyBy('id');
+                        @endphp
                         @foreach(session('cart') as $id => $details)
-                            @php 
+                            @php
+                                $productModel = $cartProducts->get($id);
+                                $maxQty = $productModel ? (int) ($productModel->stock ?? $productModel->quantity ?? 0) : null;
                                 $subtotal = $details['price'] * $details['quantity'];
-                                $grandTotal += $subtotal; 
+                                $grandTotal += $subtotal;
                             @endphp
                             <tr class="hover:bg-gray-50/50 transition">
                                 <!-- Product Info -->
@@ -59,7 +70,12 @@
                                         @endif
                                         <div>
                                             <h4 class="font-black text-gray-900 text-base uppercase">{{ $details['name'] }}</h4>
-                                            <span class="text-xs text-gray-400 font-medium">{{ __('Verified item') }}</span>
+                                            <span class="text-xs text-gray-400 font-medium">
+                                                {{ __('Verified item') }}
+                                                @if(!is_null($maxQty))
+                                                    · {{ __('In stock') }}: {{ $maxQty }}
+                                                @endif
+                                            </span>
                                         </div>
                                     </div>
                                 </td>
@@ -71,11 +87,25 @@
 
                                 <!-- Quantity Update Form -->
                                 <td class="py-4 px-6">
-                                    <form action="{{ route('cart.update', $id) }}" method="POST" class="flex items-center gap-2">
+                                    <form id="cart-update-form-{{ $id }}" action="{{ route('cart.update', $id) }}" method="POST" class="flex items-center gap-2">
                                         @csrf
                                         @method('PATCH')
-                                        <input type="number" name="quantity" value="{{ $details['quantity'] }}" min="1" class="w-16 px-2 py-1.5 border border-gray-300 rounded-xl text-sm text-center font-bold">
-                                        <button type="submit" class="text-xs bg-gray-900 text-white px-3 py-1.5 rounded-xl hover:bg-gray-800 font-bold transition">{{ __('Update') }}</button>
+                                        <input
+                                            type="number"
+                                            name="quantity"
+                                            value="{{ $details['quantity'] }}"
+                                            min="1"
+                                            @if(!is_null($maxQty)) max="{{ $maxQty }}" @endif
+                                            step="1"
+                                            class="w-16 px-2 py-1.5 border border-gray-300 rounded-xl text-sm text-center font-bold"
+                                        >
+                                        <button
+                                            type="submit"
+                                            onclick="event.stopPropagation(); const f = this.closest('form'); if (f) { f.submit(); }"
+                                            class="text-xs bg-gray-900 text-white px-3 py-1.5 rounded-xl hover:bg-gray-800 font-bold transition"
+                                        >
+                                            {{ __('Update') }}
+                                        </button>
                                     </form>
                                 </td>
 
