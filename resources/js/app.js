@@ -111,3 +111,474 @@ if (
         storefrontMenuOpenButton.setAttribute('aria-expanded', 'false');
     });
 }
+
+const storeSearchContainer = document.querySelector('[data-store-search]');
+
+if (storeSearchContainer instanceof HTMLElement) {
+    const searchForm = storeSearchContainer.querySelector('form');
+    const searchInput = storeSearchContainer.querySelector('#store-search');
+    const suggestionsPanel = storeSearchContainer.querySelector('#store-search-suggestions');
+    const categorySelect = storeSearchContainer.querySelector('#store-category');
+    const categoryToggle = storeSearchContainer.querySelector('[data-category-toggle]');
+    const categoryMenu = storeSearchContainer.querySelector('#store-category-options');
+    const categoryCurrent = storeSearchContainer.querySelector('[data-category-current]');
+
+    if (
+        searchForm instanceof HTMLFormElement
+        && searchInput instanceof HTMLInputElement
+        && suggestionsPanel instanceof HTMLElement
+        && categorySelect instanceof HTMLSelectElement
+        && categoryToggle instanceof HTMLButtonElement
+        && categoryMenu instanceof HTMLElement
+        && categoryCurrent instanceof HTMLElement
+    ) {
+        const recentSearchesKey = 'habeshacart:recent-searches';
+        const dismissedSuggestionsKey = 'habeshacart:dismissed-search-suggestions';
+        const popularSearches = [
+            'electronics',
+            'fashion',
+            'beauty',
+            'kitchen appliances',
+            'laptop',
+            'mobile',
+            'home appliances',
+            'shoes',
+            'clothing',
+            'coffee maker',
+        ];
+
+        const readSearchList = (key) => {
+            try {
+                const storedValue = window.localStorage.getItem(key);
+
+                if (!storedValue) {
+                    return [];
+                }
+
+                const parsedValue = JSON.parse(storedValue);
+
+                if (!Array.isArray(parsedValue)) {
+                    console.error(`Stored search data for "${key}" is not a list.`);
+
+                    return [];
+                }
+
+                return parsedValue.filter((term) => typeof term === 'string');
+            } catch (error) {
+                console.error(`Unable to read stored searches for "${key}".`, error);
+
+                return [];
+            }
+        };
+
+        const writeSearchList = (key, terms) => {
+            try {
+                window.localStorage.setItem(key, JSON.stringify(terms));
+            } catch (error) {
+                console.error(`Unable to save searches for "${key}".`, error);
+            }
+        };
+
+        const closeSuggestions = () => {
+            suggestionsPanel.hidden = true;
+            searchInput.setAttribute('aria-expanded', 'false');
+        };
+
+        const categoryOptions = Array.from(categoryMenu.querySelectorAll('button[data-category-option]'));
+
+        const closeCategoryMenu = (restoreFocus = false) => {
+            categoryMenu.hidden = true;
+            categoryToggle.setAttribute('aria-expanded', 'false');
+
+            if (restoreFocus) {
+                categoryToggle.focus();
+            }
+        };
+
+        const syncCategorySelection = () => {
+            const selectedOption = categoryOptions.find(
+                (option) => option.dataset.categoryValue === categorySelect.value,
+            );
+
+            if (selectedOption) {
+                categoryCurrent.textContent = selectedOption.dataset.categoryLabel ?? '';
+            }
+
+            categoryOptions.forEach((option) => {
+                const isSelected = option === selectedOption;
+                const checkmark = option.querySelector('[data-category-check]');
+
+                option.setAttribute('aria-selected', String(isSelected));
+                option.classList.toggle('bg-teal-50', isSelected);
+                option.classList.toggle('font-semibold', isSelected);
+                option.classList.toggle('text-teal-800', isSelected);
+
+                if (checkmark instanceof HTMLElement) {
+                    checkmark.hidden = !isSelected;
+                }
+            });
+        };
+
+        const renderSearchSection = (title, terms, kind) => {
+            if (terms.length === 0) {
+                return;
+            }
+
+            const section = document.createElement('section');
+            const heading = document.createElement('h2');
+            const list = document.createElement('ul');
+
+            heading.className = 'px-4 pb-2 pt-3 text-xs font-semibold uppercase tracking-wide text-slate-500';
+            heading.textContent = title;
+            list.className = 'divide-y divide-slate-100 border-b border-slate-100 last:border-b-0';
+
+            terms.forEach((term) => {
+                const item = document.createElement('li');
+                const row = document.createElement('div');
+                const selectButton = document.createElement('button');
+                const removeButton = document.createElement('button');
+
+                item.className = 'px-2';
+                row.className = 'flex items-center';
+                selectButton.type = 'button';
+                selectButton.dataset.searchAction = 'select';
+                selectButton.dataset.searchKind = kind;
+                selectButton.dataset.searchTerm = term;
+                selectButton.className = 'min-w-0 flex-1 rounded-md px-2 py-2.5 text-left text-sm hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700';
+                selectButton.textContent = term;
+                removeButton.type = 'button';
+                removeButton.dataset.searchAction = 'remove';
+                removeButton.dataset.searchKind = kind;
+                removeButton.dataset.searchTerm = term;
+                removeButton.className = 'flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700';
+                removeButton.setAttribute('aria-label', `${storeSearchContainer.dataset.removeLabel}: ${term}`);
+                removeButton.textContent = '×';
+
+                row.append(selectButton, removeButton);
+                item.append(row);
+                list.append(item);
+            });
+
+            section.append(heading, list);
+            suggestionsPanel.append(section);
+        };
+
+        // Keep recent searches and dismissed popular suggestions in separate localStorage lists.
+        const renderSuggestions = () => {
+            const query = searchInput.value.trim().toLocaleLowerCase();
+            const recentSearches = readSearchList(recentSearchesKey);
+            const dismissedSuggestions = readSearchList(dismissedSuggestionsKey);
+            const matchesQuery = (term) => term.toLocaleLowerCase().includes(query);
+            const visibleRecentSearches = recentSearches
+                .filter(matchesQuery)
+                .slice(0, 5);
+            const recentTermSet = new Set(visibleRecentSearches.map((term) => term.toLocaleLowerCase()));
+            const visiblePopularSearches = popularSearches
+                .filter((term) => !dismissedSuggestions.includes(term))
+                .filter((term) => !recentTermSet.has(term.toLocaleLowerCase()))
+                .filter(matchesQuery)
+                .slice(0, 8);
+
+            suggestionsPanel.replaceChildren();
+            renderSearchSection(storeSearchContainer.dataset.recentLabel, visibleRecentSearches, 'recent');
+            renderSearchSection(storeSearchContainer.dataset.popularLabel, visiblePopularSearches, 'popular');
+
+            if (suggestionsPanel.childElementCount === 0) {
+                const emptyMessage = document.createElement('p');
+                emptyMessage.className = 'px-4 py-4 text-sm text-slate-500';
+                emptyMessage.textContent = storeSearchContainer.dataset.emptyLabel;
+                suggestionsPanel.append(emptyMessage);
+            }
+
+            suggestionsPanel.hidden = false;
+            searchInput.setAttribute('aria-expanded', 'true');
+        };
+
+        searchInput.addEventListener('focus', renderSuggestions);
+        searchInput.addEventListener('click', () => {
+            if (suggestionsPanel.hidden) {
+                renderSuggestions();
+            }
+        });
+        searchInput.addEventListener('focus', () => closeCategoryMenu());
+        searchInput.addEventListener('input', () => {
+            closeCategoryMenu();
+            renderSuggestions();
+        });
+
+        categoryToggle.addEventListener('click', () => {
+            if (!categoryMenu.hidden) {
+                closeCategoryMenu();
+
+                return;
+            }
+
+            closeSuggestions();
+            categoryMenu.hidden = false;
+            categoryToggle.setAttribute('aria-expanded', 'true');
+            categoryOptions.find((option) => option.getAttribute('aria-selected') === 'true')?.focus();
+        });
+
+        categoryMenu.addEventListener('click', (event) => {
+            if (!(event.target instanceof Element)) {
+                return;
+            }
+
+            const option = event.target.closest('button[data-category-option]');
+
+            if (!(option instanceof HTMLButtonElement)) {
+                return;
+            }
+
+            categorySelect.value = option.dataset.categoryValue ?? '';
+            categorySelect.dispatchEvent(new Event('change', { bubbles: true }));
+            syncCategorySelection();
+            closeCategoryMenu(true);
+        });
+
+        categoryMenu.addEventListener('keydown', (event) => {
+            if (!(event.target instanceof Element)) {
+                return;
+            }
+
+            const currentOption = event.target.closest('button[data-category-option]');
+            const currentIndex = categoryOptions.indexOf(currentOption);
+            let nextIndex = currentIndex;
+
+            if (event.key === 'ArrowDown') {
+                nextIndex = Math.min(currentIndex + 1, categoryOptions.length - 1);
+            } else if (event.key === 'ArrowUp') {
+                nextIndex = Math.max(currentIndex - 1, 0);
+            } else if (event.key === 'Home') {
+                nextIndex = 0;
+            } else if (event.key === 'End') {
+                nextIndex = categoryOptions.length - 1;
+            } else {
+                return;
+            }
+
+            event.preventDefault();
+            categoryOptions[nextIndex]?.focus();
+        });
+
+        suggestionsPanel.addEventListener('click', (event) => {
+            if (!(event.target instanceof Element)) {
+                return;
+            }
+
+            const action = event.target.closest('button[data-search-action]');
+
+            if (!(action instanceof HTMLButtonElement)) {
+                return;
+            }
+
+            const term = action.dataset.searchTerm;
+
+            if (!term) {
+                return;
+            }
+
+            if (action.dataset.searchAction === 'select') {
+                searchInput.value = term;
+                searchForm.requestSubmit();
+
+                return;
+            }
+
+            if (action.dataset.searchAction === 'remove') {
+                const key = action.dataset.searchKind === 'recent'
+                    ? recentSearchesKey
+                    : dismissedSuggestionsKey;
+                const storedTerms = readSearchList(key);
+                const updatedTerms = action.dataset.searchKind === 'recent'
+                    ? storedTerms.filter((storedTerm) => storedTerm.toLocaleLowerCase() !== term.toLocaleLowerCase())
+                    : [
+                        ...storedTerms.filter((storedTerm) => storedTerm.toLocaleLowerCase() !== term.toLocaleLowerCase()),
+                        term,
+                    ];
+
+                writeSearchList(key, updatedTerms);
+                renderSuggestions();
+            }
+        });
+
+        searchForm.addEventListener('submit', () => {
+            const term = searchInput.value.trim();
+
+            if (term) {
+                const recentSearches = readSearchList(recentSearchesKey)
+                    .filter((recentTerm) => recentTerm.toLocaleLowerCase() !== term.toLocaleLowerCase());
+
+                writeSearchList(recentSearchesKey, [term, ...recentSearches].slice(0, 8));
+            }
+
+            closeSuggestions();
+            closeCategoryMenu();
+        });
+
+        storeSearchContainer.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                if (!categoryMenu.hidden) {
+                    event.preventDefault();
+                    closeCategoryMenu(true);
+                } else if (!suggestionsPanel.hidden) {
+                    event.preventDefault();
+                    closeSuggestions();
+                }
+            }
+        });
+
+        document.addEventListener('click', (event) => {
+            if (event.target instanceof Node && !storeSearchContainer.contains(event.target)) {
+                closeSuggestions();
+                closeCategoryMenu();
+            }
+        });
+
+        syncCategorySelection();
+        categorySelect.hidden = true;
+        categoryToggle.hidden = false;
+    }
+}
+
+const vendorSecurityPuzzle = document.querySelector('[data-vendor-security-puzzle]');
+
+if (vendorSecurityPuzzle instanceof HTMLElement) {
+    const answerInput = vendorSecurityPuzzle.querySelector('#security_answer');
+    const stepButtons = vendorSecurityPuzzle.querySelectorAll('[data-security-step]');
+
+    if (!(answerInput instanceof HTMLInputElement) || stepButtons.length === 0) {
+        console.error('Vendor security puzzle markup is missing its answer input or arrow controls.');
+    } else {
+        stepButtons.forEach((button) => {
+            if (!(button instanceof HTMLButtonElement)) {
+                console.error('Vendor security puzzle controls must be buttons.');
+
+                return;
+            }
+
+            button.addEventListener('click', () => {
+                const currentValue = Number(answerInput.value);
+                const step = Number(button.dataset.securityStep);
+                const minimum = Number(answerInput.min);
+                const maximum = Number(answerInput.max);
+                const nextValue = currentValue + step;
+
+                answerInput.value = String(
+                    nextValue > maximum ? minimum : nextValue < minimum ? maximum : nextValue,
+                );
+            });
+        });
+    }
+}
+
+document.querySelectorAll('[data-document-upload]').forEach((uploadCard) => {
+    if (!(uploadCard instanceof HTMLElement)) {
+        return;
+    }
+
+    const fileInput = uploadCard.querySelector('input[type="file"]');
+    const filenameLabel = uploadCard.parentElement?.querySelector(
+        `[data-document-filename="${fileInput instanceof HTMLInputElement ? fileInput.id : ''}"]`,
+    );
+    const previewImage = uploadCard.parentElement?.querySelector(
+        `[data-document-preview="${fileInput instanceof HTMLInputElement ? fileInput.id : ''}"]`,
+    );
+    const changeButton = uploadCard.querySelector('[data-document-change]');
+
+    if (
+        !(fileInput instanceof HTMLInputElement)
+        || !(filenameLabel instanceof HTMLElement)
+        || !(previewImage instanceof HTMLImageElement)
+        || !(changeButton instanceof HTMLButtonElement)
+    ) {
+        console.error('Business document upload markup is missing its input, filename, or button.');
+
+        return;
+    }
+
+    let previewObjectUrl = null;
+    const displaySelectedFile = () => {
+        const selectedFile = fileInput.files?.[0];
+
+        if (selectedFile) {
+            filenameLabel.textContent = selectedFile.name;
+            changeButton.textContent = 'Change';
+
+            if (previewObjectUrl) {
+                URL.revokeObjectURL(previewObjectUrl);
+                previewObjectUrl = null;
+            }
+
+            if (selectedFile.type.startsWith('image/')) {
+                previewObjectUrl = URL.createObjectURL(selectedFile);
+                previewImage.src = previewObjectUrl;
+                previewImage.classList.remove('hidden');
+            } else {
+                previewImage.removeAttribute('src');
+                previewImage.classList.add('hidden');
+            }
+        }
+    };
+
+    changeButton.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', displaySelectedFile);
+
+    uploadCard.addEventListener('dragover', (event) => {
+        event.preventDefault();
+        uploadCard.classList.add('border-indigo-500', 'bg-indigo-50');
+    });
+
+    uploadCard.addEventListener('dragleave', (event) => {
+        if (event.target === uploadCard) {
+            uploadCard.classList.remove('border-indigo-500', 'bg-indigo-50');
+        }
+    });
+
+    uploadCard.addEventListener('drop', (event) => {
+        event.preventDefault();
+        uploadCard.classList.remove('border-indigo-500', 'bg-indigo-50');
+
+        const droppedFiles = event.dataTransfer?.files;
+
+        if (!droppedFiles || droppedFiles.length === 0) {
+            return;
+        }
+
+        const transfer = new DataTransfer();
+        transfer.items.add(droppedFiles[0]);
+        fileInput.files = transfer.files;
+        fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+});
+
+const addressDocumentPanel = document.querySelector('[data-address-document-panel]');
+
+if (addressDocumentPanel instanceof HTMLElement) {
+    const addressDocumentInput = addressDocumentPanel.querySelector('#address_document');
+    const addressChoiceInputs = document.querySelectorAll(
+        'input[name="license_shows_registered_address"]',
+    );
+
+    if (!(addressDocumentInput instanceof HTMLInputElement) || addressChoiceInputs.length === 0) {
+        console.error('Business address document markup is missing its input or address choice.');
+    } else {
+        const updateAddressDocumentVisibility = () => {
+            const separateAddressDocument = Array.from(addressChoiceInputs).some(
+                (input) => input instanceof HTMLInputElement
+                    && input.checked
+                    && input.value === 'no',
+            );
+
+            addressDocumentPanel.classList.toggle('hidden', !separateAddressDocument);
+            addressDocumentInput.required = separateAddressDocument
+                && addressDocumentPanel.dataset.hasExistingDocument !== 'true';
+        };
+
+        addressChoiceInputs.forEach((input) => {
+            input.addEventListener('change', updateAddressDocumentVisibility);
+        });
+
+        updateAddressDocumentVisibility();
+    }
+}

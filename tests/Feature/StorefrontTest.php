@@ -83,6 +83,59 @@ class StorefrontTest extends TestCase
             ->assertSee(route('login'), false);
     }
 
+    public function test_storefront_lists_habesha_cart_categories_and_filters_by_a_new_category(): void
+    {
+        $category = Category::query()->where('slug', 'toys-games')->firstOrFail();
+
+        Product::create([
+            'category_id' => $category->id,
+            'name' => 'Board game',
+            'slug' => 'board-game',
+            'price' => 1000,
+            'stock' => 2,
+            'status' => 'approved',
+        ]);
+
+        $response = $this->get(route('home', ['category' => 'toys-games']));
+
+        $response->assertOk()
+            ->assertSee('Toys & Games')
+            ->assertSee('<option value="toys-games" selected', false)
+            ->assertSee('id="store-category-options"', false)
+            ->assertSee('max-h-80', false)
+            ->assertSee('overflow-y-scroll', false)
+            ->assertSee('storefront-category-options', false)
+            ->assertSee('data-category-value="toys-games"', false)
+            ->assertSee('Board game');
+
+        foreach ([
+            'automotive',
+            'baby',
+            'grocery-ethiopian-spices',
+            'luggage-bags',
+            'office-school-supplies',
+            'pet-supplies',
+            'software',
+            'computers-laptops',
+            'mobile-accessories',
+            'toys-games',
+            'mens-fashion',
+            'womens-fashion',
+            'kids-baby',
+            'beauty-personal-care',
+            'home-kitchen',
+            'kitchen-appliances',
+            'books-stationery',
+            'sports-outdoors',
+            'health-household',
+            'local-crafts-habesha-attire',
+            'tools-home-improvement',
+            'deals',
+        ] as $categorySlug) {
+            $response->assertSee('<option value="'.$categorySlug.'"', false);
+        }
+    }
+
     public function test_signed_in_storefront_drawer_shows_the_account_name_and_sign_out_form(): void
     {
         $user = User::factory()->create([

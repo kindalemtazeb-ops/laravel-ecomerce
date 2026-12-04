@@ -19,6 +19,17 @@ class RegistrationTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_login_uses_a_focused_layout_with_social_sign_in_options(): void
+    {
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('HABESHA')
+            ->assertSee(route('social.redirect', 'google'), false)
+            ->assertSee(route('social.redirect', 'facebook'), false)
+            ->assertDontSee('store-search')
+            ->assertDontSee('Continue shopping');
+    }
+
     public function test_new_users_can_register(): void
     {
         Notification::fake();

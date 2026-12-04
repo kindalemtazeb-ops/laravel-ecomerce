@@ -2,10 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Mail\VendorEmailVerificationCode;
 use App\Models\Category;
 use App\Models\User;
 use App\Models\Vendor;
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class VendorApprovalFlowTest extends TestCase
@@ -14,17 +20,71 @@ class VendorApprovalFlowTest extends TestCase
 
     public function test_vendor_waits_for_admin_approval_after_submitting_payment_details(): void
     {
+        Mail::fake();
+
+        $this->get(route('vendor.register'))
+            ->assertOk()
+            ->assertSee('Create your seller account')
+            ->assertSee('Solve this puzzle to protect your account')
+            ->assertSee('Passwords must be at least 6 characters.');
+
+        $challengeTarget = $this->app['session.store']->get('vendor_registration_challenge');
+        $this->assertIsInt($challengeTarget);
+
         $this->post(route('vendor.register.submit'), [
             'name' => 'Test Vendor',
             'email' => 'vendor@example.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
-        ])->assertRedirect(route('vendor.payment', absolute: false));
+            'password' => 'secret',
+            'password_confirmation' => 'secret',
+            'security_answer' => $challengeTarget,
+        ])->assertRedirect(route('vendor.verification.email', absolute: false));
 
         $user = User::where('email', 'vendor@example.com')->firstOrFail();
 
         $this->assertSame('vendor', $user->role);
         $this->assertSame('pending', $user->status);
+        Mail::assertSent(VendorEmailVerificationCode::class, 1);
+        $this->assertNotNull($user->vendor_email_otp_hash);
+
+        $this->get(route('vendor.payment'))
+            ->assertRedirect(route('vendor.verification.email', absolute: false));
+        $this->get(route('vendor.products.create'))
+            ->assertRedirect(route('vendor.verification.email', absolute: false));
+        $this->get(route('vendor.dashboard'))
+            ->assertRedirect(route('vendor.verification.email', absolute: false));
+        $this->post(route('vendor.profile-photo.update'))
+            ->assertRedirect(route('vendor.verification.email', absolute: false));
+
+        Event::fake([Verified::class]);
+        $this->completeVendorSecurityVerification($user);
+        Event::assertDispatched(Verified::class);
+
+        $this->get(route('vendor.payment'))
+            ->assertRedirect(route('vendor.onboarding.welcome', absolute: false));
+
+        $this->completeVendorOnboarding($user);
+
+        $this->get(route('vendor.payment'))
+            ->assertRedirect(route('vendor.setup.index', ['step' => 'business-information'], false));
+
+        Storage::fake('local');
+        $this->post(route('vendor.setup.business-information.save'), [
+            'company_registration_number' => 'ET-REG-98765',
+            'business_name' => 'Test Vendor Shop',
+            'business_license' => UploadedFile::fake()->create('license.pdf', 100, 'application/pdf'),
+            'license_shows_registered_address' => 'yes',
+            'registered_address_country' => 'Ethiopia',
+            'address_line_1' => 'Bole Road',
+            'city' => 'Addis Ababa',
+            'region' => 'Addis Ababa',
+        ])->assertRedirect(route('vendor.payment', absolute: false));
+
+        $this->get(route('vendor.payment'))
+            ->assertOk()
+            ->assertSee('Step 3 of 4')
+            ->assertSee('500 ETB')
+            ->assertSee('Telebirr transaction ID')
+            ->assertDontSee('store-search');
 
         $this->post(route('vendor.payment.submit'), [
             'transaction_id' => 'TXN-12345',
@@ -40,7 +100,10 @@ class VendorApprovalFlowTest extends TestCase
 
         $this->get(route('vendor.dashboard'))
             ->assertOk()
-            ->assertSee('Pending Approval');
+            ->assertSee('Step 4 of 4')
+            ->assertSee('Pending Approval')
+            ->assertSee('TXN-12345')
+            ->assertSee('profile_photo', false);
 
         $this->get(route('vendor.products.create'))
             ->assertRedirect(route('vendor.dashboard', absolute: false));
@@ -94,12 +157,78 @@ class VendorApprovalFlowTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)
+            ->get(route('vendor.payment'))
+            ->assertRedirect(route('dashboard', absolute: false));
+
+        $this->actingAs($user)
             ->post(route('vendor.payment.submit'), [
                 'transaction_id' => 'TXN-12345',
             ])
             ->assertForbidden();
 
         $this->assertDatabaseCount('vendors', 0);
+    }
+
+    public function test_vendor_registration_rejects_an_incorrect_security_answer_without_creating_an_account(): void
+    {
+        $this->get(route('vendor.register'))->assertOk();
+        $challengeTarget = $this->app['session.store']->get('vendor_registration_challenge');
+        $this->assertIsInt($challengeTarget);
+        $wrongAnswer = $challengeTarget === 1 ? 2 : 1;
+
+        $response = $this->post(route('vendor.register.submit'), [
+            'name' => 'Test Vendor',
+            'email' => 'wrong-puzzle@example.com',
+            'password' => 'secret',
+            'password_confirmation' => 'secret',
+            'security_answer' => $wrongAnswer,
+        ]);
+
+        $response->assertRedirect(route('vendor.register', absolute: false))
+            ->assertSessionHasErrors([
+                'security_answer' => 'The security puzzle answer did not match. Please try again.',
+            ]);
+
+        $this->assertDatabaseMissing('users', ['email' => 'wrong-puzzle@example.com']);
+    }
+
+    public function test_vendor_registration_requires_a_session_security_challenge(): void
+    {
+        $response = $this->post(route('vendor.register.submit'), [
+            'name' => 'Test Vendor',
+            'email' => 'missing-puzzle@example.com',
+            'password' => 'secret',
+            'password_confirmation' => 'secret',
+            'security_answer' => 5,
+        ]);
+
+        $response->assertRedirect(route('vendor.register', absolute: false))
+            ->assertSessionHasErrors([
+                'security_answer' => 'The security puzzle answer did not match. Please try again.',
+            ]);
+
+        $this->assertDatabaseMissing('users', ['email' => 'missing-puzzle@example.com']);
+    }
+
+    public function test_vendor_registration_rejects_passwords_shorter_than_six_characters(): void
+    {
+        $this->get(route('vendor.register'))->assertOk();
+        $challengeTarget = $this->app['session.store']->get('vendor_registration_challenge');
+        $this->assertIsInt($challengeTarget);
+
+        $this->post(route('vendor.register.submit'), [
+            'name' => 'Test Vendor',
+            'email' => 'short-password@example.com',
+            'password' => '12345',
+            'password_confirmation' => '12345',
+            'security_answer' => $challengeTarget,
+        ])
+            ->assertRedirect(route('vendor.register', absolute: false))
+            ->assertSessionHasErrors([
+                'password' => 'The password field must be at least 6 characters.',
+            ]);
+
+        $this->assertDatabaseMissing('users', ['email' => 'short-password@example.com']);
     }
 
     public function test_admin_dashboard_shows_pending_vendor_details_and_approval_action(): void
@@ -137,6 +266,12 @@ class VendorApprovalFlowTest extends TestCase
             'password' => 'password',
             'role' => 'vendor',
             'status' => 'pending',
+            'email_verified_at' => now(),
+            'vendor_phone_country_code' => '+251',
+            'vendor_phone_number' => '911000001',
+            'vendor_phone_verified_at' => now(),
+            'two_factor_verified' => true,
+            'two_factor_method' => 'mobile',
         ]);
         Vendor::create([
             'user_id' => $vendorUser->id,
@@ -163,6 +298,94 @@ class VendorApprovalFlowTest extends TestCase
 
         $this->actingAs($customer)
             ->get(route('vendor.dashboard'))
-            ->assertRedirect(route('login', absolute: false));
+            ->assertRedirect(route('dashboard', absolute: false));
+    }
+
+    private function completeVendorSecurityVerification(User $user): void
+    {
+        $emailCode = null;
+        Mail::assertSent(
+            VendorEmailVerificationCode::class,
+            function (VendorEmailVerificationCode $mail) use (&$emailCode): bool {
+                $emailCode = $mail->code;
+
+                return true;
+            },
+        );
+        $this->assertIsString($emailCode);
+
+        $this->actingAs($user)
+            ->post(route('vendor.verification.email.verify'), ['code' => $emailCode])
+            ->assertRedirect(route('vendor.verification.phone', absolute: false));
+
+        $phoneResponse = $this->post(route('vendor.verification.phone.send'), [
+            'country_code' => '+251',
+            'phone' => '911000000',
+        ])->assertRedirect(route('vendor.verification.phone-code', absolute: false));
+
+        $phoneCode = null;
+        $phoneResponse->assertSessionHas('vendor_otp_preview', function (mixed $value) use (&$phoneCode): bool {
+            $phoneCode = $value;
+
+            return is_string($value);
+        });
+        $this->assertIsString($phoneCode);
+        $this->get(route('vendor.verification.phone-code'))
+            ->assertOk()
+            ->assertSee('Local SMS test code:')
+            ->assertSee($phoneCode);
+
+        $this->post(route('vendor.verification.phone-code.verify'), ['code' => $phoneCode])
+            ->assertRedirect(route('vendor.verification.two-factor', absolute: false));
+
+        $twoFactorResponse = $this->post(route('vendor.verification.two-factor.choose'), ['method' => 'mobile'])
+            ->assertRedirect(route('vendor.verification.two-factor-mobile', absolute: false));
+
+        $twoFactorCode = null;
+        $twoFactorResponse->assertSessionHas('vendor_otp_preview', function (mixed $value) use (&$twoFactorCode): bool {
+            $twoFactorCode = $value;
+
+            return is_string($value);
+        });
+        $this->assertIsString($twoFactorCode);
+        $this->get(route('vendor.verification.two-factor-mobile'))
+            ->assertOk()
+            ->assertSee('Local SMS test code:')
+            ->assertSee($twoFactorCode);
+
+        $this->post(route('vendor.verification.two-factor-mobile.verify'), ['code' => $twoFactorCode])
+            ->assertRedirect(route('vendor.onboarding.welcome', absolute: false));
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'two_factor_verified' => true,
+        ]);
+    }
+
+    private function completeVendorOnboarding(User $user): void
+    {
+        $this->actingAs($user)
+            ->get(route('vendor.onboarding.welcome'))
+            ->assertOk()
+            ->assertSee('Welcome to HabeshaCart Seller Center!');
+
+        $this->post(route('vendor.onboarding.start'))
+            ->assertRedirect(route('vendor.onboarding.agreement', absolute: false));
+
+        $this->post(route('vendor.onboarding.agree'), ['agreement' => '1'])
+            ->assertRedirect(route('vendor.onboarding.location', absolute: false));
+
+        $this->post(route('vendor.onboarding.location.save'), ['country' => 'Ethiopia'])
+            ->assertRedirect(route('vendor.onboarding.business-type', absolute: false));
+
+        $this->post(route('vendor.onboarding.business-type.save'), ['business_type' => 'individual'])
+            ->assertRedirect(route('vendor.onboarding.product-types', absolute: false));
+
+        $this->post(route('vendor.onboarding.product-types.save'), [
+            'product_types' => ['generic_or_local'],
+        ])->assertRedirect(route('vendor.onboarding.summary', absolute: false));
+
+        $this->post(route('vendor.onboarding.complete'))
+            ->assertRedirect(route('vendor.setup.index', ['step' => 'business-information'], false));
     }
 }

@@ -4,34 +4,17 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
-        <meta name="theme-color" content="#131921">
+        <meta name="theme-color" content="#f8fafc">
         <title>HabeshaCart | Your marketplace account</title>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="min-h-screen bg-slate-100 font-sans text-slate-900 antialiased">
         <div class="flex min-h-screen flex-col">
-            <header class="bg-slate-950 text-white">
-                <div class="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-                    <a href="{{ route('home') }}" class="rounded px-1 py-1 text-xl font-black tracking-tight focus:outline-none focus:ring-2 focus:ring-amber-400" aria-label="{{ __('HabeshaCart home') }}">
-                        HABESHA<span class="text-amber-400">CART</span>
-                    </a>
-                    <a href="{{ route('home') }}" class="text-sm font-semibold text-slate-200 transition hover:text-amber-300">
-                        {{ __('Continue shopping') }}
-                    </a>
-                    @include('layouts.language-switcher', ['onDark' => true])
-                </div>
-                <div class="bg-slate-800">
-                    <div class="mx-auto flex max-w-7xl items-center gap-5 overflow-x-auto px-4 py-2 text-xs font-semibold text-slate-100 sm:px-6 sm:text-sm lg:px-8">
-                        <a href="{{ route('products.index') }}" class="shrink-0 hover:text-amber-300">{{ __('All products') }}</a>
-                        <a href="{{ route('vendor.register') }}" class="shrink-0 hover:text-amber-300">{{ __('Sell on HabeshaCart') }}</a>
-                        <a href="{{ route('about') }}" class="shrink-0 hover:text-amber-300">{{ __('About us') }}</a>
-                        <span class="ml-auto hidden shrink-0 text-slate-300 sm:block">{{ __('Trusted local stores across Ethiopia') }}</span>
-                    </div>
-                </div>
+            <header class="mx-auto flex w-full max-w-5xl justify-end px-4 pt-4 sm:px-6">
+                @include('layouts.language-switcher')
             </header>
-
-            <main class="flex flex-1 flex-col items-center px-4 py-10 sm:py-14">
-                <a href="{{ route('home') }}" class="mb-6 rounded focus:outline-none focus:ring-2 focus:ring-amber-400" aria-label="{{ __('Return to HabeshaCart') }}">
+            <main class="flex flex-1 flex-col items-center justify-center px-4 py-10 sm:py-14">
+                <a href="{{ route('home') }}" class="mb-6 rounded focus:outline-none focus:ring-2 focus:ring-amber-400" aria-label="{{ __('HabeshaCart home') }}">
                     <span class="text-2xl font-black tracking-tight text-slate-950">HABESHA<span class="text-amber-500">CART</span></span>
                 </a>
                 <section class="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -43,7 +26,7 @@
                             @elseif (request()->routeIs('password.*'))
                                 {{ __('Securely manage access to your account.') }}
                             @else
-                                {{ __('Sign in or create an account to continue shopping.') }}
+                                {{ __('Sign in or create an account to continue.') }}
                             @endif
                         </p>
                     </div>

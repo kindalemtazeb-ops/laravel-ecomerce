@@ -9,6 +9,11 @@
 <body class="min-h-screen bg-slate-100 font-sans text-slate-900">
 
     <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        @include('vendor.partials.onboarding-progress', [
+            'currentStep' => 4,
+            'isApproved' => $vendor->status === 'approved',
+        ])
+
         @if (session('success'))
             <div class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
                 {{ session('success') }}
@@ -41,10 +46,11 @@
                 </div>
             </div>
             <div class="flex items-center gap-4">
-                <span class="rounded-full px-3 py-1 text-sm font-semibold
-                    {{ $vendor->status == 'approved' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700' }}">
-                    ስታተስ: {{ ucfirst($vendor->status) }} {{ $vendor->status == 'approved' ? '✅' : '⏳' }}
-                </span>
+                @if ($vendor->status === 'approved')
+                    <span class="rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-800">Approved</span>
+                @else
+                    <span class="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900">Pending Approval</span>
+                @endif
                 <form action="{{ route('logout') }}" method="POST">
                     @csrf
                     <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 text-sm transition">

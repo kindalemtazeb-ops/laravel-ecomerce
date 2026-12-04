@@ -2,6 +2,9 @@
 
 use App\Http\Middleware\AdminMiddleware;
 use App\Http\Middleware\CheckVendorApproved;
+use App\Http\Middleware\EnsureVendorAccount;
+use App\Http\Middleware\EnsureVendorOnboardingComplete;
+use App\Http\Middleware\EnsureVendorVerificationComplete;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -24,6 +27,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => AdminMiddleware::class,
             'vendor.approved' => CheckVendorApproved::class, // 🔒 አዲሱ ሚድልዌር እዚህ ተመዝግቧል
+            'vendor.account' => EnsureVendorAccount::class,
+            'vendor.onboarding.complete' => EnsureVendorOnboardingComplete::class,
+            'vendor.verification.complete' => EnsureVendorVerificationComplete::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

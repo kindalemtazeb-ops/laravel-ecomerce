@@ -16,20 +16,67 @@
                 {{ __('Delivering across') }} <span class="font-bold text-white">{{ __('Ethiopia') }}</span>
             </div>
 
-            <form action="{{ route('home') }}" method="GET" role="search" dir="ltr" class="order-4 flex w-full min-w-0 basis-full flex-1 overflow-hidden rounded-lg border-2 border-transparent bg-white focus-within:border-amber-400 lg:order-none lg:basis-0">
-                <label for="store-category" class="sr-only">{{ __('Shop by category') }}</label>
-                <select id="store-category" name="category" dir="auto" class="w-24 shrink-0 border-0 border-r border-slate-200 bg-slate-100 px-2 text-xs text-slate-700 focus:ring-0 sm:w-32 sm:px-3">
-                    <option value="" @selected(! request()->filled('category'))>{{ __('All products') }}</option>
+            <div class="order-4 relative w-full min-w-0 basis-full flex-1 lg:order-none lg:basis-0"
+                 data-store-search
+                 data-recent-label="{{ __('Recent searches') }}"
+                 data-popular-label="{{ __('Popular searches') }}"
+                 data-remove-label="{{ __('Remove search item') }}"
+                 data-empty-label="{{ __('No matching searches') }}">
+                @php($selectedStorefrontCategory = $storefrontCategories->firstWhere('slug', request('category')))
+                <form action="{{ route('home') }}" method="GET" role="search" dir="ltr" class="flex w-full min-w-0 overflow-hidden rounded-lg border-2 border-transparent bg-white focus-within:border-amber-400">
+                    <label for="store-category" class="sr-only">{{ __('Shop by category') }}</label>
+                    <select id="store-category" name="category" dir="auto" class="w-32 shrink-0 border-0 border-r border-slate-200 bg-slate-100 px-2 text-xs text-slate-700 focus:ring-0 sm:w-48 sm:px-3">
+                        <option value="" @selected(! request()->filled('category'))>{{ __('All products') }}</option>
+                        @foreach ($storefrontCategories as $category)
+                            <option value="{{ $category->slug }}" @selected(request('category') === $category->slug)>{{ __($category->name) }}</option>
+                        @endforeach
+                    </select>
+                    <button id="store-category-toggle"
+                            type="button"
+                            data-category-toggle
+                            aria-label="{{ __('Shop by category') }}"
+                            aria-controls="store-category-options"
+                            aria-haspopup="listbox"
+                            aria-expanded="false"
+                            class="flex h-full w-32 shrink-0 items-center justify-between gap-2 border-r border-slate-200 bg-slate-100 px-2 py-2.5 text-left text-xs text-slate-700 transition hover:bg-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700 sm:w-48 sm:px-3"
+                            hidden>
+                        <span data-category-current class="min-w-0 flex-1 truncate">{{ $selectedStorefrontCategory ? __($selectedStorefrontCategory->name) : __('All products') }}</span>
+                        <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+                    </button>
+                    <label for="store-search" class="sr-only">{{ __('Search products') }}</label>
+                    <input id="store-search" type="search" name="search" autocomplete="off" dir="auto" value="{{ request('search') }}" placeholder="{{ __('Search HabeshaCart') }}" aria-controls="store-search-suggestions" aria-autocomplete="list" aria-expanded="false" class="min-w-0 flex-1 border-0 px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:ring-0 sm:px-4">
+                    <button type="submit" class="flex shrink-0 items-center justify-center bg-amber-400 px-4 text-slate-950 transition hover:bg-amber-300" aria-label="{{ __('Search') }}">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke-width="2"></circle><path d="m20 20-4-4" stroke-linecap="round" stroke-width="2"></path></svg>
+                    </button>
+                </form>
+
+                <div id="store-category-options" class="storefront-category-options absolute left-0 top-full z-50 mt-2 max-h-80 w-72 max-w-full overflow-y-scroll overscroll-contain rounded-lg border border-slate-200 bg-white py-1 text-slate-900 shadow-xl" role="listbox" aria-label="{{ __('Shop by category') }}" hidden>
+                    <button type="button"
+                            role="option"
+                            data-category-option
+                            data-category-value=""
+                            data-category-label="{{ __('All products') }}"
+                            aria-selected="{{ $selectedStorefrontCategory ? 'false' : 'true' }}"
+                            class="flex min-h-10 w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm text-slate-700 transition hover:bg-sky-50 hover:text-sky-800 focus-visible:bg-sky-50 focus-visible:outline-none">
+                        <span>{{ __('All products') }}</span>
+                        <span data-category-check aria-hidden="true" class="font-bold text-teal-700" hidden>✓</span>
+                    </button>
                     @foreach ($storefrontCategories as $category)
-                        <option value="{{ $category->slug }}" @selected(request('category') === $category->slug)>{{ __($category->name) }}</option>
+                        <button type="button"
+                                role="option"
+                                data-category-option
+                                data-category-value="{{ $category->slug }}"
+                                data-category-label="{{ __($category->name) }}"
+                                aria-selected="{{ $selectedStorefrontCategory?->slug === $category->slug ? 'true' : 'false' }}"
+                                class="flex min-h-10 w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm text-slate-700 transition hover:bg-sky-50 hover:text-sky-800 focus-visible:bg-sky-50 focus-visible:outline-none">
+                            <span>{{ __($category->name) }}</span>
+                            <span data-category-check aria-hidden="true" class="font-bold text-teal-700" hidden>✓</span>
+                        </button>
                     @endforeach
-                </select>
-                <label for="store-search" class="sr-only">{{ __('Search products') }}</label>
-                <input id="store-search" type="search" name="search" dir="auto" value="{{ request('search') }}" placeholder="{{ __('Search HabeshaCart') }}" class="min-w-0 flex-1 border-0 px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:ring-0 sm:px-4">
-                <button type="submit" class="flex shrink-0 items-center justify-center bg-amber-400 px-4 text-slate-950 transition hover:bg-amber-300" aria-label="{{ __('Search') }}">
-                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke-width="2"></circle><path d="m20 20-4-4" stroke-linecap="round" stroke-width="2"></path></svg>
-                </button>
-            </form>
+                </div>
+
+                <div id="store-search-suggestions" class="absolute left-0 top-full z-50 mt-2 max-h-80 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white text-slate-900 shadow-xl" role="region" aria-label="{{ __('Search suggestions') }}" hidden></div>
+            </div>
 
             <nav class="order-2 ml-auto flex shrink-0 items-center gap-1 text-[10px] sm:gap-3 sm:text-xs lg:order-none lg:ml-0" aria-label="{{ __('Main navigation') }}">
                 @auth

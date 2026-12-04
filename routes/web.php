@@ -9,7 +9,10 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\VendorOnboardingController;
 use App\Http\Controllers\VendorRegisterController;
+use App\Http\Controllers\VendorSetupController;
+use App\Http\Controllers\VendorVerificationController;
 use App\Http\Controllers\WishlistController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -46,12 +49,62 @@ Route::delete('/cart/remove/{id}', [CartController::class, 'remove'])->name('car
 
 // 4. á‹¨áŠáŒ‹á‹´ áˆá‹áŒˆá‰£ áˆ«á‹á‰¶á‰½ (Public & Auth)
 Route::get('/vendor/register', [VendorRegisterController::class, 'showRegisterForm'])->name('vendor.register');
-Route::post('/vendor/register', [VendorRegisterController::class, 'register'])->name('vendor.register.submit');
+Route::post('/vendor/register', [VendorRegisterController::class, 'register'])
+    ->middleware('throttle:6,1')
+    ->name('vendor.register.submit');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'vendor.account'])->prefix('vendor/verify')->name('vendor.verification.')->group(function () {
+    Route::get('/email', [VendorVerificationController::class, 'showEmail'])->name('email');
+    Route::post('/email', [VendorVerificationController::class, 'verifyEmail'])->middleware('throttle:10,1')->name('email.verify');
+    Route::post('/email/resend', [VendorVerificationController::class, 'resendEmail'])->middleware('throttle:6,1')->name('email.resend');
+    Route::get('/email/change', [VendorVerificationController::class, 'showChangeEmailForm'])->name('email.change');
+    Route::patch('/email/change', [VendorVerificationController::class, 'changeEmail'])->middleware('throttle:6,1')->name('email.change.update');
+
+    Route::get('/phone', [VendorVerificationController::class, 'showPhone'])->name('phone');
+    Route::post('/phone', [VendorVerificationController::class, 'sendPhoneCode'])->middleware('throttle:6,1')->name('phone.send');
+    Route::get('/phone/code', [VendorVerificationController::class, 'showPhoneCode'])->name('phone-code');
+    Route::post('/phone/code', [VendorVerificationController::class, 'verifyPhoneCode'])->middleware('throttle:10,1')->name('phone-code.verify');
+    Route::post('/phone/resend', [VendorVerificationController::class, 'resendPhoneCode'])->middleware('throttle:6,1')->name('phone.resend');
+
+    Route::get('/2-step', [VendorVerificationController::class, 'showTwoFactor'])->name('two-factor');
+    Route::post('/2-step', [VendorVerificationController::class, 'chooseTwoFactor'])->middleware('throttle:6,1')->name('two-factor.choose');
+    Route::get('/2-step/mobile', [VendorVerificationController::class, 'showTwoFactorMobile'])->name('two-factor-mobile');
+    Route::post('/2-step/mobile/resend', [VendorVerificationController::class, 'resendTwoFactorCode'])->middleware('throttle:6,1')->name('two-factor-mobile.resend');
+    Route::post('/2-step/mobile', [VendorVerificationController::class, 'verifyTwoFactorCode'])->middleware('throttle:10,1')->name('two-factor-mobile.verify');
+    Route::get('/2-step/authenticator', [VendorVerificationController::class, 'showAuthenticator'])->name('authenticator');
+    Route::post('/2-step/authenticator', [VendorVerificationController::class, 'verifyAuthenticator'])->middleware('throttle:10,1')->name('authenticator.verify');
+});
+
+Route::middleware(['auth', 'vendor.verification.complete', 'vendor.onboarding.complete'])->group(function () {
     Route::get('/vendor/payment', [VendorRegisterController::class, 'showPaymentForm'])->name('vendor.payment');
     Route::post('/vendor/payment', [VendorRegisterController::class, 'submitPayment'])->name('vendor.payment.submit');
 });
+
+Route::middleware(['auth', 'vendor.account', 'vendor.verification.complete'])->prefix('vendor/onboarding')->name('vendor.onboarding.')->group(function () {
+    Route::get('/', [VendorOnboardingController::class, 'welcome'])->name('welcome');
+    Route::post('/start', [VendorOnboardingController::class, 'start'])->name('start');
+    Route::get('/agreement', [VendorOnboardingController::class, 'agreement'])->name('agreement');
+    Route::post('/agreement', [VendorOnboardingController::class, 'agree'])->name('agree');
+    Route::get('/location', [VendorOnboardingController::class, 'location'])->name('location');
+    Route::post('/location', [VendorOnboardingController::class, 'saveLocation'])->name('location.save');
+    Route::get('/business-type', [VendorOnboardingController::class, 'businessType'])->name('business-type');
+    Route::post('/business-type', [VendorOnboardingController::class, 'saveBusinessType'])->name('business-type.save');
+    Route::get('/product-types', [VendorOnboardingController::class, 'productTypes'])->name('product-types');
+    Route::post('/product-types', [VendorOnboardingController::class, 'saveProductTypes'])->name('product-types.save');
+    Route::get('/summary', [VendorOnboardingController::class, 'summary'])->name('summary');
+    Route::post('/complete', [VendorOnboardingController::class, 'complete'])->name('complete');
+    Route::post('/exit', [VendorOnboardingController::class, 'exit'])->name('exit');
+});
+
+Route::middleware(['auth', 'vendor.account', 'vendor.verification.complete'])
+    ->prefix('vendor/setup')
+    ->name('vendor.setup.')
+    ->group(function () {
+        Route::get('/', [VendorSetupController::class, 'index'])->name('index');
+        Route::post('/business-information', [VendorSetupController::class, 'saveBusinessInformation'])
+            ->middleware('throttle:10,1')
+            ->name('business-information.save');
+    });
 
 // 5. Checkout, Payment & User Orders
 Route::middleware(['auth'])->group(function () {
@@ -110,7 +163,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 // ==========================================
 // 8. VENDOR ROUTES (á‹¨áŠáŒ‹á‹´ á‹³áˆ½á‰¦áˆ­á‹µ áŠ¥áŠ“ á‹•á‰ƒá‹Žá‰½ áŠ áˆµá‰°á‹³á‹°áˆ­ - á‰ áŒ¥á‰¥á‰… á‹¨á‹°áˆ…áŠ•áŠá‰µ áŒ¥á‰ á‰ƒ á‹¨á‰°áŒ á‰ á‰€)
 // ==========================================
-Route::middleware(['auth'])->prefix('vendor')->name('vendor.')->group(function () {
+Route::middleware(['auth', 'vendor.verification.complete', 'vendor.onboarding.complete'])->prefix('vendor')->name('vendor.')->group(function () {
     Route::get('/dashboard', function (Request $request) {
         if ($request->user()->role !== 'vendor') {
             return redirect()->route('dashboard')
@@ -163,8 +216,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist.index');
     Route::post('/wishlist/toggle/{product}', [WishlistController::class, 'toggle'])->name('wishlist.toggle');
 });
-Route::post('/profile-photo', [\App\Http\Controllers\ProductController::class, 'updateVendorProfilePhoto'])
-    ->name('profile-photo.update');
 // 10. Profile Routes
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -172,7 +223,6 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 use App\Http\Controllers\Auth\SocialAuthController;
-
 
 Route::get('/auth/{provider}/redirect', [SocialAuthController::class, 'redirect'])
     ->whereIn('provider', ['google', 'facebook'])
@@ -183,6 +233,6 @@ Route::get('/auth/{provider}/callback', [SocialAuthController::class, 'callback'
     ->name('social.callback');
 // 11. Auth Routes (Breeze / Jetstream)
 require __DIR__.'/auth.php';
-Route::middleware(['auth'])->prefix('vendor')->name('vendor.')->group(function () {
-    Route::post('/profile-photo', [\App\Http\Controllers\ProductController::class, 'updateVendorProfilePhoto'])->name('profile-photo.update');
+Route::middleware(['auth', 'vendor.verification.complete', 'vendor.onboarding.complete'])->prefix('vendor')->name('vendor.')->group(function () {
+    Route::post('/profile-photo', [ProductController::class, 'updateVendorProfilePhoto'])->name('profile-photo.update');
 });

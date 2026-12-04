@@ -1,0 +1,267 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Mail\VendorEmailVerificationCode;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Tests\TestCase;
+
+class VendorVerificationFlowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_vendor_email_code_rejects_an_incorrect_value(): void
+    {
+        $user = $this->createVendorAccount('wrong-code@example.com');
+        $code = $this->sentEmailCode();
+        $incorrectCode = $code === '000000' ? '000001' : '000000';
+
+        $this->actingAs($user)
+            ->from(route('vendor.verification.email'))
+            ->post(route('vendor.verification.email.verify'), ['code' => $incorrectCode])
+            ->assertRedirect(route('vendor.verification.email', absolute: false))
+            ->assertSessionHasErrors('code');
+
+        $this->assertNull($user->fresh()->email_verified_at);
+        $this->assertSame(1, $user->fresh()->vendor_email_otp_attempts);
+    }
+
+    public function test_vendor_email_code_expires_after_ten_minutes(): void
+    {
+        $user = $this->createVendorAccount('expired-code@example.com');
+        $code = $this->sentEmailCode();
+
+        $this->travel(11)->minutes();
+
+        $this->actingAs($user)
+            ->from(route('vendor.verification.email'))
+            ->post(route('vendor.verification.email.verify'), ['code' => $code])
+            ->assertRedirect(route('vendor.verification.email', absolute: false))
+            ->assertSessionHasErrors('code');
+
+        $this->assertNull($user->fresh()->email_verified_at);
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'vendor_email_otp_hash' => null,
+        ]);
+    }
+
+    public function test_vendor_email_code_is_removed_after_five_incorrect_attempts(): void
+    {
+        $user = $this->createVendorAccount('locked-code@example.com');
+        $validCode = $this->sentEmailCode();
+        $incorrectCode = $validCode === '000000' ? '000001' : '000000';
+        $this->actingAs($user);
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->from(route('vendor.verification.email'))
+                ->post(route('vendor.verification.email.verify'), ['code' => $incorrectCode])
+                ->assertSessionHasErrors('code');
+        }
+
+        $this->from(route('vendor.verification.email'))
+            ->post(route('vendor.verification.email.verify'), ['code' => $validCode])
+            ->assertSessionHasErrors('code');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'vendor_email_otp_hash' => null,
+            'vendor_email_otp_attempts' => 0,
+        ]);
+        $this->assertNull($user->fresh()->email_verified_at);
+    }
+
+    public function test_vendor_sees_the_local_email_code_preview(): void
+    {
+        $user = $this->createVendorAccount('preview-code@example.com');
+        $code = $this->sentEmailCode();
+
+        $this->actingAs($user)
+            ->get(route('vendor.verification.email'))
+            ->assertOk()
+            ->assertSee('Local verification code:')
+            ->assertSee($code);
+    }
+
+    public function test_vendor_can_resend_and_change_their_unverified_email(): void
+    {
+        $user = $this->createVendorAccount('old-email@example.com');
+
+        $this->actingAs($user)
+            ->post(route('vendor.verification.email.resend'))
+            ->assertRedirect(route('vendor.verification.email', absolute: false));
+
+        $this->patch(route('vendor.verification.email.change.update'), [
+            'email' => 'new-email@example.com',
+        ])->assertRedirect(route('vendor.verification.email', absolute: false));
+
+        $this->assertSame('new-email@example.com', $user->fresh()->email);
+        $this->assertNull($user->fresh()->email_verified_at);
+        Mail::assertSent(VendorEmailVerificationCode::class, 3);
+        Mail::assertSent(
+            VendorEmailVerificationCode::class,
+            fn (VendorEmailVerificationCode $mail): bool => $mail->hasTo('new-email@example.com'),
+        );
+    }
+
+    public function test_vendor_can_enroll_and_verify_an_authenticator_app(): void
+    {
+        $user = User::factory()->create([
+            'role' => 'vendor',
+            'email_verified_at' => now(),
+            'vendor_phone_country_code' => '+251',
+            'vendor_phone_number' => '911000002',
+            'vendor_phone_verified_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('vendor.verification.two-factor'))
+            ->assertOk()
+            ->assertSee('Enroll a 2-Step Verification authenticator')
+            ->assertSee('Use an authenticator app');
+
+        $this->post(route('vendor.verification.two-factor.choose'), ['method' => 'authenticator'])
+            ->assertRedirect(route('vendor.verification.authenticator', absolute: false));
+
+        $generatedSecret = $user->fresh()->two_factor_secret;
+        $this->assertIsString($generatedSecret);
+
+        $this->get(route('vendor.verification.authenticator'))
+            ->assertOk()
+            ->assertSee('Setup key')
+            ->assertSee($generatedSecret);
+
+        $user->forceFill(['two_factor_secret' => 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'])->save();
+        $this->travelTo('1970-01-01 00:00:59');
+
+        $this->post(route('vendor.verification.authenticator.verify'), ['code' => '287082'])
+            ->assertRedirect(route('vendor.onboarding.welcome', absolute: false));
+
+        $this->assertTrue($user->fresh()->two_factor_verified);
+        $this->assertNotSame('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', $user->getRawOriginal('two_factor_secret'));
+        $this->get(route('vendor.payment'))
+            ->assertRedirect(route('vendor.onboarding.welcome', absolute: false));
+    }
+
+    public function test_vendor_is_not_verified_with_an_incorrect_authenticator_code(): void
+    {
+        $user = User::factory()->create([
+            'role' => 'vendor',
+            'email_verified_at' => now(),
+            'vendor_phone_country_code' => '+251',
+            'vendor_phone_number' => '911000003',
+            'vendor_phone_verified_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('vendor.verification.two-factor.choose'), ['method' => 'authenticator'])
+            ->assertRedirect(route('vendor.verification.authenticator', absolute: false));
+
+        $user->forceFill(['two_factor_secret' => 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'])->save();
+        $this->travelTo('1970-01-01 00:00:59');
+
+        $this->from(route('vendor.verification.authenticator'))
+            ->post(route('vendor.verification.authenticator.verify'), ['code' => '000000'])
+            ->assertSessionHasErrors('code');
+
+        $this->assertFalse($user->fresh()->two_factor_verified);
+        $this->assertSame(1, $user->fresh()->two_factor_otp_attempts);
+    }
+
+    public function test_vendor_authenticator_enrollment_locks_after_five_incorrect_codes(): void
+    {
+        $user = User::factory()->create([
+            'role' => 'vendor',
+            'email_verified_at' => now(),
+            'vendor_phone_country_code' => '+251',
+            'vendor_phone_number' => '911000004',
+            'vendor_phone_verified_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('vendor.verification.two-factor.choose'), ['method' => 'authenticator'])
+            ->assertRedirect(route('vendor.verification.authenticator', absolute: false));
+
+        $user->forceFill(['two_factor_secret' => 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'])->save();
+        $this->travelTo('1970-01-01 00:00:59');
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->from(route('vendor.verification.authenticator'))
+                ->post(route('vendor.verification.authenticator.verify'), ['code' => '000000'])
+                ->assertSessionHasErrors('code');
+        }
+
+        $this->from(route('vendor.verification.authenticator'))
+            ->post(route('vendor.verification.authenticator.verify'), ['code' => '287082'])
+            ->assertSessionHasErrors('code');
+
+        $this->assertFalse($user->fresh()->two_factor_verified);
+        $this->assertSame(5, $user->fresh()->two_factor_otp_attempts);
+    }
+
+    public function test_vendor_payment_and_selling_routes_redirect_to_the_missing_verification_step(): void
+    {
+        $user = User::factory()->create([
+            'role' => 'vendor',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('vendor.payment'))
+            ->assertRedirect(route('vendor.verification.phone', absolute: false));
+
+        $user->forceFill(['email_verified_at' => now()])->save();
+
+        $this->get(route('vendor.products.create'))
+            ->assertRedirect(route('vendor.verification.phone', absolute: false));
+
+        $user->forceFill(['vendor_phone_verified_at' => now()])->save();
+
+        $this->get(route('vendor.payment'))
+            ->assertRedirect(route('vendor.verification.two-factor', absolute: false));
+
+        $user->forceFill(['two_factor_verified' => true])->save();
+
+        $this->get(route('vendor.payment'))
+            ->assertRedirect(route('vendor.onboarding.welcome', absolute: false));
+
+        $this->get(route('vendor.dashboard'))
+            ->assertRedirect(route('vendor.onboarding.welcome', absolute: false));
+    }
+
+    private function createVendorAccount(string $email): User
+    {
+        Mail::fake();
+
+        $this->get(route('vendor.register'))->assertOk();
+        $challenge = $this->app['session.store']->get('vendor_registration_challenge');
+        $this->assertIsInt($challenge);
+
+        $this->post(route('vendor.register.submit'), [
+            'name' => 'Verification Test Vendor',
+            'email' => $email,
+            'password' => 'secret',
+            'password_confirmation' => 'secret',
+            'security_answer' => $challenge,
+        ])->assertRedirect(route('vendor.verification.email', absolute: false));
+
+        return User::where('email', $email)->firstOrFail();
+    }
+
+    private function sentEmailCode(): string
+    {
+        $code = null;
+        Mail::assertSent(
+            VendorEmailVerificationCode::class,
+            function (VendorEmailVerificationCode $mail) use (&$code): bool {
+                $code = $mail->code;
+
+                return true;
+            },
+        );
+        $this->assertIsString($code);
+
+        return $code;
+    }
+}

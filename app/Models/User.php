@@ -14,7 +14,14 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 
 #[Fillable(['name', 'email', 'password', 'role', 'status'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden([
+    'password',
+    'remember_token',
+    'vendor_email_otp_hash',
+    'vendor_phone_otp_hash',
+    'two_factor_otp_hash',
+    'two_factor_secret',
+])]
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
@@ -98,6 +105,18 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'vendor_email_otp_expires_at' => 'datetime',
+            'vendor_phone_verified_at' => 'datetime',
+            'vendor_phone_otp_expires_at' => 'datetime',
+            'two_factor_verified' => 'boolean',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_otp_expires_at' => 'datetime',
+            'vendor_onboarding_agreed_at' => 'datetime',
+            'vendor_onboarding_product_types' => 'array',
+            'vendor_onboarding_step' => 'integer',
+            'vendor_onboarding_completed_at' => 'datetime',
+            'vendor_license_shows_registered_address' => 'boolean',
+            'vendor_business_information_completed_at' => 'datetime',
         ];
     }
 }
