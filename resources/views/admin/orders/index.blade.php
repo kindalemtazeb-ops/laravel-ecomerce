@@ -45,6 +45,22 @@
                             <td class="px-6 py-4 text-sm text-gray-700">
                                 <span class="font-semibold">{{ __('Phone') }}:</span> {{ $order->phone }} <br>
                                 <span class="font-semibold">{{ __('Address') }}:</span> {{ $order->shipping_address }} <br>
+                                @if ($order->payment_method)
+                                    <span class="font-semibold">{{ __('Payment method') }}:</span>
+                                    @if ($order->payment_method === 'cbe_birr')
+                                        {{ __('CBE Birr') }}
+                                    @elseif ($order->payment_method === 'bank_transfer')
+                                        {{ __('Bank transfer') }}
+                                    @elseif ($order->payment_method === 'telebirr')
+                                        Telebirr
+                                    @elseif ($order->payment_method === 'chapa')
+                                        Chapa
+                                    @endif
+                                    <br>
+                                @endif
+                                @if ($order->transaction_id)
+                                    <span class="font-semibold">{{ __('Transaction ID') }}:</span> {{ $order->transaction_id }} <br>
+                                @endif
                                 <div class="mt-2 text-xs text-gray-600 bg-gray-50 p-2 rounded border">
                                     <span class="font-bold text-gray-800">{{ __('Purchased Items') }}:</span>
                                     <ul class="list-disc list-inside mt-1 space-y-1">

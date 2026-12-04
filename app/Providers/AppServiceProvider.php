@@ -2,9 +2,12 @@
 
 namespace App\Providers;
 
-use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Facades\Event;
+use App\Models\Category;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\ServiceProvider;
+use Illuminate\View\View as ViewInstance;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -26,6 +29,13 @@ class AppServiceProvider extends ServiceProvider
             if ($event->user->role === 'vendor') {
                 session(['url.intended' => route('vendor.dashboard')]);
             }
+        });
+
+        View::composer('layouts.storefront-header', static function (ViewInstance $view): void {
+            $view->with(
+                'storefrontCategories',
+                Category::query()->orderBy('name')->get(['id', 'name', 'slug']),
+            );
         });
     }
 }

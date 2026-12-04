@@ -22,11 +22,7 @@
 
         <article class="grid gap-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(20rem,0.8fr)]">
             <div class="flex min-h-72 items-center justify-center rounded-xl bg-slate-50 p-5 sm:min-h-[34rem]">
-                @if ($product->image)
-                    <img src="{{ asset('storage/'.$product->image) }}" alt="{{ $product->name }}" class="max-h-[32rem] w-full object-contain">
-                @else
-                    <div class="flex h-64 w-full items-center justify-center rounded-lg bg-gradient-to-br from-slate-100 to-amber-50 text-7xl font-black text-amber-200" aria-hidden="true">H</div>
-                @endif
+                <img src="{{ $product->imageUrl() }}" alt="{{ $product->name }}" class="max-h-[32rem] w-full object-contain">
             </div>
 
             <div class="flex flex-col">

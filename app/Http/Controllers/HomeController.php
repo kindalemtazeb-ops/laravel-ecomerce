@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class HomeController extends Controller
@@ -34,7 +36,8 @@ class HomeController extends Controller
             ->where('is_ad', true)
             ->latest()
             ->take(6)
-            ->get();
+            ->get()
+            ->values();
 
         $products = (clone $baseQuery)
             ->orderByDesc('is_ad')
@@ -42,8 +45,80 @@ class HomeController extends Controller
             ->paginate(12)
             ->withQueryString();
 
-        $categories = Category::query()->orderBy('name')->get(['id', 'name', 'slug']);
+        $spotlightProducts = $products->getCollection()->values();
+        $productsByName = $spotlightProducts->groupBy(
+            static fn (Product $product): string => Str::lower(trim($product->name)),
+        );
+        $orderedSpotlightProducts = collect();
 
-        return view('welcome', compact('products', 'sponsoredProducts', 'categories'));
+        while ($productsByName->isNotEmpty()) {
+            $remainingProductGroups = collect();
+
+            foreach ($productsByName as $productGroup) {
+                $orderedSpotlightProducts->push($productGroup->shift());
+
+                if ($productGroup->isNotEmpty()) {
+                    $remainingProductGroups->push($productGroup);
+                }
+            }
+
+            $productsByName = $remainingProductGroups;
+        }
+
+        $spotlightProducts = $orderedSpotlightProducts->values();
+        $showcaseProductGroups = $spotlightProducts->chunk(4)->values();
+        $showcaseCategories = Category::query()
+            ->with(['products' => static function (HasMany $query): void {
+                $query->select(['id', 'category_id', 'name', 'slug', 'image'])
+                    ->where('status', 'approved')
+                    ->where('stock', '>', 0)
+                    ->whereNotNull('image')
+                    ->where('image', '!=', '')
+                    ->latest()
+                    ->limit(2);
+            }])
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug'])
+            ->filter(static fn (Category $category): bool => $category->products->isNotEmpty())
+            ->values();
+
+        $showcaseCards = [
+            [
+                'title' => __('Shop by category'),
+                'categories' => $showcaseCategories,
+            ],
+            [
+                'title' => __('Everyday Essentials'),
+                'products' => $showcaseProductGroups->get(1, collect()),
+            ],
+            [
+                'title' => __('Popular products'),
+                'products' => $showcaseProductGroups->get(0, collect()),
+            ],
+            [
+                'title' => __('Picked for you'),
+                'products' => $showcaseProductGroups->get(2, collect()),
+            ],
+        ];
+        $showcaseCards = array_values(array_filter(
+            $showcaseCards,
+            static fn (array $showcaseCard): bool => ! isset($showcaseCard['products'])
+                || $showcaseCard['products']->isNotEmpty(),
+        ));
+
+        $categories = Category::query()->orderBy('name')->get(['id', 'name', 'slug']);
+        $manualPaymentMethods = array_filter(
+            config('payments.manual_methods', []),
+            static fn (array $method): bool => $method['enabled'],
+        );
+
+        return view('welcome', compact(
+            'products',
+            'sponsoredProducts',
+            'categories',
+            'manualPaymentMethods',
+            'spotlightProducts',
+            'showcaseCards',
+        ));
     }
 }

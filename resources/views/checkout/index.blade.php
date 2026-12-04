@@ -68,15 +68,20 @@
                     </h3>
 
                     <div>
-                        <label class="block text-xs font-semibold text-gray-600 mb-1">{{ __('Payment gateway') }}</label>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">{{ __('Choose a payment method') }}</label>
                         <select id="payment_method" name="payment_method" class="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
-                            <option value="chapa">Chapa Payment Gateway</option>
-                            <option value="telebirr" selected>Telebirr (Mobile Payment)</option>
+                            <option value="telebirr" @selected(old('payment_method', 'telebirr') === 'telebirr')>Telebirr</option>
+                            <option value="chapa" @selected(old('payment_method') === 'chapa')>Chapa</option>
+                            @foreach ($manualPaymentMethods as $method => $details)
+                                <option value="{{ $method }}" @selected(old('payment_method') === $method)>
+                                    {{ $method === 'cbe_birr' ? __('CBE Birr') : __('Bank transfer') }}
+                                </option>
+                            @endforeach
                         </select>
                     </div>
 
                     <!-- Telebirr Instruction Box -->
-                    <div id="telebirr-info" class="bg-yellow-50/70 border border-yellow-200 rounded-xl p-4 space-y-2">
+                    <div data-payment-details="telebirr" class="bg-yellow-50/70 border border-yellow-200 rounded-xl p-4 space-y-2">
                         <div class="flex items-center space-x-2">
                             <span>📱</span>
                             <h4 class="text-xs font-bold text-yellow-900">{{ __('Telebirr payment instructions') }}</h4>
@@ -87,6 +92,31 @@
                             <p>📞 <span class="text-gray-500">{{ __('Number:') }}</span> <strong class="text-indigo-600">0919967772</strong></p>
                         </div>
                     </div>
+
+                    @if (isset($manualPaymentMethods['cbe_birr']))
+                        <div data-payment-details="cbe_birr" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-4">
+                            <h4 class="text-xs font-bold text-slate-900">{{ __('Payment instructions') }} · {{ __('CBE Birr') }}</h4>
+                            <p class="mt-2 text-xs text-slate-600">{{ __('Send the payment to the account below:') }}</p>
+                            <div class="mt-3 space-y-2 rounded-lg border border-slate-200 bg-white p-3 text-xs">
+                                <p><span class="text-slate-500">{{ __('Account name:') }}</span> <strong>{{ $manualPaymentMethods['cbe_birr']['account_name'] }}</strong></p>
+                                <p><span class="text-slate-500">{{ __('Account number:') }}</span> <strong>{{ $manualPaymentMethods['cbe_birr']['account_number'] }}</strong></p>
+                                <p class="font-semibold text-teal-800">{{ __('After placing your order, use your order number as the payment reference.') }}</p>
+                            </div>
+                        </div>
+                    @endif
+
+                    @if (isset($manualPaymentMethods['bank_transfer']))
+                        <div data-payment-details="bank_transfer" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-4">
+                            <h4 class="text-xs font-bold text-slate-900">{{ __('Payment instructions') }} · {{ __('Bank transfer') }}</h4>
+                            <p class="mt-2 text-xs text-slate-600">{{ __('Send the payment to the account below:') }}</p>
+                            <div class="mt-3 space-y-2 rounded-lg border border-slate-200 bg-white p-3 text-xs">
+                                <p><span class="text-slate-500">{{ __('Bank:') }}</span> <strong>{{ $manualPaymentMethods['bank_transfer']['bank_name'] }}</strong></p>
+                                <p><span class="text-slate-500">{{ __('Account name:') }}</span> <strong>{{ $manualPaymentMethods['bank_transfer']['account_name'] }}</strong></p>
+                                <p><span class="text-slate-500">{{ __('Account number:') }}</span> <strong>{{ $manualPaymentMethods['bank_transfer']['account_number'] }}</strong></p>
+                                <p class="font-semibold text-teal-800">{{ __('After placing your order, use your order number as the payment reference.') }}</p>
+                            </div>
+                        </div>
+                    @endif
                 </div>
 
             </div>
@@ -146,16 +176,14 @@
             const paymentSelect = document.getElementById('payment_method');
             const telebirrInfo = document.getElementById('telebirr-info');
 
-            function toggleTelebirrInfo() {
-                if (paymentSelect.value === 'telebirr') {
-                    telebirrInfo.classList.remove('hidden');
-                } else {
-                    telebirrInfo.classList.add('hidden');
-                }
+            function togglePaymentInstructions() {
+                document.querySelectorAll('[data-payment-details]').forEach(function (instructions) {
+                    instructions.classList.toggle('hidden', instructions.dataset.paymentDetails !== paymentSelect.value);
+                });
             }
 
-            toggleTelebirrInfo();
-            paymentSelect.addEventListener('change', toggleTelebirrInfo);
+            togglePaymentInstructions();
+            paymentSelect.addEventListener('change', togglePaymentInstructions);
         });
     </script>
 

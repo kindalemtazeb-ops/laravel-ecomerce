@@ -1,9 +1,20 @@
 <?php
+
 namespace App\Models;
+
 use Illuminate\Database\Eloquent\Model;
+
 class Order extends Model
 {
-    protected $fillable = ['user_id', 'total_price', 'shipping_address', 'phone', 'status'];
+    protected $fillable = [
+        'user_id',
+        'total_price',
+        'shipping_address',
+        'phone',
+        'status',
+        'payment_method',
+        'transaction_id',
+    ];
 
     public function user()
     {

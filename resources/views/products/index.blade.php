@@ -52,44 +52,40 @@
         </div>
 
         <!-- Products Grid -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        <div class="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 xl:grid-cols-4">
             @forelse($products as $product)
-                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-xl transition-all duration-300 flex flex-col group">
-                    
+                <div class="group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
                     <!-- Product Image Box -->
-                    <div class="relative h-56 bg-gray-100 overflow-hidden flex items-center justify-center">
-                        @if($product->image)
-                            <img src="{{ asset('storage/' . $product->image) }}" alt="{{ $product->name }}" 
-                                 class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
-                        @else
-                            <span class="text-gray-400 font-medium text-sm">No Image</span>
-                        @endif
+                    <div class="relative flex aspect-square items-center justify-center overflow-hidden border-b border-slate-100 bg-white p-3 sm:p-4">
+                        <img src="{{ $product->imageUrl() }}" alt="{{ $product->name }}"
+                             loading="lazy"
+                             class="h-full w-full object-contain transition duration-300 group-hover:scale-105">
 
-                        <span class="absolute top-3 left-3 bg-black/60 backdrop-blur-md text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-widest">
+                        <span class="absolute left-3 top-3 rounded-full bg-black/60 px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest text-white backdrop-blur-md">
                             {{ $product->category?->name ?? 'GENERAL' }}
                         </span>
                     </div>
 
                     <!-- Product Details -->
-                    <div class="p-5 flex-1 flex flex-col justify-between">
+                    <div class="flex flex-1 flex-col p-3 sm:p-4">
                         <div>
-                            <h2 class="text-lg font-black text-gray-900 mb-1 group-hover:text-indigo-600 transition">
+                            <h2 class="line-clamp-2 min-h-12 break-words text-sm font-semibold text-slate-800 transition group-hover:text-indigo-700 sm:text-base">
                                 {{ strtoupper($product->name) }}
                             </h2>
-                            <p class="text-gray-500 text-xs font-medium line-clamp-2 mb-4">
+                            <p class="mt-1 line-clamp-2 min-h-10 text-xs font-medium text-slate-500">
                                 {{ $product->description }}
                             </p>
                         </div>
 
-                        <div class="pt-4 border-t border-gray-100 flex items-center justify-between mt-auto">
+                        <div class="mt-auto border-t border-slate-100 pt-4">
                             <div>
-                                <span class="text-[10px] text-gray-400 font-bold block uppercase">Price</span>
-                                <span class="text-lg font-black text-indigo-600">
+                                <span class="block text-[10px] font-bold uppercase text-slate-400">Price</span>
+                                <span class="text-lg font-black text-indigo-700">
                                     {{ number_format($product->price, 2) }} ETB
                                 </span>
                             </div>
-                            <a href="{{ route('cart.add', $product->id) }}" 
-                               class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white px-4 py-2.5 rounded-xl text-xs font-black shadow-md shadow-blue-500/20 transition transform active:scale-95">
+                            <a href="{{ route('cart.add', $product->id) }}"
+                               class="mt-3 block w-full rounded-full bg-indigo-700 px-4 py-2.5 text-center text-xs font-black text-white shadow-sm transition hover:bg-indigo-800 active:scale-[0.98]">
                                 ADD TO CART 🛒
                             </a>
                         </div>

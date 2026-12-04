@@ -7,7 +7,10 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class StorefrontTest extends TestCase
@@ -55,6 +58,256 @@ class StorefrontTest extends TestCase
             ->assertDontSee('Out of stock product');
     }
 
+    public function test_storefront_header_search_and_category_navigation_are_available_on_other_pages(): void
+    {
+        Category::create([
+            'name' => 'Electronics',
+            'slug' => 'electronics',
+        ]);
+
+        $this->get(route('cart.index'))
+            ->assertOk()
+            ->assertSee('name="category"', false)
+            ->assertSee('name="search"', false)
+            ->assertSee('<option value="electronics"', false)
+            ->assertSee('data-storefront-menu-open', false)
+            ->assertSee('aria-haspopup="dialog"', false)
+            ->assertSee('id="storefront-menu-dialog"', false)
+            ->assertSee('HabeshaCart Features & Offers')
+            ->assertSee("Today's Deals")
+            ->assertSee(route('products.index'), false)
+            ->assertSee(route('contact'), false)
+            ->assertSee(route('vendor.register'), false)
+            ->assertSee(route('about'), false)
+            ->assertSee(route('orders.index'), false)
+            ->assertSee(route('login'), false);
+    }
+
+    public function test_signed_in_storefront_drawer_shows_the_account_name_and_sign_out_form(): void
+    {
+        $user = User::factory()->create([
+            'name' => 'Drawer Shopper',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('cart.index'))
+            ->assertOk()
+            ->assertSee('Drawer Shopper')
+            ->assertSee('Sign out')
+            ->assertSee('<form method="POST" action="'.route('logout').'">', false);
+    }
+
+    public function test_repeated_product_names_remain_in_storefront_spotlights_and_shop_results(): void
+    {
+        $category = Category::create([
+            'name' => 'Electronics',
+            'slug' => 'electronics',
+        ]);
+        $featuredProductNames = ['shoese', 'ciycle', 'book', 'earphone'];
+
+        foreach ($featuredProductNames as $productName) {
+            Product::create([
+                'category_id' => $category->id,
+                'name' => $productName,
+                'slug' => "{$productName}-spotlight-test",
+                'price' => 100,
+                'stock' => 2,
+                'status' => 'approved',
+            ]);
+        }
+
+        Product::create([
+            'category_id' => $category->id,
+            'name' => 'book',
+            'slug' => 'book-duplicate-spotlight-test',
+            'price' => 80,
+            'stock' => 2,
+            'status' => 'approved',
+        ]);
+
+        Product::create([
+            'category_id' => $category->id,
+            'name' => 'Clean backpack',
+            'slug' => 'clean-backpack',
+            'price' => 100,
+            'stock' => 2,
+            'status' => 'approved',
+        ]);
+
+        $response = $this->get(route('home'))->assertOk();
+
+        $response->assertViewHas('spotlightProducts', function (Collection $spotlightProducts) use ($featuredProductNames): bool {
+            return $spotlightProducts->count() === count($featuredProductNames) + 2
+                && collect($featuredProductNames)->every(
+                    static fn (string $productName): bool => $spotlightProducts->contains('name', $productName),
+                )
+                && $spotlightProducts->where('name', 'book')->count() === 2
+                && $spotlightProducts->contains('name', 'Clean backpack');
+        });
+        $response->assertViewHas('products', static function (LengthAwarePaginator $products): bool {
+            return $products->getCollection()->count() === 6
+                && $products->getCollection()->where('name', 'book')->count() === 2;
+        });
+
+        foreach ($featuredProductNames as $productName) {
+            $response->assertSee($productName);
+        }
+    }
+
+    public function test_showcase_cards_use_real_photos_and_only_categories_with_matching_products(): void
+    {
+        Storage::fake('public');
+
+        $electronics = Category::create([
+            'name' => 'Electronics',
+            'slug' => 'electronics',
+        ]);
+        $fashion = Category::create([
+            'name' => 'Fashion',
+            'slug' => 'fashion',
+        ]);
+        Category::create([
+            'name' => 'Beauty',
+            'slug' => 'beauty',
+        ]);
+
+        $productNames = [
+            'Showcase product 1',
+            'Showcase product 2',
+            'Showcase product 3',
+            'Repeated product A',
+            'Showcase product 5',
+            'Showcase product 6',
+            'Repeated product B',
+            'Showcase product 8',
+            'Repeated product A',
+            'Showcase product 10',
+            'Repeated product B',
+            'Showcase product 12',
+        ];
+
+        foreach (range(1, 12) as $index) {
+            Storage::disk('public')->put("products/showcase-{$index}.jpg", 'photo');
+
+            Product::create([
+                'category_id' => $index % 2 === 0 ? $fashion->id : $electronics->id,
+                'name' => $productNames[$index - 1],
+                'slug' => "showcase-product-{$index}",
+                'price' => 100,
+                'stock' => 2,
+                'status' => 'approved',
+                'image' => "products/showcase-{$index}.jpg",
+            ]);
+        }
+
+        $response = $this->get(route('home'))->assertOk();
+
+        $response->assertViewHas('showcaseCards', function (array $showcaseCards): bool {
+            $categories = $showcaseCards[0]['categories'];
+            $essentials = $showcaseCards[1]['products'];
+
+            $productCards = collect($showcaseCards)
+                ->filter(static fn (array $showcaseCard): bool => isset($showcaseCard['products']));
+            $featuredProducts = $productCards->flatMap(static fn (array $showcaseCard) => $showcaseCard['products']);
+
+            return $categories->pluck('slug')->all() === ['electronics', 'fashion']
+                && $categories->every(
+                    static fn (Category $category): bool => $category->products->count() === 2
+                        && filled($category->products->first()->image),
+                )
+                && $categories->sum(static fn (Category $category): int => $category->products->count()) === 4
+                && $essentials->count() === 4
+                && $productCards->count() === 3
+                && $productCards->every(static fn (array $showcaseCard): bool => $showcaseCard['products']->count() === 4)
+                && $featuredProducts->pluck('id')->unique()->count() === 12
+                && $productCards->every(static function (array $showcaseCard): bool {
+                    return $showcaseCard['products']->pluck('name')->map(
+                        static fn (string $name): string => strtolower(trim($name)),
+                    )->unique()->count() === 4;
+                })
+                && $essentials->every(static fn (Product $product): bool => filled($product->image));
+        });
+
+        $response
+            ->assertSee('storage/products/showcase-1.jpg', false)
+            ->assertSee('storage/products/showcase-12.jpg', false)
+            ->assertSee('id="hero-showcase-track"', false)
+            ->assertSee('aria-controls="hero-showcase-track"', false)
+            ->assertSee('id="showcase-cards-track"', false)
+            ->assertSee('aria-controls="showcase-cards-track"', false)
+            ->assertSee('data-carousel-always-controls', false)
+            ->assertDontSee('Find what you need');
+    }
+
+    public function test_elightbook_uses_a_laptop_photo_in_the_electronics_category(): void
+    {
+        Storage::fake('public');
+        $category = Category::create([
+            'name' => 'Electronics',
+            'slug' => 'electronics',
+        ]);
+        Product::create([
+            'category_id' => $category->id,
+            'name' => 'hp elightbook',
+            'slug' => 'hp-elightbook',
+            'price' => 100,
+            'stock' => 2,
+            'status' => 'approved',
+            'image' => 'products/missing-elitebook.jpg',
+        ]);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('images/products/laptop.jpg', false)
+            ->assertDontSee('images/products/book.jpg', false);
+    }
+
+    public function test_storefront_and_product_detail_use_local_photos_when_uploads_are_missing(): void
+    {
+        Storage::fake('public');
+        $category = Category::create([
+            'name' => 'Electronics',
+            'slug' => 'electronics',
+        ]);
+        $laptop = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Laptop',
+            'slug' => 'laptop',
+            'price' => 100,
+            'stock' => 2,
+            'status' => 'approved',
+            'image' => 'products/missing-laptop.jpg',
+        ]);
+        Storage::disk('public')->put('products/earphone-placeholder.jpg', 'checkerboard placeholder');
+        Product::create([
+            'category_id' => $category->id,
+            'name' => 'Earphone',
+            'slug' => 'earphone',
+            'price' => 80,
+            'stock' => 2,
+            'status' => 'approved',
+            'image' => 'products/earphone-placeholder.jpg',
+        ]);
+        Product::create([
+            'category_id' => $category->id,
+            'name' => 'Book',
+            'slug' => 'book',
+            'price' => 50,
+            'stock' => 2,
+            'status' => 'approved',
+        ]);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee(asset('images/products/laptop.jpg'), false)
+            ->assertSee(asset('images/products/headphones.jpg'), false)
+            ->assertSee(asset('images/products/book.jpg'), false);
+
+        $this->get(route('product.show', ['product' => $laptop->slug]))
+            ->assertOk()
+            ->assertSee(asset('images/products/laptop.jpg'), false);
+    }
+
     public function test_shop_search_and_category_filters_return_matching_products(): void
     {
         $electronics = Category::create([
@@ -91,7 +344,8 @@ class StorefrontTest extends TestCase
         ]))
             ->assertOk()
             ->assertSee('Wireless headphones')
-            ->assertDontSee('Wireless jacket');
+            ->assertDontSee('Wireless jacket')
+            ->assertSee('<option value="electronics" selected', false);
     }
 
     public function test_approved_product_detail_is_available_but_unapproved_products_are_hidden(): void
@@ -204,15 +458,43 @@ class StorefrontTest extends TestCase
             'ti' => 'ሎሚ ጽቡቕ ነገር ርኸብ።',
             'ar' => 'اكتشف شيئًا رائعًا اليوم.',
         ];
+        $categoryLabels = [
+            'en' => ['Electronics', 'Fashion'],
+            'am' => ['ኤሌክትሮኒክስ', 'ፋሽን'],
+            'om' => ['Elektirooniksii', 'Faashinii'],
+            'ti' => ['ኤሌክትሮኒክስ', 'ፋሽን'],
+            'ar' => ['الإلكترونيات', 'الأزياء'],
+        ];
+
+        foreach (['Electronics', 'Fashion'] as $categoryName) {
+            $category = Category::create([
+                'name' => $categoryName,
+                'slug' => strtolower($categoryName),
+            ]);
+
+            Product::create([
+                'category_id' => $category->id,
+                'name' => "{$categoryName} item",
+                'slug' => strtolower($categoryName).'-item',
+                'price' => 100,
+                'stock' => 2,
+                'status' => 'approved',
+                'image' => 'products/'.strtolower($categoryName).'.jpg',
+            ]);
+        }
 
         foreach ($headings as $locale => $heading) {
             $this->from(route('home'))
                 ->get(route('change.lang', $locale))
                 ->assertRedirect(route('home', absolute: false));
 
-            $this->get(route('home'))
+            $response = $this->get(route('home'))
                 ->assertOk()
                 ->assertSee($heading);
+
+            foreach ($categoryLabels[$locale] as $categoryLabel) {
+                $response->assertSee($categoryLabel);
+            }
         }
     }
 

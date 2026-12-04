@@ -12,6 +12,12 @@
 
     <!-- Main Content -->
     <main class="max-w-5xl mx-auto px-4 py-10">
+
+        @if (session('success'))
+            <div class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800" role="status">
+                {{ session('success') }}
+            </div>
+        @endif
         
         <!-- Page Title Header -->
         <div class="mb-8">
@@ -48,6 +54,38 @@
                         <span class="font-bold text-gray-800 text-base">{{ $order->phone }}</span>
                     </div>
                 </div>
+
+                @if ($order->payment_method)
+                    <div class="mb-6 rounded-xl border border-slate-200 bg-white p-4 text-sm">
+                        <p class="font-bold text-slate-800">
+                            {{ __('Payment method') }}:
+                            @if ($order->payment_method === 'cbe_birr')
+                                {{ __('CBE Birr') }}
+                            @elseif ($order->payment_method === 'bank_transfer')
+                                {{ __('Bank transfer') }}
+                            @elseif ($order->payment_method === 'telebirr')
+                                Telebirr
+                            @elseif ($order->payment_method === 'chapa')
+                                Chapa
+                            @endif
+                        </p>
+
+                        @if (strtolower($order->status) === 'pending' && isset($manualPaymentMethods[$order->payment_method]))
+                            @php($paymentDetails = $manualPaymentMethods[$order->payment_method])
+                            <div class="mt-3 rounded-lg bg-amber-50 p-3 text-slate-700">
+                                <p class="font-bold text-amber-900">{{ __('Payment awaiting confirmation') }}</p>
+                                <p class="mt-1 text-xs">{{ __('Send the payment to the account below:') }}</p>
+                                @if (isset($paymentDetails['bank_name']))
+                                    <p class="mt-2 text-xs"><span class="text-slate-500">{{ __('Bank:') }}</span> <strong>{{ $paymentDetails['bank_name'] }}</strong></p>
+                                @endif
+                                <p class="mt-2 text-xs"><span class="text-slate-500">{{ __('Account name:') }}</span> <strong>{{ $paymentDetails['account_name'] }}</strong></p>
+                                <p class="mt-1 text-xs"><span class="text-slate-500">{{ __('Account number:') }}</span> <strong>{{ $paymentDetails['account_number'] }}</strong></p>
+                                <p class="mt-2 text-xs font-semibold">{{ __('Use order #:id as the payment reference.', ['id' => $order->id]) }}</p>
+                                <p class="mt-1 text-xs">{{ __('An administrator will confirm the payment after checking the transfer.') }}</p>
+                            </div>
+                        @endif
+                    </div>
+                @endif
 
                 <!-- Order Items -->
                 <div class="mb-6">

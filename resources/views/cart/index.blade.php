@@ -63,11 +63,9 @@
                                 <!-- Product Info -->
                                 <td class="py-4 px-6">
                                     <div class="flex items-center gap-4">
-                                        @if(isset($details['image']) && $details['image'])
-                                            <img src="{{ asset('storage/' . $details['image']) }}" alt="{{ $details['name'] }}" class="w-14 h-14 object-cover rounded-xl border border-gray-100 shadow-sm">
-                                        @else
-                                            <div class="w-14 h-14 bg-gray-100 rounded-xl flex items-center justify-center text-xs font-bold text-gray-400">IMG</div>
-                                        @endif
+                                        <img src="{{ $productModel?->imageUrl() ?? asset('images/products/electronics.jpg') }}"
+                                             alt="{{ $details['name'] }}"
+                                             class="w-14 h-14 object-cover rounded-xl border border-gray-100 shadow-sm">
                                         <div>
                                             <h4 class="font-black text-gray-900 text-base uppercase">{{ $details['name'] }}</h4>
                                             <span class="text-xs text-gray-400 font-medium">

@@ -31,11 +31,7 @@
                     <div class="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:shadow-md sm:p-5">
                         <div>
                             <a href="{{ route('product.show', ['product' => $item->product->slug]) }}" class="mb-3 flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-slate-50 p-3">
-                                @if($item->product->image)
-                                    <img src="{{ asset('storage/' . $item->product->image) }}" alt="{{ $item->product->name }}" loading="lazy" class="h-full w-full object-contain">
-                                @else
-                                    <span class="text-2xl" aria-hidden="true">🛍️</span>
-                                @endif
+                                <img src="{{ $item->product->imageUrl() }}" alt="{{ $item->product->name }}" loading="lazy" class="h-full w-full object-contain">
                             </a>
                             <h3 class="font-bold text-sm text-gray-900 line-clamp-1">{{ $item->product->name }}</h3>
                             <p class="mt-1 text-base font-black text-slate-950">{{ number_format($item->product->price, 2) }} ETB</p>

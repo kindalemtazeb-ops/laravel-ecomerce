@@ -74,11 +74,9 @@
                 <!-- Product Image -->
                 <div>
                     <label class="block text-xs font-bold text-gray-700 uppercase mb-2">{{ __('Product Image') }}</label>
-                    @if($product->image)
-                        <div class="mb-3">
-                            <img src="{{ asset('storage/' . $product->image) }}" class="w-20 h-20 object-cover rounded-xl border border-gray-200">
-                        </div>
-                    @endif
+                    <div class="mb-3">
+                        <img src="{{ $product->imageUrl() }}" alt="{{ $product->name }}" class="w-20 h-20 object-cover rounded-xl border border-gray-200">
+                    </div>
                     <input type="file" name="image" class="w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
                 </div>
 

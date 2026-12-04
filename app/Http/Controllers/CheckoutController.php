@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\Rule;
 
 class CheckoutController extends Controller
 {
@@ -16,20 +18,25 @@ class CheckoutController extends Controller
     {
         $cart = session()->get('cart', []);
         $total = 0;
+        $manualPaymentMethods = $this->configuredManualPaymentMethods();
 
         foreach ($cart as $details) {
             $total += ($details['price'] * $details['quantity']);
         }
 
-        return view('checkout.index', compact('cart', 'total'));
+        return view('checkout.index', compact('cart', 'total', 'manualPaymentMethods'));
     }
 
     public function store(Request $request)
     {
-        $request->validate([
+        $manualPaymentMethods = $this->configuredManualPaymentMethods();
+        $validated = $request->validate([
             'shipping_address' => 'required|string|max:255',
             'phone' => 'required|string|max:20',
-            'payment_method' => 'required|in:chapa,telebirr',
+            'payment_method' => [
+                'required',
+                Rule::in(array_merge(['chapa', 'telebirr'], array_keys($manualPaymentMethods))),
+            ],
         ]);
 
         $cart = session()->get('cart', []);
@@ -48,12 +55,14 @@ class CheckoutController extends Controller
                 $qty = (int) ($details['quantity'] ?? 1);
                 if ($qty < 1) {
                     DB::rollBack();
+
                     return back()->with('error', 'የእቃ ብዛት ቢያንስ 1 መሆን አለበት።');
                 }
 
                 $product = Product::lockForUpdate()->find($id);
                 if (! $product) {
                     DB::rollBack();
+
                     return back()->with('error', 'አንዱ እቃ በሲስተሙ ውስጥ አልተገኘም።');
                 }
 
@@ -61,11 +70,13 @@ class CheckoutController extends Controller
 
                 if ($availableStock <= 0) {
                     DB::rollBack();
+
                     return back()->with('error', "\"{$product->name}\" አሁን ክምችት ላይ የለም (Out of stock)።");
                 }
 
                 if ($qty > $availableStock) {
                     DB::rollBack();
+
                     return back()->with('error', "ለ \"{$product->name}\" በክምችት ያለው ብዛት {$availableStock} ብቻ ነው። ከ {$availableStock} በላይ ማዘዝ አይቻልም።");
                 }
 
@@ -77,11 +88,9 @@ class CheckoutController extends Controller
                 'user_id' => $user->id,
                 'total_price' => $totalAmount,
                 'status' => 'pending',
-                'name' => $user->name,
-                'email' => $user->email,
-                'phone' => $request->phone,
-                'shipping_address' => $request->shipping_address,
-                'payment_method' => $request->payment_method,
+                'phone' => $validated['phone'],
+                'shipping_address' => $validated['shipping_address'],
+                'payment_method' => $validated['payment_method'],
             ]);
 
             // 3. OrderItem ማስቀመጥ እና Stock መቀነስ (10 ቢገዛ ወደ 0 ይወርዳል)
@@ -102,19 +111,40 @@ class CheckoutController extends Controller
             DB::commit();
         } catch (\Throwable $e) {
             DB::rollBack();
-            return back()->with('error', 'Something went wrong: ' . $e->getMessage());
+
+            return back()->with('error', 'Something went wrong: '.$e->getMessage());
         }
 
-        if ($request->payment_method === 'telebirr') {
+        if ($validated['payment_method'] === 'telebirr') {
             return $this->processTelebirrPayment($order, $totalAmount);
+        }
+
+        if (array_key_exists($validated['payment_method'], $manualPaymentMethods)) {
+            return $this->processManualPayment();
         }
 
         return $this->processChapaPayment($order, $totalAmount, $user);
     }
 
+    private function configuredManualPaymentMethods(): array
+    {
+        return array_filter(
+            config('payments.manual_methods', []),
+            static fn (array $method): bool => $method['enabled'],
+        );
+    }
+
+    private function processManualPayment(): RedirectResponse
+    {
+        session()->forget('cart');
+
+        return redirect()->route('orders.index')
+            ->with('success', __('Your order was placed. Complete payment using the details shown in your orders.'));
+    }
+
     protected function processChapaPayment($order, $totalAmount, $user)
     {
-        $tx_ref = 'CHEAP--' . uniqid();
+        $tx_ref = 'CHEAP--'.uniqid();
 
         $response = Http::withToken(env('CHAPA_SECRET_KEY'))->post(env('CHAPA_URL'), [
             'amount' => $totalAmount,
@@ -135,6 +165,7 @@ class CheckoutController extends Controller
 
         if (isset($result['data']['checkout_url'])) {
             session()->forget('cart');
+
             return redirect($result['data']['checkout_url']);
         }
 
@@ -145,7 +176,7 @@ class CheckoutController extends Controller
     {
         session()->forget('cart');
 
-        $order->update(['transaction_id' => 'TELE-' . uniqid()]);
+        $order->update(['transaction_id' => 'TELE-'.uniqid()]);
 
         return redirect()->route('orders.index')->with('success', 'Order successfully placed using Telebirr! Please complete your transfer.');
     }

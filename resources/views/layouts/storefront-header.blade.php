@@ -1,59 +1,162 @@
 <header class="sticky top-0 z-40 text-white shadow-md">
-    <div class="bg-slate-950">
-        <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3 sm:gap-5 sm:px-6 lg:px-8">
-            <a href="{{ route('home') }}" class="shrink-0 rounded px-1 py-1 text-lg font-black tracking-tight hover:outline hover:outline-1 hover:outline-white sm:text-2xl" aria-label="{{ __('HabeshaCart home') }}">
-                <span class="text-white">HABESHA</span><span class="text-amber-400">CART</span>
-            </a>
+    <div class="bg-[#131921]">
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 sm:px-6 lg:flex-nowrap lg:gap-4 lg:px-8">
+            <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+                <a href="{{ route('home') }}" class="shrink-0 rounded px-1 py-1 text-sm font-black tracking-tight hover:outline hover:outline-1 hover:outline-white sm:text-xl lg:text-2xl" aria-label="{{ __('HabeshaCart home') }}">
+                    <span class="text-white">HABESHA</span><span class="text-amber-400">CART</span>
+                </a>
 
-            <div class="hidden shrink-0 text-xs leading-tight sm:block">
-                <span class="block text-slate-300">{{ __('Delivering across') }}</span>
-                <span class="font-bold">{{ __('Ethiopia') }}</span>
+                <div class="hidden shrink-0 text-[10px] leading-tight sm:block sm:text-xs">
+                    <span class="block text-slate-300">{{ __('Delivering across') }}</span>
+                    <span class="font-bold">{{ __('Ethiopia') }}</span>
+                </div>
             </div>
 
-            <form action="{{ route('home') }}" method="GET" role="search" class="order-3 flex w-full flex-none overflow-hidden rounded-lg border-2 border-transparent bg-white focus-within:border-amber-400 md:order-none md:flex-1">
-                @if (request('category'))
-                    <input type="hidden" name="category" value="{{ request('category') }}">
-                @endif
+            <div class="order-3 basis-full px-1 text-[10px] leading-none text-slate-300 sm:hidden">
+                {{ __('Delivering across') }} <span class="font-bold text-white">{{ __('Ethiopia') }}</span>
+            </div>
+
+            <form action="{{ route('home') }}" method="GET" role="search" dir="ltr" class="order-4 flex w-full min-w-0 basis-full flex-1 overflow-hidden rounded-lg border-2 border-transparent bg-white focus-within:border-amber-400 lg:order-none lg:basis-0">
+                <label for="store-category" class="sr-only">{{ __('Shop by category') }}</label>
+                <select id="store-category" name="category" dir="auto" class="w-24 shrink-0 border-0 border-r border-slate-200 bg-slate-100 px-2 text-xs text-slate-700 focus:ring-0 sm:w-32 sm:px-3">
+                    <option value="" @selected(! request()->filled('category'))>{{ __('All products') }}</option>
+                    @foreach ($storefrontCategories as $category)
+                        <option value="{{ $category->slug }}" @selected(request('category') === $category->slug)>{{ __($category->name) }}</option>
+                    @endforeach
+                </select>
                 <label for="store-search" class="sr-only">{{ __('Search products') }}</label>
-                <input id="store-search" type="search" name="search" value="{{ request('search') }}" placeholder="{{ __('Search HabeshaCart') }}" class="min-w-0 flex-1 border-0 px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:ring-0 sm:px-4">
+                <input id="store-search" type="search" name="search" dir="auto" value="{{ request('search') }}" placeholder="{{ __('Search HabeshaCart') }}" class="min-w-0 flex-1 border-0 px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:ring-0 sm:px-4">
                 <button type="submit" class="flex shrink-0 items-center justify-center bg-amber-400 px-4 text-slate-950 transition hover:bg-amber-300" aria-label="{{ __('Search') }}">
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke-width="2"></circle><path d="m20 20-4-4" stroke-linecap="round" stroke-width="2"></path></svg>
                 </button>
             </form>
 
-            <nav class="ml-auto flex shrink-0 items-center gap-3 text-xs sm:gap-5 sm:text-sm" aria-label="{{ __('Main navigation') }}">
+            <nav class="order-2 ml-auto flex shrink-0 items-center gap-1 text-[10px] sm:gap-3 sm:text-xs lg:order-none lg:ml-0" aria-label="{{ __('Main navigation') }}">
                 @auth
-                    <a href="{{ route('orders.index') }}" class="hidden leading-tight hover:text-amber-300 sm:block">
-                        <span class="block text-[11px] text-slate-300">{{ __('Your') }}</span>
-                        <span class="font-bold">{{ __('Orders') }}</span>
-                    </a>
-                    <a href="{{ route('wishlist.index') }}" class="hidden font-bold hover:text-amber-300 sm:block">{{ __('Wishlist') }}</a>
-                    <a href="{{ route('dashboard') }}" class="hidden font-bold hover:text-amber-300 sm:block">{{ __('Account') }}</a>
-                @else
-                    <a href="{{ route('login') }}" class="hidden leading-tight hover:text-amber-300 sm:block">
-                        <span class="block text-[11px] text-slate-300">{{ __('Hello, sign in') }}</span>
+                    <a href="{{ route('dashboard') }}" class="rounded py-1 leading-tight hover:text-amber-300 sm:px-1">
+                        <span class="hidden text-[10px] text-slate-300 lg:block">{{ __('Your') }}</span>
                         <span class="font-bold">{{ __('Account') }}</span>
                     </a>
-                    <a href="{{ route('login') }}" class="font-bold hover:text-amber-300 sm:hidden">{{ __('Sign in') }}</a>
+                @else
+                    <a href="{{ route('login') }}" class="rounded py-1 leading-tight hover:text-amber-300 sm:px-1">
+                        <span class="hidden text-[10px] text-slate-300 lg:block">{{ __('Hello, sign in') }}</span>
+                        <span class="font-bold">{{ __('Account') }}</span>
+                    </a>
                 @endauth
-                <a href="{{ route('cart.index') }}" class="relative flex items-center gap-1 font-extrabold hover:text-amber-300" aria-label="{{ __('Shopping cart') }}">
-                    <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg>
+                <a href="{{ route('orders.index') }}" class="rounded py-1 leading-tight hover:text-amber-300 sm:px-1">
+                    <span class="hidden text-[10px] text-slate-300 lg:block">{{ __('Returns &') }}</span>
+                    <span class="font-bold">{{ __('Orders') }}</span>
+                </a>
+                @include('layouts.language-switcher', ['onDark' => true, 'compactOnMobile' => true])
+                <a href="{{ route('cart.index') }}" class="relative flex items-center gap-1 rounded py-1 font-extrabold hover:text-amber-300 sm:px-1" aria-label="{{ __('Shopping cart') }}">
+                    <svg class="h-6 w-6 sm:h-7 sm:w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg>
                     <span class="hidden sm:inline">{{ __('Cart') }}</span>
                     @php($cartCount = collect(session('cart', []))->sum('quantity'))
                     @if ($cartCount > 0)
-                        <span class="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-black text-slate-950">{{ $cartCount }}</span>
+                        <span class="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-black text-slate-950 sm:-right-2 sm:-top-2">{{ $cartCount }}</span>
                     @endif
                 </a>
             </nav>
         </div>
     </div>
-    <div class="bg-slate-800">
-        <div class="mx-auto flex max-w-7xl items-center gap-5 overflow-x-auto px-4 py-2 text-xs font-semibold sm:px-6 sm:text-sm lg:px-8">
-            <a href="{{ route('products.index') }}" class="shrink-0 rounded border border-white/30 px-3 py-1.5 hover:border-amber-300 hover:text-amber-300">{{ __('All products') }}</a>
-            <a href="{{ route('vendor.register') }}" class="shrink-0 hover:text-amber-300">{{ __('Sell on HabeshaCart') }}</a>
-            <a href="{{ route('about') }}" class="shrink-0 hover:text-amber-300">{{ __('About us') }}</a>
-            <span class="ml-auto hidden shrink-0 text-slate-300 sm:block">{{ __('Shop local. Delivered with care.') }}</span>
-            @include('layouts.language-switcher', ['onDark' => true])
-        </div>
+    <div class="bg-teal-800">
+        <nav class="mx-auto flex max-w-7xl flex-wrap items-start gap-2 px-4 py-2 text-[11px] font-semibold sm:gap-4 sm:px-6 sm:text-sm lg:flex-nowrap lg:items-center lg:px-8" aria-label="{{ __('All products') }}">
+            <button type="button"
+                    data-storefront-menu-open
+                    aria-controls="storefront-menu-dialog"
+                    aria-expanded="false"
+                    aria-haspopup="dialog"
+                    class="flex w-fit shrink-0 items-center gap-2 rounded border border-white/30 px-3 py-1.5 transition hover:border-amber-300 hover:text-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                {{ __('Shop by category') }}
+            </button>
+            <div class="flex w-full flex-none flex-wrap items-center gap-x-4 gap-y-2 py-1 sm:w-auto sm:flex-1 lg:flex-nowrap lg:gap-5">
+                <a href="{{ route('products.index') }}" class="shrink-0 transition hover:text-amber-300">{{ __('All products') }}</a>
+                <a href="{{ route('home') }}#products-section" class="shrink-0 transition hover:text-amber-300">{{ __('Popular products') }}</a>
+                <a href="{{ route('contact') }}" class="shrink-0 transition hover:text-amber-300">{{ __('Contact us') }}</a>
+                <a href="{{ route('vendor.register') }}" class="shrink-0 transition hover:text-amber-300">{{ __('Sell on HabeshaCart') }}</a>
+                <a href="{{ route('about') }}" class="shrink-0 transition hover:text-amber-300">{{ __('About us') }}</a>
+                @auth
+                    <a href="{{ route('wishlist.index') }}" class="shrink-0 transition hover:text-amber-300">{{ __('Wishlist') }}</a>
+                @endauth
+            </div>
+        </nav>
     </div>
+
+    <dialog id="storefront-menu-dialog" class="storefront-menu-dialog" aria-labelledby="storefront-menu-title">
+        <div class="flex h-full flex-col bg-white text-slate-900">
+            <div class="flex shrink-0 items-center gap-3 bg-[#232f3e] px-4 py-4 text-white sm:px-5">
+                <h2 id="storefront-menu-title" class="sr-only">{{ __('Main navigation') }}</h2>
+                @auth
+                    <a href="{{ route('dashboard') }}" class="flex min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300">
+                        <svg class="h-7 w-7 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5" stroke-width="1.8"></circle><path d="M5 20a7 7 0 0 1 14 0" stroke-linecap="round" stroke-width="1.8"></path></svg>
+                        <span class="min-w-0">
+                            <span class="block text-xs text-slate-300">{{ __('Account') }}</span>
+                            <span class="block truncate font-bold">{{ auth()->user()->name }}</span>
+                        </span>
+                    </a>
+                @else
+                    <a href="{{ route('login') }}" class="flex min-w-0 flex-1 items-center gap-3 rounded-lg font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300">
+                        <svg class="h-7 w-7 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5" stroke-width="1.8"></circle><path d="M5 20a7 7 0 0 1 14 0" stroke-linecap="round" stroke-width="1.8"></path></svg>
+                        <span>{{ __('Hello, sign in') }}</span>
+                    </a>
+                @endauth
+                <button type="button"
+                        data-storefront-menu-close
+                        aria-label="{{ __('Close menu') }}"
+                        autofocus
+                        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-2xl leading-none transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+
+            <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                <section aria-labelledby="storefront-menu-categories" class="border-b border-slate-200 py-3">
+                    <h3 id="storefront-menu-categories" class="px-5 pb-2 text-base font-extrabold">{{ __('Shop by category') }}</h3>
+                    <a href="{{ route('products.index') }}" class="flex items-center justify-between gap-3 px-5 py-3 text-sm font-bold transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">
+                        <span>{{ __('All products') }}</span>
+                        <span aria-hidden="true" class="text-xl leading-none">›</span>
+                    </a>
+                    @foreach ($storefrontCategories as $category)
+                        <a href="{{ route('products.index', ['category' => $category->slug]) }}" class="flex items-center justify-between gap-3 px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">
+                            <span>{{ __($category->name) }}</span>
+                            <span aria-hidden="true" class="text-xl leading-none">›</span>
+                        </a>
+                    @endforeach
+                </section>
+
+                <section aria-labelledby="storefront-menu-features" class="border-b border-slate-200 py-3">
+                    <h3 id="storefront-menu-features" class="px-5 pb-2 text-base font-extrabold">{{ __('HabeshaCart Features & Offers') }}</h3>
+                    <a href="{{ route('home') }}#products-section" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Popular products') }}</a>
+                    <a href="{{ route('products.index') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __("Today's Deals") }}</a>
+                    <a href="{{ route('vendor.register') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Sell on HabeshaCart') }}</a>
+                    <a href="{{ route('cart.index') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Shopping cart') }}</a>
+                    <a href="{{ route('orders.index') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Orders') }}</a>
+                </section>
+
+                <section aria-labelledby="storefront-menu-help" class="py-3">
+                    <h3 id="storefront-menu-help" class="px-5 pb-2 text-base font-extrabold">{{ __('Help & Settings') }}</h3>
+                    @auth
+                        <a href="{{ route('dashboard') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Account') }}</a>
+                    @else
+                        <a href="{{ route('login') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Account') }}</a>
+                    @endauth
+                    <div class="flex items-center justify-between gap-3 px-5 py-3 text-sm">
+                        <span>{{ __('Ethiopia') }} · ETB</span>
+                        @include('layouts.language-switcher', ['onDark' => false, 'compactOnMobile' => false])
+                    </div>
+                    <a href="{{ route('contact') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Contact us') }}</a>
+                    <a href="{{ route('about') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('About us') }}</a>
+                    @auth
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit" class="w-full px-5 py-3 text-left text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Sign out') }}</button>
+                        </form>
+                    @else
+                        <a href="{{ route('login') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Hello, sign in') }}</a>
+                    @endauth
+                </section>
+            </div>
+        </div>
+    </dialog>
 </header>

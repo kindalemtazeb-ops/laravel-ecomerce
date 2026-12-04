@@ -1,3 +1,150 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Match the page's two-, three-, and four-column grids while preserving their gaps. */
+[data-carousel-track].is-carousel-track {
+    display: flex;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-inline: 2.25rem;
+    scroll-padding-inline: 2.25rem;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+}
+
+[data-carousel-track].is-carousel-track::-webkit-scrollbar {
+    display: none;
+}
+
+[data-carousel-track].is-carousel-track > [data-carousel-item] {
+    flex: 0 0 calc((100% - 0.75rem) / 2);
+    scroll-snap-align: start;
+}
+
+@media (min-width: 640px) {
+    [data-carousel-track].is-carousel-track > [data-carousel-item] {
+        flex-basis: calc((100% - 2.5rem) / 3);
+    }
+}
+
+@media (min-width: 1024px) {
+    [data-carousel-track].is-carousel-track > [data-carousel-item] {
+        flex-basis: calc((100% - 3.75rem) / 4);
+    }
+}
+
+/* Keep hero slides as 2x2 pages and the showcase row at 1/2/4 cards per breakpoint. */
+[data-carousel-track][data-carousel-layout="pages"].is-carousel-track > [data-carousel-item] {
+    flex-basis: 100%;
+}
+
+[data-carousel-track][data-carousel-layout="showcase"].is-carousel-track > [data-carousel-item] {
+    flex-basis: 100%;
+}
+
+@media (min-width: 640px) {
+    [data-carousel-track][data-carousel-layout="showcase"].is-carousel-track > [data-carousel-item] {
+        flex-basis: calc((100% - 1rem) / 2);
+    }
+}
+
+@media (min-width: 1024px) {
+    [data-carousel-track][data-carousel-layout="showcase"].is-carousel-track > [data-carousel-item] {
+        flex-basis: calc((100% - 3rem) / 4);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-carousel-track].is-carousel-track {
+        scroll-behavior: auto;
+    }
+}
+
+.storefront-carousel-controls {
+    pointer-events: none;
+}
+
+.storefront-carousel-control {
+    pointer-events: auto;
+    display: inline-flex;
+    width: 2.25rem;
+    height: 4rem;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgb(226 232 240 / 90%);
+    border-radius: 0.75rem;
+    background-color: rgb(255 255 255 / 96%);
+    color: rgb(51 65 85);
+    box-shadow: 0 6px 16px rgb(15 23 42 / 16%);
+    transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+.storefront-carousel-control:hover {
+    border-color: rgb(15 118 110);
+    background-color: #fff;
+    color: rgb(17 94 89);
+}
+
+.storefront-carousel-control:focus-visible {
+    outline: 2px solid rgb(15 118 110);
+    outline-offset: 2px;
+}
+
+.storefront-carousel-control:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+}
+
+@media (max-width: 639px) {
+    .storefront-carousel-control {
+        width: 2rem;
+        height: 3rem;
+    }
+}
+
+.storefront-menu-dialog {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(24rem, 90vw);
+    max-width: none;
+    height: 100vh;
+    max-height: 100vh;
+    margin: 0;
+    overflow: hidden;
+    border: 0;
+    padding: 0;
+    background: #fff;
+    color: #0f172a;
+}
+
+.storefront-menu-dialog[open] {
+    animation: storefront-menu-slide-in 220ms ease-out both;
+}
+
+.storefront-menu-dialog::backdrop {
+    background: rgb(15 23 42 / 62%);
+}
+
+@keyframes storefront-menu-slide-in {
+    from {
+        transform: translateX(-100%);
+    }
+
+    to {
+        transform: translateX(0);
+    }
+}
+
+@supports (height: 100dvh) {
+    .storefront-menu-dialog {
+        height: 100dvh;
+        max-height: 100dvh;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .storefront-menu-dialog[open] {
+        animation: none;
+    }
+}

@@ -2,9 +2,8 @@
 <section class="relative overflow-hidden bg-slate-950 text-white">
     {{-- Background Image --}}
     <div class="absolute inset-0">
-        <img src="{{ asset('images/hero-marketplace.png') }}"
+        <img src="{{ asset('images/products/electronics.jpg') }}"
              alt="{{ __('HabeshaCart online marketplace and local shopping') }}"
-             onerror="this.style.display='none';"
              class="h-full w-full object-cover object-center opacity-55">
         <div class="absolute inset-0 bg-gradient-to-b from-slate-950/75 via-slate-950/70 to-slate-950/90"></div>
     </div>

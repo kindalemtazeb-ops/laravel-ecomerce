@@ -11,7 +11,11 @@ class OrderController extends Controller
     {
         // የገብውን ተጠቃሚ ትዕዛዞች ብቻ ከነእቃዎቻቸው ማምጣት
         $orders = Order::where('user_id', Auth::id())->with('items.product')->latest()->get();
+        $manualPaymentMethods = array_filter(
+            config('payments.manual_methods', []),
+            static fn (array $method): bool => $method['enabled'],
+        );
 
-        return view('orders.index', compact('orders'));
+        return view('orders.index', compact('orders', 'manualPaymentMethods'));
     }
 }

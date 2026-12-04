@@ -163,11 +163,7 @@
                                             <td class="py-4 px-6 text-gray-500 font-bold">{{ $product->id }}</td>
                                             <td class="py-4 px-6">
                                                 <div class="w-10 h-10 bg-gray-100 rounded-lg overflow-hidden border border-gray-200 flex items-center justify-center">
-                                                    @if($product->image)
-                                                        <img src="{{ asset('storage/' . $product->image) }}" class="w-full h-full object-cover">
-                                                    @else
-                                                        <span class="text-[10px] text-gray-400">{{ __('No') }}</span>
-                                                    @endif
+                                                    <img src="{{ $product->imageUrl() }}" alt="{{ $product->name }}" class="w-full h-full object-cover">
                                                 </div>
                                             </td>
                                             <td class="py-4 px-6 font-bold text-gray-900 text-sm">
