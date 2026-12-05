@@ -13,14 +13,26 @@
         </div>
     @endif
 
+    @php
+        $countries = config('countries.dial_codes', []);
+        $defaultCode = $phoneCountryCode ?? config('countries.default_dial_code', '+251');
+        $selectedCode = old('country_code', $defaultCode);
+    @endphp
+
     <form method="POST" action="{{ route('vendor.verification.phone.send') }}" class="grid gap-4">
         @csrf
         <div>
             <label for="country_code" class="block text-sm font-semibold text-slate-800">Country code</label>
             <select id="country_code" name="country_code" required
                     class="mt-1 block w-full rounded-lg border-slate-300 shadow-sm focus:border-amber-400 focus:ring-amber-400">
-                @foreach ($countryCodes as $code => $label)
-                    <option value="{{ $code }}" @selected(old('country_code', $phoneCountryCode) === $code)>{{ $label }}</option>
+                @foreach ($countries as $country)
+                    @php
+                        $dialCode = $country['code'];
+                        $label = "{$country['name']} ({$dialCode})";
+                        $isSelected = ($selectedCode === $dialCode)
+                            && ($dialCode !== '+251' || $country['name'] === 'Ethiopia');
+                    @endphp
+                    <option value="{{ $dialCode }}" @selected($isSelected)>{{ $label }}</option>
                 @endforeach
             </select>
             @error('country_code')
