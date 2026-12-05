@@ -458,15 +458,18 @@ if (vendorSecurityPuzzle instanceof HTMLElement) {
             }
 
             button.addEventListener('click', () => {
-                const currentValue = Number(answerInput.value);
                 const step = Number(button.dataset.securityStep);
                 const minimum = Number(answerInput.min);
                 const maximum = Number(answerInput.max);
-                const nextValue = currentValue + step;
+                const parsedValue = Number(answerInput.value);
+                const currentValue = Number.isFinite(parsedValue)
+                    ? Math.trunc(parsedValue)
+                    : minimum;
+                const boundedValue = Math.min(maximum, Math.max(minimum, currentValue));
+                const nextValue = Math.min(maximum, Math.max(minimum, boundedValue + step));
 
-                answerInput.value = String(
-                    nextValue > maximum ? minimum : nextValue < minimum ? maximum : nextValue,
-                );
+                answerInput.value = String(nextValue);
+                answerInput.dispatchEvent(new Event('input', { bubbles: true }));
             });
         });
     }
@@ -504,6 +507,11 @@ document.querySelectorAll('[data-document-upload]').forEach((uploadCard) => {
         if (selectedFile) {
             filenameLabel.textContent = selectedFile.name;
             changeButton.textContent = 'Change';
+            const documentLabel = fileInput.getAttribute('aria-label');
+
+            if (documentLabel) {
+                changeButton.setAttribute('aria-label', `Change ${documentLabel}`);
+            }
 
             if (previewObjectUrl) {
                 URL.revokeObjectURL(previewObjectUrl);

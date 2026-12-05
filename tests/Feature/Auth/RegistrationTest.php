@@ -24,10 +24,37 @@ class RegistrationTest extends TestCase
         $this->get(route('login'))
             ->assertOk()
             ->assertSee('HABESHA')
-            ->assertSee(route('social.redirect', 'google'), false)
-            ->assertSee(route('social.redirect', 'facebook'), false)
+            ->assertSee(str_replace('&', '&amp;', route('social.redirect', [
+                'provider' => 'google',
+                'intent' => 'customer',
+                'return' => 'login',
+            ])), false)
+            ->assertSee(str_replace('&', '&amp;', route('social.redirect', [
+                'provider' => 'facebook',
+                'intent' => 'customer',
+                'return' => 'login',
+            ])), false)
             ->assertDontSee('store-search')
             ->assertDontSee('Continue shopping');
+    }
+
+    public function test_social_auth_links_keep_customer_and_vendor_registration_intent(): void
+    {
+        $this->get(route('register'))
+            ->assertOk()
+            ->assertSee(str_replace('&', '&amp;', route('social.redirect', [
+                'provider' => 'google',
+                'intent' => 'customer',
+                'return' => 'register',
+            ])), false);
+
+        $this->get(route('vendor.register'))
+            ->assertOk()
+            ->assertSee(str_replace('&', '&amp;', route('social.redirect', [
+                'provider' => 'google',
+                'intent' => 'vendor',
+                'return' => 'vendor.register',
+            ])), false);
     }
 
     public function test_new_users_can_register(): void

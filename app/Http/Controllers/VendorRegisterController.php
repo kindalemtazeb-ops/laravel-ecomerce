@@ -18,14 +18,18 @@ class VendorRegisterController extends Controller
     // የነጋዴ መመዝገቢያ ፎርም ማሳያ
     public function showRegisterForm(Request $request): View
     {
-        $targetNumber = random_int(1, 9);
+        $targetNumber = $request->session()->get('vendor_registration_challenge');
+
+        if (! is_int($targetNumber) || $targetNumber < 1 || $targetNumber > 9) {
+            $targetNumber = random_int(1, 9);
+            $request->session()->put('vendor_registration_challenge', $targetNumber);
+        }
+
         $startingNumber = random_int(1, 9);
 
         while ($startingNumber === $targetNumber) {
             $startingNumber = random_int(1, 9);
         }
-
-        $request->session()->put('vendor_registration_challenge', $targetNumber);
 
         return view('vendor.register', compact('startingNumber', 'targetNumber'));
     }
@@ -41,13 +45,14 @@ class VendorRegisterController extends Controller
         ]);
 
         $expectedAnswer = $request->session()->get('vendor_registration_challenge');
-        $request->session()->forget('vendor_registration_challenge');
 
         if (! is_int($expectedAnswer) || (int) $request->input('security_answer') !== $expectedAnswer) {
             return redirect()->route('vendor.register')
                 ->withErrors(['security_answer' => 'The security puzzle answer did not match. Please try again.'])
                 ->withInput($request->except(['password', 'password_confirmation']));
         }
+
+        $request->session()->forget('vendor_registration_challenge');
 
         $user = User::create([
             'name' => $request->name,

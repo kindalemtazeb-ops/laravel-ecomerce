@@ -4,57 +4,318 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Models\Vendor;
+use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use Illuminate\View\View;
 use Laravel\Socialite\Facades\Socialite;
 
 class SocialAuthController extends Controller
 {
-    public function redirect(string $provider): RedirectResponse
-    {
-        abort_unless(in_array($provider, ['google', 'facebook'], true), 404);
+    private const PROVIDERS = ['google', 'facebook'];
 
-        return Socialite::driver($provider)->redirect();
+    public function redirect(Request $request, string $provider): RedirectResponse
+    {
+        abort_unless(in_array($provider, self::PROVIDERS, true), 404);
+
+        $intent = $this->queryIntent($request);
+        $returnRoute = $this->queryReturnRoute($request, $intent);
+        $this->storeFlow($request, $intent, $returnRoute);
+
+        if (app()->environment('local') && $request->query('use_provider') !== '1') {
+            return redirect()->route('social.local', ['provider' => $provider]);
+        }
+
+        if (! $this->providerHasCredentials($provider)) {
+            if (app()->environment('local')) {
+                return redirect()->route('social.local', ['provider' => $provider]);
+            }
+
+            return $this->authenticationFailure(
+                $request,
+                ucfirst($provider).' sign-in is not configured. Please use email and password or contact the site administrator.',
+            );
+        }
+
+        $driver = Socialite::driver($provider);
+
+        if ($provider === 'facebook') {
+            $driver->scopes(['email']);
+        }
+
+        return $driver->redirect();
     }
 
-    public function callback(string $provider): RedirectResponse
+    public function callback(Request $request, string $provider): RedirectResponse
     {
-        abort_unless(in_array($provider, ['google', 'facebook'], true), 404);
+        abort_unless(in_array($provider, self::PROVIDERS, true), 404);
+
+        if ($request->query('error')) {
+            return $this->authenticationFailure(
+                $request,
+                ucfirst($provider).' sign-in was cancelled or declined.',
+            );
+        }
+
+        if (! $this->providerHasCredentials($provider)) {
+            if (app()->environment('local')) {
+                return redirect()->route('social.local', ['provider' => $provider]);
+            }
+
+            return $this->authenticationFailure(
+                $request,
+                ucfirst($provider).' sign-in is not configured. Please use email and password or contact the site administrator.',
+            );
+        }
 
         try {
             $socialUser = Socialite::driver($provider)->user();
-        } catch (\Throwable $e) {
-            return redirect()->route('login')->with('error', ucfirst($provider) . ' login failed. Please try again.');
+        } catch (GuzzleException|\InvalidArgumentException $exception) {
+            report($exception);
+
+            return $this->authenticationFailure(
+                $request,
+                ucfirst($provider).' sign-in could not be completed. Please check the provider configuration and try again.',
+            );
         }
 
-        if (! $socialUser->getEmail()) {
-            return redirect()->route('login')->with('error', 'Email permission is required to continue with ' . ucfirst($provider) . '.');
+        $email = $socialUser->getEmail();
+        $providerId = $socialUser->getId();
+
+        if (! is_string($email) || trim($email) === '' || ! is_string($providerId) || trim($providerId) === '') {
+            return $this->authenticationFailure(
+                $request,
+                'A verified email address is required to continue with '.ucfirst($provider).'.',
+            );
         }
 
-        $user = User::where('email', $socialUser->getEmail())->first();
+        $intent = $this->sessionIntent($request);
+        $normalizedEmail = strtolower(trim($email));
+        $user = User::whereRaw('LOWER(email) = ?', [$normalizedEmail])->first();
 
         if (! $user) {
-            $user = User::create([
+            $attributes = [
                 'name' => $socialUser->getName() ?: $socialUser->getNickname() ?: 'User',
-                'email' => $socialUser->getEmail(),
-                'password' => Str::random(24),
-                'provider_name' => $provider,
-                'provider_id' => $socialUser->getId(),
-                'avatar' => $socialUser->getAvatar(),
-                'role' => 'customer',
-                'email_verified_at' => now(),
-            ]);
-        } else {
-            $user->update([
-                'provider_name' => $user->provider_name ?: $provider,
-                'provider_id' => $user->provider_id ?: $socialUser->getId(),
-                'avatar' => $socialUser->getAvatar() ?: $user->avatar,
-            ]);
+                'email' => $normalizedEmail,
+                'password' => Str::random(40),
+                'role' => $intent === 'vendor' ? 'vendor' : 'customer',
+            ];
+
+            if ($intent === 'vendor') {
+                $attributes['status'] = 'pending';
+            }
+
+            $user = User::create($attributes);
         }
 
-        Auth::login($user, true);
+        $socialAttributes = [
+            'provider_name' => $user->provider_name ?: $provider,
+            'provider_id' => $user->provider_id ?: $providerId,
+            'avatar' => $socialUser->getAvatar() ?: $user->avatar,
+            'email_verified_at' => $user->email_verified_at ?: now(),
+        ];
 
-        return redirect()->intended('/')->with('success', 'በተሳካ ሁኔታ ገብተዋል! ✅');
+        $wasVendor = $user->role === 'vendor';
+
+        if ($intent === 'vendor' && ! $user->isAdmin()) {
+            $socialAttributes['role'] = 'vendor';
+
+            if (! $wasVendor && $user->status !== 'approved') {
+                $socialAttributes['status'] = 'pending';
+            }
+        } elseif (! $user->role) {
+            $socialAttributes['role'] = 'customer';
+        }
+
+        $user->forceFill($socialAttributes)->save();
+
+        Auth::login($user, true);
+        $request->session()->regenerate();
+        $this->clearFlow($request);
+
+        return $this->redirectAfterAuthentication($user);
+    }
+
+    public function showLocalAccountForm(Request $request, string $provider): View|RedirectResponse
+    {
+        abort_unless(in_array($provider, self::PROVIDERS, true), 404);
+        abort_unless(app()->environment('local'), 404);
+
+        $intent = $this->sessionIntent($request);
+        $returnRoute = $this->sessionReturnRoute($request, $intent);
+        $this->storeFlow($request, $intent, $returnRoute);
+
+        return view('auth.social-local', [
+            'provider' => $provider,
+            'providerLabel' => ucfirst($provider),
+            'intent' => $intent,
+            'returnRoute' => $returnRoute,
+            'providerConfigured' => $this->providerHasCredentials($provider),
+        ]);
+    }
+
+    public function createLocalAccount(Request $request, string $provider): RedirectResponse
+    {
+        abort_unless(in_array($provider, self::PROVIDERS, true), 404);
+        abort_unless(app()->environment('local'), 404);
+
+        $intent = $this->sessionIntent($request);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255'],
+        ]);
+        $email = strtolower(trim($validated['email']));
+        $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
+
+        if (! $user) {
+            $attributes = [
+                'name' => $validated['name'],
+                'email' => $email,
+                'password' => Str::random(40),
+                'role' => $intent === 'vendor' ? 'vendor' : 'customer',
+            ];
+
+            if ($intent === 'vendor') {
+                $attributes['status'] = 'pending';
+            }
+
+            $user = User::create($attributes);
+        }
+
+        $attributes = ['email_verified_at' => $user->email_verified_at ?: now()];
+
+        $wasVendor = $user->role === 'vendor';
+
+        if ($intent === 'vendor' && ! $user->isAdmin()) {
+            $attributes['role'] = 'vendor';
+
+            if (! $wasVendor && $user->status !== 'approved') {
+                $attributes['status'] = 'pending';
+            }
+        } elseif (! $user->role) {
+            $attributes['role'] = 'customer';
+        }
+
+        $user->forceFill($attributes)->save();
+
+        Auth::login($user, true);
+        $request->session()->regenerate();
+        $this->clearFlow($request);
+
+        return $this->redirectAfterAuthentication($user);
+    }
+
+    private function providerHasCredentials(string $provider): bool
+    {
+        $clientId = config("services.{$provider}.client_id");
+        $clientSecret = config("services.{$provider}.client_secret");
+
+        return $this->isRealCredential($clientId) && $this->isRealCredential($clientSecret);
+    }
+
+    private function isRealCredential(mixed $value): bool
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return false;
+        }
+
+        return preg_match('/^(?:your(?:[\s_-]|$)|replace[\s_-]?(?:me|with)|change[\s_-]?me|insert[\s_-]|placeholder$|example$|dummy$|fake$|test$|none$|null$)/i', trim($value)) !== 1;
+    }
+
+    private function queryIntent(Request $request): string
+    {
+        return $request->query('intent') === 'vendor' ? 'vendor' : 'customer';
+    }
+
+    private function queryReturnRoute(Request $request, string $intent): string
+    {
+        $default = $intent === 'vendor' ? 'vendor.register' : 'login';
+        $allowedRoutes = $intent === 'vendor' ? ['vendor.register'] : ['login', 'register'];
+        $returnRoute = $request->query('return');
+
+        return is_string($returnRoute) && in_array($returnRoute, $allowedRoutes, true)
+            ? $returnRoute
+            : $default;
+    }
+
+    private function sessionIntent(Request $request): string
+    {
+        return $request->session()->get('social_auth_intent') === 'vendor' ? 'vendor' : 'customer';
+    }
+
+    private function sessionReturnRoute(Request $request, string $intent): string
+    {
+        $default = $intent === 'vendor' ? 'vendor.register' : 'login';
+        $allowedRoutes = $intent === 'vendor' ? ['vendor.register'] : ['login', 'register'];
+        $returnRoute = $request->session()->get('social_auth_return_route');
+
+        return is_string($returnRoute) && in_array($returnRoute, $allowedRoutes, true)
+            ? $returnRoute
+            : $default;
+    }
+
+    private function storeFlow(Request $request, string $intent, string $returnRoute): void
+    {
+        $request->session()->put([
+            'social_auth_intent' => $intent,
+            'social_auth_return_route' => $returnRoute,
+        ]);
+    }
+
+    private function clearFlow(Request $request): void
+    {
+        $request->session()->forget(['social_auth_intent', 'social_auth_return_route']);
+    }
+
+    private function authenticationFailure(Request $request, string $message): RedirectResponse
+    {
+        $intent = $this->sessionIntent($request);
+        $returnRoute = $this->sessionReturnRoute($request, $intent);
+        $this->clearFlow($request);
+
+        return redirect()->route($returnRoute)->with('error', $message);
+    }
+
+    private function redirectAfterAuthentication(User $user): RedirectResponse
+    {
+        if ($user->role !== 'vendor') {
+            return redirect()->intended(route('dashboard'));
+        }
+
+        if (! $user->hasVerifiedEmail()) {
+            return redirect()->route('vendor.verification.email');
+        }
+
+        if (! $user->vendor_phone_verified_at) {
+            return redirect()->route('vendor.verification.phone');
+        }
+
+        if (! $user->two_factor_verified) {
+            return redirect()->route('vendor.verification.two-factor');
+        }
+
+        $hasVendorProfile = Vendor::where('user_id', $user->id)->exists();
+
+        if (! $user->vendor_onboarding_completed_at && ! $hasVendorProfile) {
+            return redirect()->route('vendor.onboarding.welcome');
+        }
+
+        if ($user->vendor_onboarding_completed_at && ! $user->vendor_business_information_completed_at) {
+            return redirect()->route('vendor.setup.index', ['step' => 'business-information']);
+        }
+
+        if ($user->vendor_onboarding_completed_at && ! $user->vendor_primary_contact_completed_at) {
+            return redirect()->route('vendor.setup.index', ['step' => 'primary-contact']);
+        }
+
+        if ($hasVendorProfile) {
+            return redirect()->route('vendor.dashboard');
+        }
+
+        return redirect()->route('vendor.payment');
     }
 }

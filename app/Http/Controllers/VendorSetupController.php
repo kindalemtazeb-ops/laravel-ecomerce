@@ -95,20 +95,33 @@ class VendorSetupController extends Controller
             ? $requestedStep
             : 'business-information';
         $vendor = Vendor::where('user_id', $user->id)->first();
+        $businessInformationComplete = $user->vendor_business_information_completed_at !== null;
+        $primaryContactComplete = $user->vendor_primary_contact_completed_at !== null;
 
         return view('vendor.setup.index', [
             'user' => $user,
             'vendor' => $vendor,
             'activeStep' => $activeStep,
             'activeLabel' => $activeStep === 'what-youll-need' ? "What you'll need" : self::STEPS[$activeStep],
+            'activeStepNumber' => $activeStep === 'what-youll-need'
+                ? null
+                : array_search($activeStep, array_keys(self::STEPS), true) + 1,
+            'activeStepComplete' => match ($activeStep) {
+                'business-information' => $businessInformationComplete,
+                'primary-contact' => $primaryContactComplete,
+                default => false,
+            },
             'steps' => self::STEPS,
             'countries' => self::COUNTRIES,
-            'businessInformationComplete' => $user->vendor_business_information_completed_at !== null,
+            'businessInformationComplete' => $businessInformationComplete,
+            'primaryContactComplete' => $primaryContactComplete,
             'licenseShowsAddress' => $user->vendor_license_shows_registered_address,
             'registeredCountry' => $user->vendor_registered_address_country
                 ?? 'Ethiopia',
             'licenseName' => $user->vendor_business_license_name,
             'addressDocumentName' => $user->vendor_address_document_name,
+            'identityDocumentName' => $user->vendor_proof_of_identity_name,
+            'residentialAddressDocumentName' => $user->vendor_proof_of_residential_address_name,
         ]);
     }
 
@@ -201,8 +214,86 @@ class VendorSetupController extends Controller
             Storage::disk('local')->delete($pathsToDelete);
         }
 
-        return redirect()->route('vendor.payment')
-            ->with('success', 'Business information saved. Continue with your seller subscription payment.');
+        return redirect()->route('vendor.setup.index', ['step' => 'primary-contact'])
+            ->with('success', 'Business information saved. Continue with your primary contact documents.');
+    }
+
+    public function savePrimaryContact(Request $request): RedirectResponse
+    {
+        $user = $this->vendor($request);
+
+        if (! $user->vendor_onboarding_completed_at) {
+            return redirect()->route('vendor.onboarding.welcome');
+        }
+
+        if (! $user->vendor_business_information_completed_at) {
+            return redirect()->route('vendor.setup.index', ['step' => 'business-information'])
+                ->with('error', 'Complete Business Information before uploading primary contact documents.');
+        }
+
+        $request->validate([
+            'proof_of_identity' => [
+                Rule::requiredIf(! $user->vendor_proof_of_identity_path),
+                'nullable',
+                'file',
+                'mimes:pdf,jpg,jpeg,png',
+                'max:10240',
+            ],
+            'proof_of_residential_address' => [
+                Rule::requiredIf(! $user->vendor_proof_of_residential_address_path),
+                'nullable',
+                'file',
+                'mimes:pdf,jpg,jpeg,png',
+                'max:10240',
+            ],
+        ]);
+
+        $oldIdentityPath = $user->vendor_proof_of_identity_path;
+        $oldAddressPath = $user->vendor_proof_of_residential_address_path;
+        $identityDocument = $request->file('proof_of_identity');
+        $addressDocument = $request->file('proof_of_residential_address');
+        $documentDirectory = 'vendor-primary-contact-documents/'.$user->id;
+        $identityPath = $identityDocument
+            ? $identityDocument->store($documentDirectory, 'local')
+            : $oldIdentityPath;
+        $addressPath = $addressDocument
+            ? $addressDocument->store($documentDirectory, 'local')
+            : $oldAddressPath;
+
+        if (! is_string($identityPath) || ! is_string($addressPath)) {
+            $newPaths = array_filter([
+                is_string($identityPath) && $identityPath !== $oldIdentityPath ? $identityPath : null,
+                is_string($addressPath) && $addressPath !== $oldAddressPath ? $addressPath : null,
+            ]);
+
+            if ($newPaths !== []) {
+                Storage::disk('local')->delete($newPaths);
+            }
+
+            throw new RuntimeException('Unable to securely store primary contact documents.');
+        }
+
+        $user->forceFill([
+            'vendor_proof_of_identity_path' => $identityPath,
+            'vendor_proof_of_identity_name' => $identityDocument?->getClientOriginalName()
+                ?? $user->vendor_proof_of_identity_name,
+            'vendor_proof_of_residential_address_path' => $addressPath,
+            'vendor_proof_of_residential_address_name' => $addressDocument?->getClientOriginalName()
+                ?? $user->vendor_proof_of_residential_address_name,
+            'vendor_primary_contact_completed_at' => now(),
+        ])->save();
+
+        $pathsToDelete = array_filter([
+            $oldIdentityPath !== $identityPath ? $oldIdentityPath : null,
+            $oldAddressPath !== $addressPath ? $oldAddressPath : null,
+        ]);
+
+        if ($pathsToDelete !== []) {
+            Storage::disk('local')->delete($pathsToDelete);
+        }
+
+        return redirect()->route('vendor.setup.index', ['step' => 'payment-information'])
+            ->with('success', 'Primary contact documents saved. Continue to Payment Information.');
     }
 
     private function vendor(Request $request): User

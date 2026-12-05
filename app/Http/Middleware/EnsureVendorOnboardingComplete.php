@@ -29,6 +29,10 @@ class EnsureVendorOnboardingComplete
                 return redirect()->route('vendor.setup.index', ['step' => 'business-information']);
             }
 
+            if ($user->vendor_onboarding_completed_at && ! $user->vendor_primary_contact_completed_at) {
+                return redirect()->route('vendor.setup.index', ['step' => 'primary-contact']);
+            }
+
             return $next($request);
         }
 

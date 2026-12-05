@@ -65,7 +65,7 @@
                 <p class="text-xs font-bold uppercase tracking-[0.14em] text-amber-800">Security verification</p>
                 <h2 id="security-puzzle-title" class="mt-1 font-bold text-slate-950">Solve this puzzle to protect your account</h2>
                 <p id="security-puzzle-instructions" class="mt-1 text-sm text-slate-600">
-                    Use the arrows to match the target number: <strong class="text-slate-950">{{ $targetNumber }}</strong>
+                    Use the arrows to match the target number: <strong id="security-puzzle-target" class="text-slate-950">{{ $targetNumber }}</strong>
                 </p>
             </div>
 
@@ -76,7 +76,7 @@
                 </button>
                 <div>
                     <label for="security_answer" class="sr-only">Selected number</label>
-                    <input id="security_answer" name="security_answer" type="number" min="1" max="9"
+                    <input id="security_answer" name="security_answer" type="number" min="1" max="9" step="1" inputmode="numeric"
                            value="{{ old('security_answer', $startingNumber) }}" required
                            aria-describedby="security-puzzle-instructions"
                            class="h-11 w-20 rounded-lg border-slate-300 text-center text-lg font-bold shadow-sm focus:border-amber-400 focus:ring-amber-400">
@@ -107,7 +107,7 @@
     </div>
 
     <div class="grid gap-3">
-        <a href="{{ route('social.redirect', 'google') }}"
+        <a href="{{ route('social.redirect', ['provider' => 'google', 'intent' => 'vendor', 'return' => 'vendor.register']) }}"
            class="flex w-full items-center justify-center gap-2.5 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-amber-400">
             <svg class="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
                 <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.5-1.14 2.77-2.4 3.62v3.01h3.88c2.27-2.09 3.54-5.17 3.54-9.37z"/>
@@ -118,7 +118,7 @@
             <span>{{ __('Continue with Google') }}</span>
         </a>
 
-        <a href="{{ route('social.redirect', 'facebook') }}"
+        <a href="{{ route('social.redirect', ['provider' => 'facebook', 'intent' => 'vendor', 'return' => 'vendor.register']) }}"
            class="flex w-full items-center justify-center gap-2.5 rounded-lg bg-[#1877F2] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#166FE5] focus:outline-none focus:ring-2 focus:ring-amber-400">
             <svg class="h-5 w-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.513c-1.491 0-1.956.93-1.956 1.886v2.267h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"/>

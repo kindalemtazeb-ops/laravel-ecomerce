@@ -103,7 +103,7 @@ class VendorOnboardingWizardTest extends TestCase
 
         Storage::fake('local');
         $this->post(route('vendor.setup.business-information.save'), $this->businessInformationPayload())
-            ->assertRedirect(route('vendor.payment', absolute: false));
+            ->assertRedirect(route('vendor.setup.index', ['step' => 'primary-contact'], false));
 
         $this->assertDatabaseHas('users', [
             'id' => $user->id,
@@ -117,6 +117,28 @@ class VendorOnboardingWizardTest extends TestCase
         Storage::disk('local')->assertExists($user->fresh()->vendor_business_license_path);
 
         $this->get(route('vendor.payment'))
+            ->assertRedirect(route('vendor.setup.index', ['step' => 'primary-contact'], false));
+
+        $this->post(route('vendor.setup.primary-contact.save'), [
+            'proof_of_identity' => UploadedFile::fake()->create('fayda-id.pdf', 100, 'application/pdf'),
+            'proof_of_residential_address' => UploadedFile::fake()->create('address.pdf', 100, 'application/pdf'),
+        ])->assertRedirect(route('vendor.setup.index', ['step' => 'payment-information'], false));
+
+        $user->refresh();
+        $this->assertSame('fayda-id.pdf', $user->vendor_proof_of_identity_name);
+        $this->assertSame('address.pdf', $user->vendor_proof_of_residential_address_name);
+        $this->assertNotNull($user->vendor_primary_contact_completed_at);
+        Storage::disk('local')->assertExists([
+            $user->vendor_proof_of_identity_path,
+            $user->vendor_proof_of_residential_address_path,
+        ]);
+
+        $this->get(route('vendor.setup.index', ['step' => 'payment-information']))
+            ->assertOk()
+            ->assertSee('500 ETB')
+            ->assertSee('Continue to subscription payment');
+
+        $this->get(route('vendor.payment'))
             ->assertOk()
             ->assertSee('500 ETB')
             ->assertSee('Telebirr transaction ID');
@@ -128,13 +150,15 @@ class VendorOnboardingWizardTest extends TestCase
         $user->forceFill([
             'vendor_onboarding_completed_at' => now(),
             'vendor_onboarding_agreed_at' => now(),
+            'vendor_business_information_completed_at' => now(),
         ])->save();
 
         $this->actingAs($user)
             ->get(route('vendor.setup.index'))
             ->assertOk()
-            ->assertSee('← Home')
-            ->assertSee('What you\'ll need')
+            ->assertSee('←')
+            ->assertSee('Home')
+            ->assertSee('What you\'ll need', false)
             ->assertSee('Reviewed')
             ->assertSee('Business Information')
             ->assertSee('Primary Contact')
@@ -144,6 +168,10 @@ class VendorOnboardingWizardTest extends TestCase
             ->assertSee('Bank Information')
             ->assertSee('Identity Verification')
             ->assertSee('Track Progress')
+            ->assertSee('Resources')
+            ->assertSee('Learn to sell')
+            ->assertSee('Hand picked for you!')
+            ->assertSee('aria-label="Completed"', false)
             ->assertSee('+251 911000005')
             ->assertSee('+ Add a new mobile number')
             ->assertSee('accept=".pdf,.jpg,.jpeg,.png"', false);
@@ -152,6 +180,22 @@ class VendorOnboardingWizardTest extends TestCase
             ->assertOk()
             ->assertSee('Identity Verification')
             ->assertSee('Kebele ID, Fayda ID, or passport');
+
+        $this->get(route('vendor.setup.index', ['step' => 'primary-contact']))
+            ->assertOk()
+            ->assertSee('Step 2 of 8')
+            ->assertSee('Proof of Identity')
+            ->assertSee('Proof of Residential Address')
+            ->assertSee('Kebele ID, Fayda/National ID, driver&#039;s license, or passport.', false)
+            ->assertSee('utility bill, lease agreement, or kebele/address letter', false)
+            ->assertSee('Upload')
+            ->assertSee('Continue to Payment Information')
+            ->assertSee('ring-2 ring-indigo-100', false)
+            ->assertSee('id="habeshacart-seller-tips"', false);
+
+        $this->get(route('vendor.setup.index', ['step' => 'payment-information']))
+            ->assertOk()
+            ->assertSee('Step 3 of 8');
     }
 
     public function test_separate_address_document_is_required_and_both_documents_are_persisted_privately(): void
@@ -175,7 +219,7 @@ class VendorOnboardingWizardTest extends TestCase
         $this->post(route('vendor.setup.business-information.save'), $this->businessInformationPayload([
             'license_shows_registered_address' => 'no',
             'address_document' => UploadedFile::fake()->create('registered-address.pdf', 100, 'application/pdf'),
-        ]))->assertRedirect(route('vendor.payment', absolute: false));
+        ]))->assertRedirect(route('vendor.setup.index', ['step' => 'primary-contact'], false));
 
         $user->refresh();
         $this->assertFalse($user->vendor_license_shows_registered_address);
@@ -220,6 +264,52 @@ class VendorOnboardingWizardTest extends TestCase
         $this->actingAs($customer)
             ->post(route('vendor.setup.business-information.save'), $this->businessInformationPayload())
             ->assertRedirect(route('dashboard', absolute: false));
+
+        $this->post(route('vendor.setup.primary-contact.save'), [
+            'proof_of_identity' => UploadedFile::fake()->create('identity.pdf', 100, 'application/pdf'),
+            'proof_of_residential_address' => UploadedFile::fake()->create('address.pdf', 100, 'application/pdf'),
+        ])->assertRedirect(route('dashboard', absolute: false));
+    }
+
+    public function test_primary_contact_requires_identity_and_residential_address_documents(): void
+    {
+        $user = $this->verifiedVendor();
+        $user->forceFill([
+            'vendor_onboarding_completed_at' => now(),
+            'vendor_onboarding_agreed_at' => now(),
+            'vendor_business_information_completed_at' => now(),
+        ])->save();
+        Storage::fake('local');
+        $this->actingAs($user);
+
+        $this->from(route('vendor.setup.index', ['step' => 'primary-contact']))
+            ->post(route('vendor.setup.primary-contact.save'))
+            ->assertSessionHasErrors(['proof_of_identity', 'proof_of_residential_address']);
+
+        $this->assertNull($user->fresh()->vendor_primary_contact_completed_at);
+        $this->assertSame([], Storage::disk('local')->allFiles('vendor-primary-contact-documents/'.$user->id));
+    }
+
+    public function test_primary_contact_rejects_unsupported_and_oversized_documents(): void
+    {
+        $user = $this->verifiedVendor();
+        $user->forceFill([
+            'vendor_onboarding_completed_at' => now(),
+            'vendor_onboarding_agreed_at' => now(),
+            'vendor_business_information_completed_at' => now(),
+        ])->save();
+        Storage::fake('local');
+
+        $this->actingAs($user)
+            ->from(route('vendor.setup.index', ['step' => 'primary-contact']))
+            ->post(route('vendor.setup.primary-contact.save'), [
+                'proof_of_identity' => UploadedFile::fake()->create('identity.exe', 100, 'application/octet-stream'),
+                'proof_of_residential_address' => UploadedFile::fake()->create('address.pdf', 10241, 'application/pdf'),
+            ])
+            ->assertSessionHasErrors(['proof_of_identity', 'proof_of_residential_address']);
+
+        $this->assertNull($user->fresh()->vendor_primary_contact_completed_at);
+        $this->assertSame([], Storage::disk('local')->allFiles('vendor-primary-contact-documents/'.$user->id));
     }
 
     public function test_vendor_must_accept_the_agreement_and_select_a_supported_country(): void

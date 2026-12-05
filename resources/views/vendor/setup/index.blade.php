@@ -40,11 +40,13 @@
                             @foreach ($steps as $stepKey => $stepLabel)
                                 @php($isActive = $activeStep === $stepKey)
                                 @php($isBusinessComplete = $stepKey === 'business-information' && $businessInformationComplete)
+                                @php($isPrimaryContactComplete = $stepKey === 'primary-contact' && $primaryContactComplete)
+                                @php($isStepComplete = $isBusinessComplete || $isPrimaryContactComplete)
                                 <a href="{{ route('vendor.setup.index', ['step' => $stepKey]) }}"
                                     @if ($isActive) aria-current="step" @endif
                                     class="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition {{ $isActive ? 'bg-indigo-50 font-bold text-indigo-800' : 'text-slate-700 hover:bg-slate-100' }}">
-                                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold {{ $isActive ? 'border-indigo-600 bg-white text-indigo-700 ring-2 ring-indigo-100' : ($isBusinessComplete ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300 bg-white text-slate-500') }}">
-                                        @if ($isBusinessComplete)
+                                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold {{ $isActive ? 'border-indigo-600 bg-white text-indigo-700 ring-2 ring-indigo-100' : ($isStepComplete ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300 bg-white text-slate-500') }}">
+                                        @if ($isStepComplete)
                                             <span aria-label="Completed">✓</span>
                                         @else
                                             {{ $loop->iteration }}
@@ -55,6 +57,20 @@
                             @endforeach
                         </nav>
                     </div>
+
+                    <section class="mt-7 border-t border-slate-200 pt-5" aria-labelledby="seller-resources-heading">
+                        <h2 id="seller-resources-heading" class="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Resources</h2>
+                        <div class="mt-3 grid gap-2">
+                            <a href="{{ route('vendor.setup.index', ['step' => 'what-youll-need']) }}" class="rounded-lg border border-slate-200 bg-slate-50 p-3 transition hover:border-indigo-300 hover:bg-indigo-50">
+                                <span class="block text-sm font-bold text-slate-800">Learn to sell</span>
+                                <span class="mt-1 block text-xs leading-5 text-slate-600">Review the HabeshaCart seller setup checklist.</span>
+                            </a>
+                            <a href="{{ route('vendor.setup.index', ['step' => 'primary-contact']) }}#habeshacart-seller-tips" class="rounded-lg border border-slate-200 bg-slate-50 p-3 transition hover:border-indigo-300 hover:bg-indigo-50">
+                                <span class="block text-sm font-bold text-slate-800">Hand picked for you!</span>
+                                <span class="mt-1 block text-xs leading-5 text-slate-600">Tips for clear identity and address documents.</span>
+                            </a>
+                        </div>
+                    </section>
                 </div>
             </aside>
 
@@ -71,14 +87,23 @@
                             </div>
                         </div>
                         <div class="flex items-center gap-2 text-sm text-slate-600">
-                            <span class="h-2.5 w-2.5 rounded-full {{ $businessInformationComplete ? 'bg-emerald-500' : 'bg-indigo-600' }}"></span>
-                            {{ $activeStep === 'what-youll-need' ? 'Reviewed' : ($businessInformationComplete ? 'Business information saved' : 'Step 1 of 8') }}
+                            <span class="h-2.5 w-2.5 rounded-full {{ $activeStepComplete ? 'bg-emerald-500' : 'bg-indigo-600' }}"></span>
+                            {{ $activeStep === 'what-youll-need'
+                                ? 'Reviewed'
+                                : ($activeStepComplete
+                                    ? ($activeStep === 'business-information' ? 'Business information saved' : 'Primary contact saved')
+                                    : 'Step '.$activeStepNumber.' of '.count($steps)) }}
                         </div>
                     </div>
 
                     @if (session('success'))
                         <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">
                             {{ session('success') }}
+                        </div>
+                    @endif
+                    @if (session('error'))
+                        <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert">
+                            {{ session('error') }}
                         </div>
                     @endif
                     @if ($errors->any())
@@ -259,20 +284,82 @@
                                 </div>
                             </form>
                         </section>
+                    @elseif ($activeStep === 'primary-contact')
+                        <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                            <div class="border-b border-slate-200 px-5 py-5 sm:px-7">
+                                <h3 class="text-lg font-extrabold text-slate-950">Verify your primary contact</h3>
+                                <p class="mt-1 text-sm leading-6 text-slate-600">Upload clear documents so HabeshaCart can verify your identity and residential address.</p>
+                                <p class="mt-3 text-sm font-semibold text-slate-700">
+                                    Verified mobile: {{ $user->vendor_phone_country_code }} {{ $user->vendor_phone_number }}
+                                </p>
+                            </div>
+
+                            <form method="POST" action="{{ route('vendor.setup.primary-contact.save') }}" enctype="multipart/form-data" class="grid gap-5 px-5 py-6 sm:px-7">
+                                @csrf
+
+                                @foreach ([
+                                    'proof_of_identity' => [
+                                        'label' => 'Proof of Identity',
+                                        'description' => 'A government-issued photo identity document such as a Kebele ID, Fayda/National ID, driver\'s license, or passport.',
+                                        'filename' => $identityDocumentName,
+                                    ],
+                                    'proof_of_residential_address' => [
+                                        'label' => 'Proof of Residential Address',
+                                        'description' => 'A document showing your name and residential/business address, clearly legible on the same document (such as a utility bill, lease agreement, or kebele/address letter).',
+                                        'filename' => $residentialAddressDocumentName,
+                                    ],
+                                ] as $inputName => $document)
+                                    <div class="grid gap-4 rounded-xl border border-slate-200 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                                        <div class="flex items-start gap-3">
+                                            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700" aria-hidden="true">
+                                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 3.75h7l5 5v11.5A1.75 1.75 0 0 1 17.25 22h-10.5A1.75 1.75 0 0 1 5 20.25V5.5A1.75 1.75 0 0 1 6.75 3.75Z" />
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M14 4v5h5M8 14h8M8 17.5h8" />
+                                                </svg>
+                                            </span>
+                                            <div>
+                                                <label for="{{ $inputName }}" class="text-sm font-extrabold text-slate-900">{{ $document['label'] }}</label>
+                                                <p class="mt-1 max-w-2xl text-sm leading-6 text-slate-600">{{ $document['description'] }}</p>
+                                                <p data-document-filename="{{ $inputName }}" class="mt-2 break-all text-xs font-semibold text-slate-700">
+                                                    {{ $document['filename'] ?? 'No file selected' }}
+                                                </p>
+                                                <img data-document-preview="{{ $inputName }}" alt="Selected {{ strtolower($document['label']) }} preview" class="mt-3 hidden max-h-40 max-w-full rounded-lg border border-slate-200 object-contain">
+                                                @error($inputName)
+                                                    <p class="mt-2 text-sm font-semibold text-rose-700">{{ $message }}</p>
+                                                @enderror
+                                            </div>
+                                        </div>
+                                        <div data-document-upload class="flex items-center justify-start sm:justify-end">
+                                            <input id="{{ $inputName }}" name="{{ $inputName }}" type="file" accept=".pdf,.jpg,.jpeg,.png" aria-label="{{ $document['label'] }}" class="sr-only" @if (! $document['filename']) required @endif>
+                                            <button type="button" data-document-change="{{ $inputName }}" aria-controls="{{ $inputName }}" aria-label="{{ $document['filename'] ? 'Change' : 'Upload' }} {{ $document['label'] }}" class="inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-5 py-2 text-sm font-bold text-slate-700 transition hover:border-indigo-400 hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                                {{ $document['filename'] ? 'Change' : 'Upload' }}
+                                            </button>
+                                        </div>
+                                    </div>
+                                @endforeach
+
+                                <section id="habeshacart-seller-tips" class="grid gap-3 border-t border-slate-200 pt-5" aria-labelledby="seller-document-tips-heading">
+                                    <div>
+                                        <h4 id="seller-document-tips-heading" class="text-base font-extrabold text-slate-950">Document tips for Ethiopian sellers</h4>
+                                        <p class="mt-1 text-sm leading-6 text-slate-600">A few checks can help your documents pass review the first time.</p>
+                                    </div>
+                                    <ul class="grid gap-2 text-sm leading-6 text-slate-700 sm:grid-cols-2">
+                                        <li class="rounded-lg bg-slate-50 p-3">Use a current, government-issued ID where your full name and photo are easy to read.</li>
+                                        <li class="rounded-lg bg-slate-50 p-3">Make sure one address document shows both your name and full address on the same page.</li>
+                                    </ul>
+                                </section>
+
+                                <div class="flex flex-col-reverse gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:items-center sm:justify-between">
+                                    <p class="text-xs leading-5 text-slate-500">PDF, JPG, JPEG, or PNG · Maximum 10 MB per document. Files are stored privately.</p>
+                                    <button type="submit" class="inline-flex min-h-11 items-center justify-center rounded-full border border-amber-400 bg-amber-300 px-8 py-3 font-extrabold text-slate-950 shadow-sm transition hover:bg-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2">
+                                        Continue to Payment Information
+                                    </button>
+                                </div>
+                            </form>
+                        </section>
                     @else
                         <section class="grid gap-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-                            @if ($activeStep === 'primary-contact')
-                                <div>
-                                    <h3 class="text-lg font-extrabold text-slate-950">Primary contact</h3>
-                                    <p class="mt-1 text-sm leading-6 text-slate-600">Your verified seller contact details are used for important account updates.</p>
-                                </div>
-                                <div class="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm">
-                                    <p><span class="font-semibold text-slate-500">Account holder</span><br><span class="font-bold text-slate-900">{{ $user->name }}</span></p>
-                                    <p class="mt-3"><span class="font-semibold text-slate-500">Verified mobile</span><br><span class="font-bold text-slate-900">{{ $user->vendor_phone_country_code }} {{ $user->vendor_phone_number }}</span></p>
-                                    <p class="mt-3"><span class="font-semibold text-slate-500">Email</span><br><span class="font-bold text-slate-900">{{ $user->email }}</span></p>
-                                </div>
-                                <a href="{{ route('vendor.verification.phone') }}" class="w-fit text-sm font-bold text-indigo-700 underline">Update mobile number</a>
-                            @elseif ($activeStep === 'payment-information')
+                            @if ($activeStep === 'payment-information')
                                 <div>
                                     <h3 class="text-lg font-extrabold text-slate-950">Payment information</h3>
                                     <p class="mt-1 text-sm leading-6 text-slate-600">Submit your seller subscription payment reference for review.</p>
@@ -308,11 +395,14 @@
                                         <p class="mt-1 text-sm text-slate-700">Transaction reference: <strong>{{ $vendor->transaction_id }}</strong></p>
                                     @endif
                                 </div>
-                                @if ($businessInformationComplete)
-                                    <a href="{{ route('vendor.payment') }}" class="inline-flex min-h-11 w-fit items-center justify-center rounded-full border border-amber-400 bg-amber-300 px-7 py-2.5 font-extrabold text-slate-950 hover:bg-amber-400">Continue to subscription payment</a>
-                                @else
+                                @if (! $businessInformationComplete)
                                     <p class="text-sm font-semibold text-slate-600">Complete Business Information before continuing to payment.</p>
                                     <a href="{{ route('vendor.setup.index', ['step' => 'business-information']) }}" class="w-fit text-sm font-bold text-indigo-700 underline">Go to Business Information</a>
+                                @elseif (! $primaryContactComplete)
+                                    <p class="text-sm font-semibold text-slate-600">Complete Primary Contact before continuing to payment.</p>
+                                    <a href="{{ route('vendor.setup.index', ['step' => 'primary-contact']) }}" class="w-fit text-sm font-bold text-indigo-700 underline">Go to Primary Contact</a>
+                                @else
+                                    <a href="{{ route('vendor.payment') }}" class="inline-flex min-h-11 w-fit items-center justify-center rounded-full border border-amber-400 bg-amber-300 px-7 py-2.5 font-extrabold text-slate-950 hover:bg-amber-400">Continue to subscription payment</a>
                                 @endif
                             @else
                                 <div>

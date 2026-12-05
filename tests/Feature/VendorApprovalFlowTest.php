@@ -77,7 +77,15 @@ class VendorApprovalFlowTest extends TestCase
             'address_line_1' => 'Bole Road',
             'city' => 'Addis Ababa',
             'region' => 'Addis Ababa',
-        ])->assertRedirect(route('vendor.payment', absolute: false));
+        ])->assertRedirect(route('vendor.setup.index', ['step' => 'primary-contact'], false));
+
+        $this->get(route('vendor.payment'))
+            ->assertRedirect(route('vendor.setup.index', ['step' => 'primary-contact'], false));
+
+        $this->post(route('vendor.setup.primary-contact.save'), [
+            'proof_of_identity' => UploadedFile::fake()->create('fayda-id.pdf', 100, 'application/pdf'),
+            'proof_of_residential_address' => UploadedFile::fake()->create('address-letter.pdf', 100, 'application/pdf'),
+        ])->assertRedirect(route('vendor.setup.index', ['step' => 'payment-information'], false));
 
         $this->get(route('vendor.payment'))
             ->assertOk()
@@ -189,7 +197,37 @@ class VendorApprovalFlowTest extends TestCase
                 'security_answer' => 'The security puzzle answer did not match. Please try again.',
             ]);
 
+        $this->assertSame($challengeTarget, $this->app['session.store']->get('vendor_registration_challenge'));
+        $this->get(route('vendor.register'))
+            ->assertOk()
+            ->assertSee("id=\"security-puzzle-target\" class=\"text-slate-950\">{$challengeTarget}</strong>", false)
+            ->assertSee('value="'.$wrongAnswer.'"', false);
+
         $this->assertDatabaseMissing('users', ['email' => 'wrong-puzzle@example.com']);
+    }
+
+    public function test_registration_keeps_the_puzzle_target_when_other_fields_fail_validation(): void
+    {
+        $this->get(route('vendor.register'))->assertOk();
+        $challengeTarget = $this->app['session.store']->get('vendor_registration_challenge');
+        $this->assertIsInt($challengeTarget);
+
+        $this->from(route('vendor.register'))
+            ->post(route('vendor.register.submit'), [
+                'name' => '',
+                'email' => 'validation-error@example.com',
+                'password' => 'secret',
+                'password_confirmation' => 'secret',
+                'security_answer' => $challengeTarget,
+            ])
+            ->assertRedirect(route('vendor.register', absolute: false))
+            ->assertSessionHasErrors('name');
+
+        $this->assertSame($challengeTarget, $this->app['session.store']->get('vendor_registration_challenge'));
+        $this->get(route('vendor.register'))
+            ->assertOk()
+            ->assertSee("id=\"security-puzzle-target\" class=\"text-slate-950\">{$challengeTarget}</strong>", false)
+            ->assertSee('value="'.$challengeTarget.'"', false);
     }
 
     public function test_vendor_registration_requires_a_session_security_challenge(): void

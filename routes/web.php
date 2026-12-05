@@ -104,6 +104,9 @@ Route::middleware(['auth', 'vendor.account', 'vendor.verification.complete'])
         Route::post('/business-information', [VendorSetupController::class, 'saveBusinessInformation'])
             ->middleware('throttle:10,1')
             ->name('business-information.save');
+        Route::post('/primary-contact', [VendorSetupController::class, 'savePrimaryContact'])
+            ->middleware('throttle:10,1')
+            ->name('primary-contact.save');
     });
 
 // 5. Checkout, Payment & User Orders
@@ -227,6 +230,15 @@ use App\Http\Controllers\Auth\SocialAuthController;
 Route::get('/auth/{provider}/redirect', [SocialAuthController::class, 'redirect'])
     ->whereIn('provider', ['google', 'facebook'])
     ->name('social.redirect');
+
+Route::get('/auth/{provider}/local', [SocialAuthController::class, 'showLocalAccountForm'])
+    ->whereIn('provider', ['google', 'facebook'])
+    ->name('social.local');
+
+Route::post('/auth/{provider}/local', [SocialAuthController::class, 'createLocalAccount'])
+    ->whereIn('provider', ['google', 'facebook'])
+    ->middleware('throttle:6,1')
+    ->name('social.local.create');
 
 Route::get('/auth/{provider}/callback', [SocialAuthController::class, 'callback'])
     ->whereIn('provider', ['google', 'facebook'])

@@ -117,6 +117,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'vendor_onboarding_completed_at' => 'datetime',
             'vendor_license_shows_registered_address' => 'boolean',
             'vendor_business_information_completed_at' => 'datetime',
+            'vendor_primary_contact_completed_at' => 'datetime',
         ];
     }
 }
