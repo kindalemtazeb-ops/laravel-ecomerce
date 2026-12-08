@@ -21,10 +21,10 @@ class StorefrontTest extends TestCase
 
     public function test_storefront_only_lists_approved_products_that_are_in_stock(): void
     {
-        $category = Category::create([
-            'name' => 'Electronics',
-            'slug' => 'electronics',
-        ]);
+        $category = Category::query()->firstOrCreate(
+            ['slug' => 'electronics'],
+            ['name' => 'Electronics'],
+        );
 
         Product::create([
             'category_id' => $category->id,
@@ -62,10 +62,10 @@ class StorefrontTest extends TestCase
 
     public function test_storefront_header_search_and_category_navigation_are_available_on_other_pages(): void
     {
-        Category::create([
-            'name' => 'Electronics',
-            'slug' => 'electronics',
-        ]);
+        Category::query()->firstOrCreate(
+            ['slug' => 'electronics'],
+            ['name' => 'Electronics'],
+        );
 
         $this->get(route('cart.index'))
             ->assertOk()
@@ -81,7 +81,7 @@ class StorefrontTest extends TestCase
             ->assertSee(route('contact'), false)
             ->assertSee(route('vendor.register'), false)
             ->assertSee(route('about'), false)
-            ->assertSee(route('orders.index'), false)
+            ->assertSee(route('track-order.index'), false)
             ->assertSee(route('login'), false);
     }
 
@@ -138,6 +138,89 @@ class StorefrontTest extends TestCase
         }
     }
 
+    public function test_storefront_department_and_subcategory_filters_return_only_matching_products(): void
+    {
+        $electronics = Category::query()->where('slug', 'electronics')->firstOrFail();
+        $computers = Category::query()->where('slug', 'computers-laptops')->firstOrFail();
+        $mobile = Category::query()->where('slug', 'mobile-accessories')->firstOrFail();
+        $fashion = Category::query()->firstOrCreate(
+            ['slug' => 'fashion'],
+            ['name' => 'Fashion'],
+        );
+        $computers->update(['parent_id' => $electronics->id]);
+        $mobile->update(['parent_id' => $electronics->id]);
+
+        Product::create([
+            'category_id' => $electronics->id,
+            'name' => 'Electronics department product',
+            'slug' => 'electronics-department-product',
+            'price' => 100,
+            'stock' => 1,
+            'status' => 'approved',
+        ]);
+        Product::create([
+            'category_id' => $computers->id,
+            'name' => 'Computer subcategory product',
+            'slug' => 'computer-subcategory-product',
+            'price' => 100,
+            'stock' => 1,
+            'status' => 'approved',
+        ]);
+        Product::create([
+            'category_id' => $mobile->id,
+            'name' => 'Mobile subcategory product',
+            'slug' => 'mobile-subcategory-product',
+            'price' => 100,
+            'stock' => 1,
+            'status' => 'approved',
+        ]);
+        Product::create([
+            'category_id' => $fashion->id,
+            'name' => 'Fashion department product',
+            'slug' => 'fashion-department-product',
+            'price' => 100,
+            'stock' => 1,
+            'status' => 'approved',
+        ]);
+
+        $this->get(route('products.index', ['category' => 'electronics']))
+            ->assertOk()
+            ->assertSee('Electronics department product')
+            ->assertSee('Computer subcategory product')
+            ->assertSee('Mobile subcategory product')
+            ->assertDontSee('Fashion department product');
+
+        $this->get(route('products.index', [
+            'category' => 'electronics',
+            'subcategory' => 'computers-laptops',
+        ]))
+            ->assertOk()
+            ->assertSee('Computer subcategory product')
+            ->assertDontSee('Mobile subcategory product')
+            ->assertDontSee('Electronics department product')
+            ->assertDontSee('Fashion department product');
+
+        $this->get(route('products.index', [
+            'category' => 'fashion',
+            'subcategory' => 'computers-laptops',
+        ]))
+            ->assertOk()
+            ->assertDontSee('Computer subcategory product')
+            ->assertDontSee('Fashion department product');
+    }
+
+    public function test_storefront_drawer_renders_department_drill_down_navigation(): void
+    {
+        $this->get(route('cart.index'))
+            ->assertOk()
+            ->assertSee('data-storefront-menu-category-open', false)
+            ->assertSee('data-storefront-menu-view="subcategory"', false)
+            ->assertSee('MAIN MENU')
+            ->assertSee('data-category-slug="electronics"', false)
+            ->assertSee('category=electronics&amp;subcategory=computers-laptops', false)
+            ->assertSee('category=home-kitchen&amp;subcategory=kitchen-appliances', false);
+    }
+
     public function test_signed_in_storefront_drawer_shows_the_account_name_and_sign_out_form(): void
     {
         $user = User::factory()->create([
@@ -154,10 +237,10 @@ class StorefrontTest extends TestCase
 
     public function test_repeated_product_names_remain_in_storefront_spotlights_and_shop_results(): void
     {
-        $category = Category::create([
-            'name' => 'Electronics',
-            'slug' => 'electronics',
-        ]);
+        $category = Category::query()->firstOrCreate(
+            ['slug' => 'electronics'],
+            ['name' => 'Electronics'],
+        );
         $featuredProductNames = ['shoese', 'ciycle', 'book', 'earphone'];
 
         foreach ($featuredProductNames as $productName) {
@@ -213,14 +296,14 @@ class StorefrontTest extends TestCase
     {
         Storage::fake('public');
 
-        $electronics = Category::create([
-            'name' => 'Electronics',
-            'slug' => 'electronics',
-        ]);
-        $fashion = Category::create([
-            'name' => 'Fashion',
-            'slug' => 'fashion',
-        ]);
+        $electronics = Category::query()->firstOrCreate(
+            ['slug' => 'electronics'],
+            ['name' => 'Electronics'],
+        );
+        $fashion = Category::query()->firstOrCreate(
+            ['slug' => 'fashion'],
+            ['name' => 'Fashion'],
+        );
         Category::create([
             'name' => 'Beauty',
             'slug' => 'beauty',
@@ -297,10 +380,10 @@ class StorefrontTest extends TestCase
     public function test_elightbook_uses_a_laptop_photo_in_the_electronics_category(): void
     {
         Storage::fake('public');
-        $category = Category::create([
-            'name' => 'Electronics',
-            'slug' => 'electronics',
-        ]);
+        $category = Category::query()->firstOrCreate(
+            ['slug' => 'electronics'],
+            ['name' => 'Electronics'],
+        );
         Product::create([
             'category_id' => $category->id,
             'name' => 'hp elightbook',
@@ -320,10 +403,10 @@ class StorefrontTest extends TestCase
     public function test_storefront_and_product_detail_use_local_photos_when_uploads_are_missing(): void
     {
         Storage::fake('public');
-        $category = Category::create([
-            'name' => 'Electronics',
-            'slug' => 'electronics',
-        ]);
+        $category = Category::query()->firstOrCreate(
+            ['slug' => 'electronics'],
+            ['name' => 'Electronics'],
+        );
         $laptop = Product::create([
             'category_id' => $category->id,
             'name' => 'Laptop',
@@ -365,10 +448,10 @@ class StorefrontTest extends TestCase
 
     public function test_shop_search_and_category_filters_return_matching_products(): void
     {
-        $electronics = Category::create([
-            'name' => 'Electronics',
-            'slug' => 'electronics',
-        ]);
+        $electronics = Category::query()->firstOrCreate(
+            ['slug' => 'electronics'],
+            ['name' => 'Electronics'],
+        );
         $clothing = Category::create([
             'name' => 'Clothing',
             'slug' => 'clothing',
@@ -401,6 +484,86 @@ class StorefrontTest extends TestCase
             ->assertSee('Wireless headphones')
             ->assertDontSee('Wireless jacket')
             ->assertSee('<option value="electronics" selected', false);
+    }
+
+    public function test_shop_applies_category_price_seller_sort_filters_and_keeps_them_in_pagination(): void
+    {
+        $electronics = Category::query()->where('slug', 'electronics')->firstOrFail();
+        $computers = Category::query()->where('slug', 'computers-laptops')->firstOrFail();
+        $computers->update(['parent_id' => $electronics->id]);
+        $seller = User::factory()->create();
+        $vendor = Vendor::create([
+            'user_id' => $seller->id,
+            'shop_name' => 'Addis Computer Shop',
+            'status' => 'approved',
+        ]);
+        $otherSeller = User::factory()->create();
+        $otherVendor = Vendor::create([
+            'user_id' => $otherSeller->id,
+            'shop_name' => 'Other Computer Shop',
+            'status' => 'approved',
+        ]);
+
+        foreach (range(0, 12) as $index) {
+            Product::create([
+                'vendor_id' => $vendor->id,
+                'category_id' => $computers->id,
+                'name' => "Filtered computer {$index}",
+                'slug' => "filtered-computer-{$index}",
+                'description' => str_repeat('Computer specifications. ', 15),
+                'price' => 100 + $index,
+                'stock' => 2,
+                'status' => 'approved',
+            ]);
+        }
+
+        Product::create([
+            'vendor_id' => $otherVendor->id,
+            'category_id' => $computers->id,
+            'name' => 'Other seller computer',
+            'slug' => 'other-seller-computer',
+            'price' => 150,
+            'stock' => 2,
+            'status' => 'approved',
+        ]);
+
+        $this->get(route('products.index', [
+            'category' => 'electronics',
+            'subcategory' => 'computers-laptops',
+            'min_price' => 100,
+            'max_price' => 112,
+            'vendor' => $vendor->id,
+            'sort' => 'price_desc',
+        ]))
+            ->assertOk()
+            ->assertSee('id="shop-filter-panel"', false)
+            ->assertSee('name="min_price"', false)
+            ->assertSee('name="max_price"', false)
+            ->assertSee('name="vendor"', false)
+            ->assertSee('Addis Computer Shop')
+            ->assertSee('Not rated yet')
+            ->assertSee('See options')
+            ->assertSee('Add to cart')
+            ->assertSee('page=2', false)
+            ->assertSee('category=electronics', false)
+            ->assertSee('subcategory=computers-laptops', false)
+            ->assertSee('min_price=100', false)
+            ->assertSee('vendor='.$vendor->id, false)
+            ->assertDontSee('Other seller computer')
+            ->assertViewHas('products', function ($products): bool {
+                return $products->total() === 13
+                    && $products->count() === 12
+                    && $products->first()->slug === 'filtered-computer-12'
+                    && $products->last()->slug === 'filtered-computer-1';
+            });
+    }
+
+    public function test_shop_rejects_an_invalid_price_range(): void
+    {
+        $this->from(route('products.index'))
+            ->get(route('products.index', ['min_price' => 200, 'max_price' => 100]))
+            ->assertRedirect(route('products.index', absolute: false))
+            ->assertSessionHasErrors(['max_price']);
     }
 
     public function test_approved_product_detail_is_available_but_unapproved_products_are_hidden(): void
@@ -569,10 +732,10 @@ class StorefrontTest extends TestCase
         ];
 
         foreach (['Electronics', 'Fashion'] as $categoryName) {
-            $category = Category::create([
-                'name' => $categoryName,
-                'slug' => strtolower($categoryName),
-            ]);
+            $category = Category::query()->firstOrCreate(
+                ['slug' => strtolower($categoryName)],
+                ['name' => $categoryName],
+            );
 
             Product::create([
                 'category_id' => $category->id,

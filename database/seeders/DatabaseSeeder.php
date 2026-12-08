@@ -11,15 +11,15 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // 1. ካቴጎሪዎችን መፍጠር
-        $electronics = Category::create([
-            'name' => 'Electronics',
-            'slug' => 'electronics',
-        ]);
+        $electronics = Category::firstOrCreate(
+            ['slug' => 'electronics'],
+            ['name' => 'Electronics'],
+        );
 
-        $fashion = Category::create([
-            'name' => 'Fashion',
-            'slug' => 'fashion',
-        ]);
+        $fashion = Category::firstOrCreate(
+            ['slug' => 'fashion'],
+            ['name' => 'Fashion'],
+        );
 
         // 2. ምርቶችን መፍጠር
         Product::create([

@@ -59,7 +59,7 @@
                         </div>
                     </div>
 
-                    <div data-carousel class="flex min-h-64 min-w-0 flex-col bg-[#d8dfdf] p-4 sm:min-h-80 sm:p-6">
+                    <div data-carousel data-carousel-autoplay="6500" class="flex min-h-64 min-w-0 flex-col bg-[#d8dfdf] p-4 sm:min-h-80 sm:p-6">
                         <div class="relative min-w-0 flex-1">
                             <div data-carousel-controls class="storefront-carousel-controls absolute inset-y-0 left-0 right-0 z-20 hidden items-center justify-between" dir="ltr" role="group" aria-label="{{ __('Product navigation') }}">
                                 <button type="button"
@@ -103,6 +103,19 @@
                                 @endforelse
                             </div>
                         </div>
+                        @if ($spotlightProducts->count() > 4)
+                            <div data-carousel-indicators class="mt-4 flex items-center justify-center gap-2" role="group" aria-label="{{ __('Slide navigation') }}">
+                                @foreach ($spotlightProducts->chunk(4) as $spotlightGroup)
+                                    <button type="button"
+                                            data-carousel-indicator="{{ $loop->index }}"
+                                            aria-label="{{ __('Go to slide :number', ['number' => $loop->iteration]) }}"
+                                            aria-current="{{ $loop->first ? 'true' : 'false' }}"
+                                            class="storefront-carousel-indicator">
+                                        <span class="sr-only">{{ __('Go to slide :number', ['number' => $loop->iteration]) }}</span>
+                                    </button>
+                                @endforeach
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div>

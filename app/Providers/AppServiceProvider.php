@@ -32,10 +32,15 @@ class AppServiceProvider extends ServiceProvider
         });
 
         View::composer('layouts.storefront-header', static function (ViewInstance $view): void {
-            $view->with(
-                'storefrontCategories',
-                Category::query()->orderBy('name')->get(['id', 'name', 'slug']),
-            );
+            $categories = Category::query()
+                ->with('children')
+                ->orderBy('name')
+                ->get(['id', 'parent_id', 'name', 'slug']);
+
+            $view->with([
+                'storefrontCategories' => $categories,
+                'storefrontCategoryTree' => $categories->whereNull('parent_id')->values(),
+            ]);
         });
     }
 }

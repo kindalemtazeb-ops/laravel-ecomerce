@@ -135,10 +135,10 @@ class VendorApprovalFlowTest extends TestCase
         ]);
 
         $user->refresh();
-        $category = Category::create([
-            'name' => 'Electronics',
-            'slug' => 'electronics',
-        ]);
+        $category = Category::query()->firstOrCreate(
+            ['slug' => 'electronics'],
+            ['name' => 'Electronics'],
+        );
 
         $this->actingAs($user)
             ->get(route('vendor.products.create'))

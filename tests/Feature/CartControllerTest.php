@@ -91,10 +91,10 @@ class CartControllerTest extends TestCase
 
     private function createProduct(int $stock, string $status = 'approved'): Product
     {
-        $category = Category::create([
-            'name' => 'Electronics',
-            'slug' => 'electronics',
-        ]);
+        $category = Category::query()->firstOrCreate(
+            ['slug' => 'electronics'],
+            ['name' => 'Electronics'],
+        );
 
         return Product::create([
             'category_id' => $category->id,

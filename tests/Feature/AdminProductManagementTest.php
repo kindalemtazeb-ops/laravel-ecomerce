@@ -15,10 +15,10 @@ class AdminProductManagementTest extends TestCase
     public function test_admin_can_create_a_product(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
-        $category = Category::create([
-            'name' => 'Electronics',
-            'slug' => 'electronics',
-        ]);
+        $category = Category::query()->firstOrCreate(
+            ['slug' => 'electronics'],
+            ['name' => 'Electronics'],
+        );
 
         $response = $this->actingAs($admin)
             ->post(route('admin.products.store'), [
@@ -62,10 +62,10 @@ class AdminProductManagementTest extends TestCase
     public function test_admin_can_open_and_update_an_existing_product(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
-        $category = Category::create([
-            'name' => 'Electronics',
-            'slug' => 'electronics',
-        ]);
+        $category = Category::query()->firstOrCreate(
+            ['slug' => 'electronics'],
+            ['name' => 'Electronics'],
+        );
         $product = Product::create([
             'category_id' => $category->id,
             'name' => 'Old Headphones',
@@ -104,10 +104,10 @@ class AdminProductManagementTest extends TestCase
     public function test_admin_generated_product_slugs_remain_unique(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
-        $category = Category::create([
-            'name' => 'Electronics',
-            'slug' => 'electronics',
-        ]);
+        $category = Category::query()->firstOrCreate(
+            ['slug' => 'electronics'],
+            ['name' => 'Electronics'],
+        );
         $data = [
             'name' => 'Wireless Headphones',
             'category_id' => $category->id,

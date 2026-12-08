@@ -142,10 +142,10 @@ class CheckoutPaymentMethodsTest extends TestCase
 
     private function createProductWithStock(): Product
     {
-        $category = Category::create([
-            'name' => 'Electronics',
-            'slug' => 'electronics',
-        ]);
+        $category = Category::query()->firstOrCreate(
+            ['slug' => 'electronics'],
+            ['name' => 'Electronics'],
+        );
 
         return Product::create([
             'category_id' => $category->id,

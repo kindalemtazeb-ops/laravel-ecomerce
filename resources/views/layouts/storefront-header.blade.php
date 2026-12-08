@@ -31,6 +31,9 @@
                             <option value="{{ $category->slug }}" @selected(request('category') === $category->slug)>{{ __($category->name) }}</option>
                         @endforeach
                     </select>
+                    @if (request()->filled('subcategory'))
+                        <input type="hidden" name="subcategory" value="{{ request('subcategory') }}" data-store-search-subcategory>
+                    @endif
                     <button id="store-category-toggle"
                             type="button"
                             data-category-toggle
@@ -157,55 +160,101 @@
                 </button>
             </div>
 
-            <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-                <section aria-labelledby="storefront-menu-categories" class="border-b border-slate-200 py-3">
-                    <h3 id="storefront-menu-categories" class="px-5 pb-2 text-base font-extrabold">{{ __('Shop by category') }}</h3>
-                    <a href="{{ route('products.index') }}" class="flex items-center justify-between gap-3 px-5 py-3 text-sm font-bold transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">
-                        <span>{{ __('All products') }}</span>
-                        <span aria-hidden="true" class="text-xl leading-none">›</span>
-                    </a>
-                    @foreach ($storefrontCategories as $category)
-                        <a href="{{ route('products.index', ['category' => $category->slug]) }}" class="flex items-center justify-between gap-3 px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">
-                            <span>{{ __($category->name) }}</span>
+            <div data-storefront-menu-scroll class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                <div data-storefront-menu-view="main">
+                    <section aria-labelledby="storefront-menu-categories" class="border-b border-slate-200 py-3">
+                        <h3 id="storefront-menu-categories" class="px-5 pb-2 text-base font-extrabold">{{ __('Shop by category') }}</h3>
+                        <a href="{{ route('products.index') }}" class="flex items-center justify-between gap-3 px-5 py-3 text-sm font-bold transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">
+                            <span>{{ __('All products') }}</span>
                             <span aria-hidden="true" class="text-xl leading-none">›</span>
                         </a>
-                    @endforeach
-                </section>
+                        @foreach ($storefrontCategoryTree as $category)
+                            @if ($category->children->isNotEmpty())
+                                <button type="button"
+                                        data-storefront-menu-category-open
+                                        data-category-slug="{{ $category->slug }}"
+                                        aria-controls="storefront-category-panel-{{ $category->slug }}"
+                                        aria-expanded="false"
+                                        class="flex w-full items-center justify-between gap-3 px-5 py-3 text-left text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">
+                                    <span>{{ __($category->name) }}</span>
+                                    <span aria-hidden="true" class="text-xl leading-none">›</span>
+                                </button>
+                            @else
+                                <a href="{{ route('products.index', ['category' => $category->slug]) }}" class="flex items-center justify-between gap-3 px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">
+                                    <span>{{ __($category->name) }}</span>
+                                    <span aria-hidden="true" class="text-xl leading-none">›</span>
+                                </a>
+                            @endif
+                        @endforeach
+                    </section>
 
-                <section aria-labelledby="storefront-menu-features" class="border-b border-slate-200 py-3">
-                    <h3 id="storefront-menu-features" class="px-5 pb-2 text-base font-extrabold">{{ __('HabeshaCart Features & Offers') }}</h3>
-                    <a href="{{ route('home') }}#products-section" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Popular products') }}</a>
-                    <a href="{{ route('products.index') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __("Today's Deals") }}</a>
-                    <a href="{{ route('vendor.register') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Sell on HabeshaCart') }}</a>
-                    <a href="{{ route('cart.index') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Shopping cart') }}</a>
-                    <a href="{{ route('track-order.index') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Track an order') }}</a>
-                    @auth
-                    <a href="{{ route('orders.index') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Orders') }}</a>
-                    @endauth
-                </section>
+                    <section aria-labelledby="storefront-menu-features" class="border-b border-slate-200 py-3">
+                        <h3 id="storefront-menu-features" class="px-5 pb-2 text-base font-extrabold">{{ __('HabeshaCart Features & Offers') }}</h3>
+                        <a href="{{ route('home') }}#products-section" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Popular products') }}</a>
+                        <a href="{{ route('products.index') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __("Today's Deals") }}</a>
+                        <a href="{{ route('vendor.register') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Sell on HabeshaCart') }}</a>
+                        <a href="{{ route('cart.index') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Shopping cart') }}</a>
+                        <a href="{{ route('track-order.index') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Track an order') }}</a>
+                        @auth
+                            <a href="{{ route('orders.index') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Orders') }}</a>
+                        @endauth
+                    </section>
 
-                <section aria-labelledby="storefront-menu-help" class="py-3">
-                    <h3 id="storefront-menu-help" class="px-5 pb-2 text-base font-extrabold">{{ __('Help & Settings') }}</h3>
-                    @auth
-                        <a href="{{ route('dashboard') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Account') }}</a>
-                    @else
-                        <a href="{{ route('login') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Account') }}</a>
-                    @endauth
-                    <div class="flex items-center justify-between gap-3 px-5 py-3 text-sm">
-                        <span>{{ __('Ethiopia') }} · ETB</span>
-                        @include('layouts.language-switcher', ['onDark' => false, 'compactOnMobile' => false])
-                    </div>
-                    <a href="{{ route('contact') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Contact us') }}</a>
-                    <a href="{{ route('about') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('About us') }}</a>
-                    @auth
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button type="submit" class="w-full px-5 py-3 text-left text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Sign out') }}</button>
-                        </form>
-                    @else
-                        <a href="{{ route('login') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Hello, sign in') }}</a>
-                    @endauth
-                </section>
+                    <section aria-labelledby="storefront-menu-help" class="py-3">
+                        <h3 id="storefront-menu-help" class="px-5 pb-2 text-base font-extrabold">{{ __('Help & Settings') }}</h3>
+                        @auth
+                            <a href="{{ route('dashboard') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Account') }}</a>
+                        @else
+                            <a href="{{ route('login') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Account') }}</a>
+                        @endauth
+                        <div class="flex items-center justify-between gap-3 px-5 py-3 text-sm">
+                            <span>{{ __('Ethiopia') }} · ETB</span>
+                            @include('layouts.language-switcher', ['onDark' => false, 'compactOnMobile' => false])
+                        </div>
+                        <a href="{{ route('contact') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Contact us') }}</a>
+                        <a href="{{ route('about') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('About us') }}</a>
+                        @auth
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit" class="w-full px-5 py-3 text-left text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Sign out') }}</button>
+                            </form>
+                        @else
+                            <a href="{{ route('login') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Hello, sign in') }}</a>
+                        @endauth
+                    </section>
+                </div>
+
+                @foreach ($storefrontCategoryTree as $category)
+                    @if ($category->children->isNotEmpty())
+                        <section id="storefront-category-panel-{{ $category->slug }}"
+                                 data-storefront-menu-view="subcategory"
+                                 data-category-slug="{{ $category->slug }}"
+                                 aria-labelledby="storefront-category-title-{{ $category->slug }}"
+                                 class="storefront-menu-subcategory-panel border-b border-slate-200 py-3"
+                                 hidden>
+                            <button type="button"
+                                    data-storefront-menu-back
+                                    aria-label="{{ __('Main menu') }}"
+                                    class="flex w-full items-center gap-3 border-y border-slate-200 px-5 py-3 text-left text-xs font-extrabold tracking-wide text-slate-600 transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">
+                                <span aria-hidden="true" class="text-lg leading-none">←</span>
+                                <span>{{ strtoupper(__('Main menu')) }}</span>
+                            </button>
+                            <h3 id="storefront-category-title-{{ $category->slug }}" class="px-5 py-3 text-base font-extrabold">
+                                {{ __($category->name) }}
+                            </h3>
+                            <a href="{{ route('products.index', ['category' => $category->slug]) }}" class="flex items-center justify-between gap-3 px-5 py-3 text-sm font-bold transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">
+                                <span>{{ __('Browse all') }}</span>
+                                <span aria-hidden="true" class="text-xl leading-none">›</span>
+                            </a>
+                            @foreach ($category->children as $subcategory)
+                                <a href="{{ route('products.index', ['category' => $category->slug, 'subcategory' => $subcategory->slug]) }}" class="flex items-center justify-between gap-3 px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">
+                                    <span>{{ __($subcategory->name) }}</span>
+                                    <span aria-hidden="true" class="text-xl leading-none">›</span>
+                                </a>
+                            @endforeach
+                        </section>
+                    @endif
+                @endforeach
             </div>
         </div>
     </dialog>

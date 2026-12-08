@@ -96,6 +96,26 @@
     opacity: 0.4;
 }
 
+.storefront-carousel-indicator {
+    display: inline-flex;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 9999px;
+    background-color: rgb(100 116 139 / 55%);
+    transition: background-color 180ms ease, transform 180ms ease;
+}
+
+.storefront-carousel-indicator:hover,
+.storefront-carousel-indicator.is-active {
+    transform: scale(1.15);
+    background-color: rgb(15 118 110);
+}
+
+.storefront-carousel-indicator:focus-visible {
+    outline: 2px solid rgb(15 118 110);
+    outline-offset: 3px;
+}
+
 @media (max-width: 639px) {
     .storefront-carousel-control {
         width: 2rem;
@@ -122,6 +142,14 @@
     animation: storefront-menu-slide-in 220ms ease-out both;
 }
 
+.storefront-menu-subcategory-panel:not([hidden]) {
+    animation: storefront-menu-subcategory-slide-in 180ms ease-out both;
+}
+
+.storefront-menu-dialog:dir(rtl) .storefront-menu-subcategory-panel:not([hidden]) {
+    animation-name: storefront-menu-subcategory-slide-in-rtl;
+}
+
 .storefront-menu-dialog::backdrop {
     background: rgb(15 23 42 / 62%);
 }
@@ -136,6 +164,30 @@
     }
 }
 
+@keyframes storefront-menu-subcategory-slide-in {
+    from {
+        transform: translateX(1rem);
+        opacity: 0.6;
+    }
+
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes storefront-menu-subcategory-slide-in-rtl {
+    from {
+        transform: translateX(-1rem);
+        opacity: 0.6;
+    }
+
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
 @supports (height: 100dvh) {
     .storefront-menu-dialog {
         height: 100dvh;
@@ -144,7 +196,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .storefront-menu-dialog[open] {
+    .storefront-menu-dialog[open],
+    .storefront-menu-subcategory-panel:not([hidden]) {
         animation: none;
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Vendor;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
@@ -26,11 +27,81 @@ class HomeController extends Controller
                         ->orWhere('description', 'like', "%{$search}%");
                 });
             })
-            ->when($request->filled('category'), function (Builder $query) use ($request): void {
-                $query->whereHas('category', function (Builder $query) use ($request): void {
-                    $query->where('slug', $request->string('category')->toString());
+            ->when($request->filled('subcategory'), function (Builder $query) use ($request): void {
+                $subcategorySlug = $request->string('subcategory')->toString();
+                $departmentSlug = $request->string('category')->toString();
+
+                $query->whereHas('category', function (Builder $query) use ($subcategorySlug, $departmentSlug): void {
+                    $query->where('slug', $subcategorySlug)
+                        ->when($departmentSlug !== '', function (Builder $query) use ($departmentSlug): void {
+                            $query->whereHas('parent', function (Builder $query) use ($departmentSlug): void {
+                                $query->where('slug', $departmentSlug);
+                            });
+                        });
+                });
+            })
+            ->when($request->filled('category') && ! $request->filled('subcategory'), function (Builder $query) use ($request): void {
+                $departmentSlug = $request->string('category')->toString();
+
+                $query->whereHas('category', function (Builder $query) use ($departmentSlug): void {
+                    $query->where('slug', $departmentSlug)
+                        ->orWhereHas('parent', function (Builder $query) use ($departmentSlug): void {
+                            $query->where('slug', $departmentSlug);
+                        });
                 });
             });
+
+        if ($request->routeIs('products.index')) {
+            $filters = $request->validate([
+                'category' => ['nullable', 'string', 'exists:categories,slug'],
+                'subcategory' => ['nullable', 'string', 'exists:categories,slug'],
+                'min_price' => ['nullable', 'numeric', 'min:0'],
+                'max_price' => ['nullable', 'numeric', 'min:0', 'gte:min_price'],
+                'vendor' => ['nullable', 'integer', 'exists:vendors,id'],
+                'sort' => ['nullable', 'in:featured,newest,price_asc,price_desc,name_asc'],
+                'search' => ['nullable', 'string', 'max:255'],
+            ]);
+
+            $shopQuery = (clone $baseQuery)
+                ->when(isset($filters['min_price']), function (Builder $query) use ($filters): void {
+                    $query->where('price', '>=', $filters['min_price']);
+                })
+                ->when(isset($filters['max_price']), function (Builder $query) use ($filters): void {
+                    $query->where('price', '<=', $filters['max_price']);
+                })
+                ->when(isset($filters['vendor']), function (Builder $query) use ($filters): void {
+                    $query->where('vendor_id', $filters['vendor']);
+                });
+
+            $sort = $filters['sort'] ?? 'featured';
+
+            if ($sort === 'price_asc') {
+                $shopQuery->orderBy('price')->latest();
+            } elseif ($sort === 'price_desc') {
+                $shopQuery->orderByDesc('price')->latest();
+            } elseif ($sort === 'name_asc') {
+                $shopQuery->orderBy('name');
+            } elseif ($sort === 'newest') {
+                $shopQuery->latest();
+            } else {
+                $shopQuery->orderByDesc('is_ad')->latest();
+            }
+
+            $products = $shopQuery->paginate(12)->withQueryString();
+            $categories = Category::query()
+                ->with('children')
+                ->whereNull('parent_id')
+                ->orderBy('name')
+                ->get(['id', 'parent_id', 'name', 'slug']);
+            $vendors = Vendor::query()
+                ->whereHas('products', static function (Builder $query): void {
+                    $query->where('status', 'approved')->where('stock', '>', 0);
+                })
+                ->orderBy('shop_name')
+                ->get(['id', 'shop_name']);
+
+            return view('products.index', compact('products', 'categories', 'vendors'));
+        }
 
         $sponsoredProducts = (clone $baseQuery)
             ->where('is_ad', true)

@@ -29,6 +29,17 @@ document.querySelectorAll('[data-carousel]').forEach((carousel) => {
     }
 
     track.classList.add('is-carousel-track');
+    const carouselItems = Array.from(track.children).filter((item) => item instanceof HTMLElement);
+    const indicators = Array.from(carousel.querySelectorAll('[data-carousel-indicator]'));
+
+    const activeSlideIndex = () => carouselItems.reduce((closestIndex, item, index) => {
+        const closestItem = carouselItems[closestIndex];
+
+        return Math.abs(item.offsetLeft - track.offsetLeft - track.scrollLeft)
+            < Math.abs(closestItem.offsetLeft - track.offsetLeft - track.scrollLeft)
+            ? index
+            : closestIndex;
+    }, 0);
 
     const updateControls = () => {
         const maxScroll = Math.max(track.scrollWidth - track.clientWidth, 0);
@@ -40,6 +51,14 @@ document.querySelectorAll('[data-carousel]').forEach((carousel) => {
         controls.classList.toggle('flex', shouldShowControls);
         previousButton.disabled = scrollPosition <= 1;
         nextButton.disabled = scrollPosition >= maxScroll - 1;
+
+        const currentSlide = activeSlideIndex();
+        indicators.forEach((indicator, index) => {
+            const isCurrentSlide = index === currentSlide;
+
+            indicator.setAttribute('aria-current', String(isCurrentSlide));
+            indicator.classList.toggle('is-active', isCurrentSlide);
+        });
     };
 
     const scrollByViewport = (direction) => {
@@ -56,11 +75,102 @@ document.querySelectorAll('[data-carousel]').forEach((carousel) => {
 
     previousButton.addEventListener('click', () => scrollByViewport(-1));
     nextButton.addEventListener('click', () => scrollByViewport(1));
+    indicators.forEach((indicator, index) => {
+        indicator.addEventListener('click', () => {
+            const item = carouselItems[index];
+
+            if (item instanceof HTMLElement) {
+                track.scrollTo({
+                    left: item.offsetLeft - carouselItems[0].offsetLeft,
+                    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+                });
+            }
+        });
+    });
     track.addEventListener('scroll', updateControls, { passive: true });
     window.addEventListener('resize', updateControls);
 
+    const autoplayDelay = Number(carousel.dataset.carouselAutoplay);
+
+    if (
+        Number.isFinite(autoplayDelay)
+        && autoplayDelay > 0
+        && carouselItems.length > 1
+        && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+        let autoplayTimer;
+        let autoplayPaused = false;
+
+        const stopAutoplay = () => {
+            window.clearInterval(autoplayTimer);
+            autoplayTimer = undefined;
+        };
+
+        const startAutoplay = () => {
+            stopAutoplay();
+
+            if (autoplayPaused || document.hidden) {
+                return;
+            }
+
+            autoplayTimer = window.setInterval(() => {
+                const nextSlide = (activeSlideIndex() + 1) % carouselItems.length;
+                const item = carouselItems[nextSlide];
+
+                if (item instanceof HTMLElement) {
+                    track.scrollTo({
+                        left: item.offsetLeft - carouselItems[0].offsetLeft,
+                        behavior: 'smooth',
+                    });
+                }
+            }, autoplayDelay);
+        };
+
+        carousel.addEventListener('pointerenter', () => {
+            autoplayPaused = true;
+            stopAutoplay();
+        });
+        carousel.addEventListener('pointerleave', () => {
+            autoplayPaused = false;
+            startAutoplay();
+        });
+        carousel.addEventListener('focusin', () => {
+            autoplayPaused = true;
+            stopAutoplay();
+        });
+        carousel.addEventListener('focusout', (event) => {
+            if (!(event.relatedTarget instanceof Node) || !carousel.contains(event.relatedTarget)) {
+                autoplayPaused = false;
+                startAutoplay();
+            }
+        });
+        document.addEventListener('visibilitychange', startAutoplay);
+
+        startAutoplay();
+    }
+
     updateControls();
 });
+
+const shopFilterToggle = document.querySelector('[data-shop-filter-toggle]');
+const shopFilterPanel = document.querySelector('[data-shop-filter-panel]');
+const shopCategorySelect = document.getElementById('shop-category');
+const shopSubcategorySelect = document.getElementById('shop-subcategory');
+
+if (shopFilterToggle instanceof HTMLButtonElement && shopFilterPanel instanceof HTMLElement) {
+    shopFilterToggle.addEventListener('click', () => {
+        const isExpanded = shopFilterToggle.getAttribute('aria-expanded') === 'true';
+
+        shopFilterToggle.setAttribute('aria-expanded', String(!isExpanded));
+        shopFilterPanel.classList.toggle('hidden', isExpanded);
+    });
+}
+
+if (shopCategorySelect instanceof HTMLSelectElement && shopSubcategorySelect instanceof HTMLSelectElement) {
+    shopCategorySelect.addEventListener('change', () => {
+        shopSubcategorySelect.value = '';
+    });
+}
 
 const storefrontMenuDialog = document.getElementById('storefront-menu-dialog');
 const storefrontMenuOpenButton = document.querySelector('[data-storefront-menu-open]');
@@ -72,12 +182,39 @@ if (
     && storefrontMenuCloseButton instanceof HTMLButtonElement
 ) {
     let previousBodyOverflow = '';
+    const mainMenuView = storefrontMenuDialog.querySelector('[data-storefront-menu-view="main"]');
+    const menuScrollContainer = storefrontMenuDialog.querySelector('[data-storefront-menu-scroll]');
+    let activeCategorySlug = null;
+
+    const showMainMenu = () => {
+        if (!(mainMenuView instanceof HTMLElement)) {
+            console.error('Storefront menu is missing its main menu view.');
+
+            return;
+        }
+
+        storefrontMenuDialog.querySelectorAll('[data-storefront-menu-view="subcategory"]').forEach((view) => {
+            if (view instanceof HTMLElement) {
+                view.hidden = true;
+            }
+        });
+        mainMenuView.hidden = false;
+        storefrontMenuDialog.querySelectorAll('[data-storefront-menu-category-open]').forEach((button) => {
+            button.setAttribute('aria-expanded', 'false');
+        });
+        activeCategorySlug = null;
+
+        if (menuScrollContainer instanceof HTMLElement) {
+            menuScrollContainer.scrollTop = 0;
+        }
+    };
 
     storefrontMenuOpenButton.addEventListener('click', () => {
         if (storefrontMenuDialog.open) {
             return;
         }
 
+        showMainMenu();
         previousBodyOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
         storefrontMenuDialog.showModal();
@@ -87,6 +224,48 @@ if (
     storefrontMenuCloseButton.addEventListener('click', () => storefrontMenuDialog.close());
 
     storefrontMenuDialog.addEventListener('click', (event) => {
+        if (event.target instanceof Element) {
+            const categoryButton = event.target.closest('[data-storefront-menu-category-open]');
+
+            if (categoryButton instanceof HTMLButtonElement) {
+                const categorySlug = categoryButton.dataset.categorySlug;
+                const categoryPanel = Array.from(storefrontMenuDialog.querySelectorAll('[data-storefront-menu-view="subcategory"]'))
+                    .find((view) => view instanceof HTMLElement && view.dataset.categorySlug === categorySlug);
+
+                if (!(categoryPanel instanceof HTMLElement) || !(mainMenuView instanceof HTMLElement)) {
+                    console.error('Storefront menu is missing a category subcategory panel.');
+
+                    return;
+                }
+
+                mainMenuView.hidden = true;
+                categoryPanel.hidden = false;
+                categoryButton.setAttribute('aria-expanded', 'true');
+                activeCategorySlug = categorySlug ?? null;
+
+                if (menuScrollContainer instanceof HTMLElement) {
+                    menuScrollContainer.scrollTop = 0;
+                }
+
+                categoryPanel.querySelector('[data-storefront-menu-back]')?.focus();
+
+                return;
+            }
+
+            const backButton = event.target.closest('[data-storefront-menu-back]');
+
+            if (backButton instanceof HTMLButtonElement) {
+                const previousCategorySlug = activeCategorySlug;
+
+                showMainMenu();
+                Array.from(storefrontMenuDialog.querySelectorAll('[data-storefront-menu-category-open]'))
+                    .find((button) => button instanceof HTMLButtonElement && button.dataset.categorySlug === previousCategorySlug)
+                    ?.focus();
+
+                return;
+            }
+        }
+
         const bounds = storefrontMenuDialog.getBoundingClientRect();
         const clickedOutsideDrawer = event.clientX < bounds.left
             || event.clientX > bounds.right
@@ -107,6 +286,7 @@ if (
 
     // The native dialog traps focus and returns it to the trigger when closed.
     storefrontMenuDialog.addEventListener('close', () => {
+        showMainMenu();
         document.body.style.overflow = previousBodyOverflow;
         storefrontMenuOpenButton.setAttribute('aria-expanded', 'false');
     });
@@ -317,6 +497,10 @@ if (storeSearchContainer instanceof HTMLElement) {
             categoryMenu.hidden = false;
             categoryToggle.setAttribute('aria-expanded', 'true');
             categoryOptions.find((option) => option.getAttribute('aria-selected') === 'true')?.focus();
+        });
+
+        categorySelect.addEventListener('change', () => {
+            storeSearchContainer.querySelector('[data-store-search-subcategory]')?.remove();
         });
 
         categoryMenu.addEventListener('click', (event) => {
