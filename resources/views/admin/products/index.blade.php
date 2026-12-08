@@ -223,6 +223,9 @@
                 <div x-show="currentTab === 'orders'" style="display: none;">
                     <div class="flex justify-between items-center mb-6">
                         <h2 class="text-2xl font-black text-gray-900">{{ __('Customer Orders List') }} ({{ __('Total') }}: {{ isset($orders) ? count($orders) : 0 }})</h2>
+                        <a href="{{ route('admin.orders.index') }}" class="rounded-lg bg-indigo-700 px-4 py-2 text-sm font-bold text-white transition hover:bg-indigo-800">
+                            {{ __('Manage delivery tracking') }}
+                        </a>
                     </div>
 
                     <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">

@@ -6,7 +6,7 @@
     <summary aria-label="{{ __('Language') }}: {{ $currentLanguage }}" class="cursor-pointer list-none rounded-lg border py-2 text-xs font-bold {{ $compactOnMobile ? 'px-2 sm:px-3' : 'px-3' }} {{ $onDark ? 'border-white/20 text-white hover:bg-white/10' : 'border-slate-300 text-slate-700 hover:bg-slate-100' }}">
         <span aria-hidden="true">🌐</span>
         @if ($compactOnMobile)
-            <span class="sm:hidden">{{ app()->getLocale() }}</span>
+            <span class="sm:hidden">{{ $currentLanguage }}</span>
             <span class="hidden sm:inline">{{ __('Language') }}: {{ $currentLanguage }}</span>
         @else
             {{ __('Language') }}: {{ $currentLanguage }}

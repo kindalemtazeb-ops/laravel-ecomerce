@@ -21,9 +21,25 @@
     <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <h2 class="mb-6 text-2xl font-black text-slate-950">{{ __('Customer Orders List') }}</h2>
 
+        <form action="{{ route('admin.orders.index') }}" method="GET" class="mb-6 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row">
+            <label for="tracking_number" class="sr-only">{{ __('Search tracking number') }}</label>
+            <input id="tracking_number" name="tracking_number" type="search" value="{{ request('tracking_number') }}" maxlength="14" placeholder="{{ __('Search tracking number') }}" class="min-w-0 flex-1 rounded-lg border-slate-300 text-sm focus:border-indigo-700 focus:ring-indigo-700">
+            <button type="submit" class="rounded-lg bg-indigo-700 px-5 py-2 text-sm font-bold text-white transition hover:bg-indigo-800">{{ __('Search') }}</button>
+            @if (request()->filled('tracking_number'))
+                <a href="{{ route('admin.orders.index') }}" class="rounded-lg border border-slate-300 px-5 py-2 text-center text-sm font-bold text-slate-700 transition hover:bg-slate-50">{{ __('Clear') }}</a>
+            @endif
+        </form>
+
         @if(session('success'))
             <div class="bg-green-100 text-green-700 p-4 rounded mb-4">
                 {{ session('success') }}
+            </div>
+        @endif
+        @if ($errors->any())
+            <div class="mb-4 rounded border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
+                @foreach ($errors->all() as $error)
+                    <p>{{ $error }}</p>
+                @endforeach
             </div>
         @endif
 
@@ -32,6 +48,7 @@
                 <thead class="bg-slate-50">
                     <tr>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{{ __('Order ID') }}</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{{ __('Delivery tracking') }}</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{{ __('Phone / Address / Items') }}</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{{ __('Total Amount') }}</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{{ __('Status') }}</th>
@@ -42,6 +59,41 @@
                     @foreach($orders as $order)
                         <tr>
                             <td class="px-6 py-4 whitespace-nowrap font-bold text-gray-900">#{{ $order->id }}</td>
+                            <td class="px-6 py-4 align-top text-sm">
+                                <p class="font-mono font-bold text-slate-900">{{ $order->tracking_number }}</p>
+                                <p class="mt-1 font-semibold text-indigo-800">{{ __($order->delivery_status) }}</p>
+                                <p class="mt-1 text-xs text-slate-600">{{ $order->current_location }}</p>
+                                <form action="{{ route('admin.orders.tracking.update', $order) }}" method="POST" class="mt-3 grid min-w-56 gap-2">
+                                    @csrf
+                                    @method('PUT')
+                                    <label for="delivery_status_{{ $order->id }}" class="sr-only">{{ __('Delivery status') }}</label>
+                                    <select id="delivery_status_{{ $order->id }}" name="delivery_status" required class="rounded-md border-gray-300 text-xs">
+                                        @foreach ($deliveryStatuses as $deliveryStatus)
+                                            <option value="{{ $deliveryStatus }}" @selected($order->delivery_status === $deliveryStatus)>{{ __($deliveryStatus) }}</option>
+                                        @endforeach
+                                    </select>
+                                    <label for="location_{{ $order->id }}" class="sr-only">{{ __('Current location') }}</label>
+                                    <input id="location_{{ $order->id }}" name="location" type="text" value="{{ $order->current_location }}" maxlength="255" required placeholder="{{ __('Current location') }}" class="rounded-md border-gray-300 text-xs">
+                                    <label for="description_{{ $order->id }}" class="sr-only">{{ __('Update note') }}</label>
+                                    <textarea id="description_{{ $order->id }}" name="description" rows="2" maxlength="1000" placeholder="{{ __('Update note') }}" class="rounded-md border-gray-300 text-xs"></textarea>
+                                    <button type="submit" class="rounded bg-teal-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-800">{{ __('Save tracking update') }}</button>
+                                </form>
+                                @if ($order->trackingEvents->isNotEmpty())
+                                    <details class="mt-3">
+                                        <summary class="cursor-pointer text-xs font-semibold text-slate-700">{{ __('Tracking history') }}</summary>
+                                        <ol class="mt-2 flex min-w-56 flex-col gap-2">
+                                            @foreach ($order->trackingEvents as $event)
+                                                <li class="text-xs text-slate-600">
+                                                    <strong class="text-slate-800">{{ __($event->status) }}</strong> · {{ $event->location }} · {{ $event->created_at->format('M d, Y H:i') }}
+                                                    @if ($event->description)
+                                                        <p class="mt-1">{{ $event->description }}</p>
+                                                    @endif
+                                                </li>
+                                            @endforeach
+                                        </ol>
+                                    </details>
+                                @endif
+                            </td>
                             <td class="px-6 py-4 text-sm text-gray-700">
                                 <span class="font-semibold">{{ __('Phone') }}:</span> {{ $order->phone }} <br>
                                 <span class="font-semibold">{{ __('Address') }}:</span> {{ $order->shipping_address }} <br>
@@ -103,6 +155,7 @@
                 </tbody>
             </table>
         </div>
+        <div class="mt-5">{{ $orders->links() }}</div>
     </main>
 
 </body>

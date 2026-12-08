@@ -9,6 +9,8 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\TrackingController;
+use App\Http\Controllers\Vendor\OrderController as VendorOrderController;
 use App\Http\Controllers\VendorOnboardingController;
 use App\Http\Controllers\VendorRegisterController;
 use App\Http\Controllers\VendorSetupController;
@@ -40,6 +42,9 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/shop', [HomeController::class, 'index'])->name('products.index');
 Route::get('/store', [HomeController::class, 'index'])->name('shop.index');
 Route::get('/product/{product:slug}', [ProductController::class, 'show'])->name('product.show');
+Route::get('/track-order', [TrackingController::class, 'index'])
+    ->middleware('throttle:30,1')
+    ->name('track-order.index');
 
 // 3. á‹¨ Shopping Cart (á‹¨áŒá‹¢ á‰…áˆ­áŒ«á‰µ) áˆ«á‹á‰¶á‰½
 Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
@@ -147,8 +152,11 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // ðŸ“¦ áŠ á‹µáˆšáŠ• á‹³áˆ½á‰¦áˆ­á‹µ (Products, Vendors, Users, Orders á‰ áŠ áŠ•á‹µ áˆ‹á‹­)
     Route::get('/products', [AdminProductController::class, 'index'])->name('products.index');
 
+    Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders.index');
+
     // ðŸ“¦ á‹¨áŠ¦áˆ­á‹°áˆ­ áˆµá‰´á‰°áˆµáŠ• áˆˆáˆ›áˆ»áˆ»áˆ
     Route::put('/orders/{id}/status', [AdminOrderController::class, 'updateStatus'])->name('orders.updateStatus');
+    Route::put('/orders/{order}/tracking', [AdminOrderController::class, 'updateTracking'])->name('orders.tracking.update');
 
     // Admin Products Management & Approval
     Route::get('/products/create', [AdminProductController::class, 'create'])->name('products.create');
@@ -186,6 +194,8 @@ Route::middleware(['auth', 'vendor.verification.complete', 'vendor.onboarding.co
     })->name('products');
 
     Route::middleware('vendor.approved')->group(function () {
+        Route::get('/orders', [VendorOrderController::class, 'index'])->name('orders.index');
+        Route::put('/orders/{order}/tracking', [VendorOrderController::class, 'updateTracking'])->name('orders.tracking.update');
         Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
         Route::post('/products', [ProductController::class, 'store'])->name('products.store');
         Route::get('/products/{id}/edit', [ProductController::class, 'vendorEdit'])->name('products.edit');

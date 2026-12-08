@@ -16,12 +16,12 @@
             </h1>
             
             <div class="flex items-center space-x-6">
-                <a href="{{ route('cart.index') }}" class="relative inline-flex items-center gap-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-5 py-2.5 rounded-xl font-bold transition">
+                <a href="{{ route('cart.index') }}" class="relative inline-flex items-center gap-2 rounded-xl bg-indigo-50 px-5 py-2.5 font-bold text-indigo-700 transition hover:bg-indigo-100">
                     <span>🛍️ Cart</span>
                     @php
-                        $cartCount = count(session('cart', []));
+                        $cartCount = collect(session('cart', []))->sum('quantity');
                     @endphp
-                    @if($cartCount > 0)
+                    @if ($cartCount > 0)
                         <span class="absolute -top-2 -right-2 bg-red-500 text-white text-xs w-6 h-6 rounded-full flex items-center justify-center font-extrabold shadow-md">
                             {{ $cartCount }}
                         </span>
@@ -84,10 +84,15 @@
                                     {{ number_format($product->price, 2) }} ETB
                                 </span>
                             </div>
-                            <a href="{{ route('cart.add', $product->id) }}"
-                               class="mt-3 block w-full rounded-full bg-indigo-700 px-4 py-2.5 text-center text-xs font-black text-white shadow-sm transition hover:bg-indigo-800 active:scale-[0.98]">
-                                ADD TO CART 🛒
+                            <a href="{{ route('product.show', ['product' => $product->slug]) }}" class="mt-2 block text-center text-xs font-bold text-indigo-700 hover:underline">
+                                {{ __('View details') }}
                             </a>
+                            <form action="{{ route('cart.add', $product->id) }}" method="POST" class="mt-3">
+                                @csrf
+                                <button type="submit" class="w-full rounded-full bg-indigo-700 px-4 py-2.5 text-center text-xs font-black text-white shadow-sm transition hover:bg-indigo-800 active:scale-[0.98]">
+                                    {{ __('Add to cart') }} 🛒
+                                </button>
+                            </form>
                         </div>
                     </div>
                 </div>

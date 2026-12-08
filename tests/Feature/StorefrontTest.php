@@ -7,8 +7,10 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
+use App\Models\Vendor;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -433,6 +435,53 @@ class StorefrontTest extends TestCase
 
         $this->get(route('product.show', ['product' => $pendingProduct->slug]))
             ->assertNotFound();
+    }
+
+    public function test_product_detail_shows_gallery_seller_stock_and_related_products(): void
+    {
+        Storage::fake('public');
+        $category = Category::create([
+            'name' => 'Home',
+            'slug' => 'home',
+        ]);
+        $seller = User::factory()->create();
+        $vendor = Vendor::create([
+            'user_id' => $seller->id,
+            'shop_name' => 'Local Home Shop',
+            'status' => 'approved',
+        ]);
+        $primaryImage = UploadedFile::fake()->create('primary.jpg', 10, 'image/jpeg')->store('products', 'public');
+        $galleryImage = UploadedFile::fake()->create('gallery.jpg', 10, 'image/jpeg')->store('products', 'public');
+        $product = Product::create([
+            'vendor_id' => $vendor->id,
+            'category_id' => $category->id,
+            'name' => 'Kitchen item with gallery',
+            'slug' => 'kitchen-item-with-gallery',
+            'description' => 'A detailed product description.',
+            'price' => 50,
+            'stock' => 4,
+            'image' => $primaryImage,
+            'gallery_images' => [$galleryImage],
+            'status' => 'approved',
+        ]);
+        Product::create([
+            'category_id' => $category->id,
+            'name' => 'Related kitchen item',
+            'slug' => 'related-kitchen-item',
+            'price' => 25,
+            'stock' => 2,
+            'status' => 'approved',
+        ]);
+
+        $this->get(route('product.show', ['product' => $product->slug]))
+            ->assertOk()
+            ->assertSee('A detailed product description.')
+            ->assertSee('Local Home Shop')
+            ->assertSee('In stock — 4 available')
+            ->assertSee(Storage::disk('public')->url($galleryImage), false)
+            ->assertSee(__('Related products'))
+            ->assertSee('Related kitchen item')
+            ->assertSee(__('View details'));
     }
 
     public function test_order_history_shows_product_names_for_the_signed_in_customer(): void

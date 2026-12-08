@@ -43,11 +43,17 @@ class ProductController extends Controller
             'stock' => ['required', 'integer', 'min:0'],
             'is_ad' => ['nullable', 'boolean'],
             'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif', 'max:2048'],
+            'images' => ['sometimes', 'array', 'max:5'],
+            'images.*' => ['image', 'mimes:jpeg,png,jpg,gif', 'max:2048'],
         ]);
 
         if ($request->hasFile('image')) {
             $validated['image'] = $request->file('image')->store('products', 'public');
         }
+        $validated['gallery_images'] = collect($request->file('images', []))
+            ->map(static fn ($image): string => $image->store('products', 'public'))
+            ->all();
+        unset($validated['images']);
 
         $validated['is_ad'] = $request->boolean('is_ad');
 
@@ -79,10 +85,26 @@ class ProductController extends Controller
             'stock' => ['required', 'integer', 'min:0'],
             'is_ad' => ['nullable', 'boolean'],
             'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif', 'max:2048'],
+            'images' => ['sometimes', 'array', 'max:5'],
+            'images.*' => ['image', 'mimes:jpeg,png,jpg,gif', 'max:2048'],
         ]);
+        $existingGalleryImages = is_array($product->gallery_images) ? $product->gallery_images : [];
+        $newGalleryImages = $request->file('images', []);
+        if (count($existingGalleryImages) + count($newGalleryImages) > 5) {
+            return back()->withErrors([
+                'images' => __('A product can have up to :count gallery images.', ['count' => 5]),
+            ]);
+        }
 
         $validated['slug'] = $this->uniqueSlug($validated['name'], $product);
         $validated['is_ad'] = $request->boolean('is_ad');
+        $validated['gallery_images'] = array_merge(
+            $existingGalleryImages,
+            collect($newGalleryImages)
+                ->map(static fn ($image): string => $image->store('products', 'public'))
+                ->all(),
+        );
+        unset($validated['images']);
 
         if ($request->hasFile('image')) {
             $imagePath = $request->file('image')->store('products', 'public');
@@ -114,6 +136,9 @@ class ProductController extends Controller
 
         if ($product->image) {
             Storage::disk('public')->delete($product->image);
+        }
+        foreach ($product->gallery_images ?? [] as $galleryImage) {
+            Storage::disk('public')->delete($galleryImage);
         }
 
         $product->delete();

@@ -3,99 +3,119 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class CartController extends Controller
 {
-    private function availableStock(Product $product): int
+    public function index(): View
     {
-        return (int) ($product->stock ?? $product->quantity ?? 0);
-    }
+        $cart = session('cart', []);
+        $cartProducts = Product::query()
+            ->whereKey(array_keys($cart))
+            ->get()
+            ->keyBy('id');
+        $cartIsAvailable = $cart !== [] && $cartProducts->count() === count($cart);
 
-    // 1. የካርት ገጹን ማሳያ
-    public function index()
-    {
-        $cart = session()->get('cart', []);
+        foreach ($cart as $id => $details) {
+            $product = $cartProducts->get($id);
+            $quantity = is_array($details)
+                ? filter_var($details['quantity'] ?? null, FILTER_VALIDATE_INT)
+                : false;
 
-        return view('cart.index', compact('cart'));
-    }
-
-    // 2. ዕቃ ወደ ካርት መጨመሪያ
-    public function add(Request $request, $id)
-    {
-        $product = Product::findOrFail($id);
-        $maxStock = $this->availableStock($product);
-
-        if ($maxStock <= 0) {
-            return redirect()->back()->with('error', 'ይህ እቃ አሁን ክምችት ላይ የለም (Out of stock)።');
+            if (! $product || $product->status !== 'approved' || $quantity === false || $quantity < 1 || $quantity > $product->stock) {
+                $cartIsAvailable = false;
+            }
         }
 
-        $cart = session()->get('cart', []);
-        $currentQty = isset($cart[$id]) ? (int) $cart[$id]['quantity'] : 0;
-        $requestedAdd = max(1, (int) $request->input('quantity', 1));
-        $newQty = $currentQty + $requestedAdd;
+        return view('cart.index', compact('cart', 'cartProducts', 'cartIsAvailable'));
+    }
 
-        if ($newQty > $maxStock) {
-            return redirect()->back()->with(
-                'error',
-                "በክምችት ያለው ብዛት {$maxStock} ብቻ ነው። ከ {$maxStock} በላይ ማዘዝ አይቻልም።"
-            );
+    public function add(Request $request, int $id): RedirectResponse
+    {
+        $product = Product::findOrFail($id);
+        abort_unless($product->status === 'approved', 404);
+
+        $validated = $request->validate([
+            'quantity' => ['sometimes', 'required', 'integer', 'min:1'],
+        ], [
+            'quantity.required' => __('Enter a valid quantity.'),
+            'quantity.integer' => __('Enter a valid quantity.'),
+            'quantity.min' => __('Enter a valid quantity.'),
+        ]);
+        $requestedQuantity = (int) ($validated['quantity'] ?? 1);
+        $cart = session('cart', []);
+        $currentQuantity = (int) ($cart[$id]['quantity'] ?? 0);
+
+        if ($product->stock < $currentQuantity + $requestedQuantity) {
+            return back()->withErrors([
+                'quantity' => __('Only :count available in stock.', ['count' => $product->stock]),
+            ]);
         }
 
         $cart[$id] = [
             'name' => $product->name,
-            'quantity' => $newQty,
+            'quantity' => $currentQuantity + $requestedQuantity,
             'price' => $product->price,
             'image' => $product->image,
         ];
 
         session()->put('cart', $cart);
 
-        return redirect()->back()->with('success', 'The item was added into the cart');
+        return back()->with('success', __('Product added to cart.'));
     }
 
-    // 3. የካርት ብዛት ማዘመኛ (Update)
-    public function update(Request $request, $id)
+    public function update(Request $request, int $id): RedirectResponse
     {
-        $request->validate([
+        $validated = $request->validate([
             'quantity' => ['required', 'integer', 'min:1'],
+        ], [
+            'quantity.required' => __('Enter a valid quantity.'),
+            'quantity.integer' => __('Enter a valid quantity.'),
+            'quantity.min' => __('Enter a valid quantity.'),
         ]);
 
-        $product = Product::findOrFail($id);
-        $maxStock = $this->availableStock($product);
+        $cart = session('cart', []);
 
-        if ($maxStock <= 0) {
-            return back()->with('error', 'ይህ እቃ አሁን ክምችት ላይ የለም (Out of stock)።');
+        if (! isset($cart[$id])) {
+            return back()->with('error', __('This product is no longer available.'));
         }
 
-        if ((int) $request->quantity > $maxStock) {
-            return back()->with(
-                'error',
-                "በክምችት ያለው ብዛት {$maxStock} ብቻ ነው። ከ {$maxStock} በላይ ማዘዝ አይቻልም።"
-            );
+        $product = Product::find($id);
+
+        if (! $product || $product->status !== 'approved') {
+            return back()->with('error', __('This product is no longer available.'));
         }
 
-        $cart = session()->get('cart', []);
-        if (isset($cart[$id])) {
-            $cart[$id]['quantity'] = (int) $request->quantity;
-            $cart[$id]['price'] = $product->price;
+        if ((int) $validated['quantity'] > $product->stock) {
+            return back()->withErrors([
+                'quantity' => __('Only :count available in stock.', ['count' => $product->stock]),
+            ]);
+        }
+
+        $cart[$id] = [
+            'name' => $product->name,
+            'quantity' => (int) $validated['quantity'],
+            'price' => $product->price,
+            'image' => $product->image,
+        ];
+        session()->put('cart', $cart);
+
+        return back()->with('success', __('Cart updated.'));
+    }
+
+    public function remove(int $id): RedirectResponse
+    {
+        $cart = session('cart', []);
+        unset($cart[$id]);
+
+        if ($cart === []) {
+            session()->forget('cart');
+        } else {
             session()->put('cart', $cart);
         }
 
-        return back()->with('success', 'የእቃ ብዛት በትክክል ተዘምኗል።');
-    }
-
-    // 4. ዕቃ ከካርት ማጥፊያ (Remove)
-    public function remove($id)
-    {
-        if ($id) {
-            $cart = session()->get('cart', []);
-            if (isset($cart[$id])) {
-                unset($cart[$id]);
-                session()->put('cart', $cart);
-            }
-        }
-
-        return redirect()->back()->with('success', 'Product removed successfully');
+        return back()->with('success', __('Product removed from cart.'));
     }
 }

@@ -85,6 +85,40 @@ class VendorVerificationFlowTest extends TestCase
             ->assertSee($code);
     }
 
+    public function test_phone_verification_lists_and_accepts_all_configured_country_codes_with_ethiopia_default(): void
+    {
+        $user = User::factory()->create([
+            'role' => 'vendor',
+            'email_verified_at' => now(),
+        ]);
+
+        $response = $this->actingAs($user)
+            ->withSession(['locale' => 'am'])
+            ->get(route('vendor.verification.phone'))
+            ->assertOk()
+            ->assertSee('የሞባይል ቁጥር ያክሉ')
+            ->assertSee('value="+251" selected', false)
+            ->assertSee('Ethiopia (+251)');
+
+        $this->assertSame(
+            count(config('countries.dial_codes')),
+            substr_count($response->getContent(), '<option value='),
+        );
+
+        $this->withSession(['locale' => 'am'])
+            ->post(route('vendor.verification.phone.send'), [
+                'country_code' => '+263',
+                'phone' => '771234567',
+            ])->assertRedirect(route('vendor.verification.phone-code', absolute: false))
+            ->assertSessionHas('success', 'የማረጋገጫ ኮድ ወደ ሞባይል ቁጥርዎ ተልኳል።');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'vendor_phone_country_code' => '+263',
+            'vendor_phone_number' => '771234567',
+        ]);
+    }
+
     public function test_vendor_can_resend_and_change_their_unverified_email(): void
     {
         $user = $this->createVendorAccount('old-email@example.com');

@@ -44,7 +44,7 @@ class AuthenticatedSessionController extends Controller
         }
 
         // ተራ ተጠቃሚ (Customer) ከሆነ ወደ መደበኛው ዳሽቦርድ
-        return redirect()->route('dashboard');
+        return redirect()->intended(route('dashboard', absolute: false));
     }
 
     /**

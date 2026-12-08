@@ -12,6 +12,7 @@
             <ul class="mt-3 flex flex-col gap-2 text-sm">
                 <li><a href="{{ route('products.index') }}" class="inline-flex rounded-sm transition-colors hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950">{{ __('All products') }}</a></li>
                 <li><a href="{{ route('cart.index') }}" class="inline-flex rounded-sm transition-colors hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950">{{ __('Shopping cart') }}</a></li>
+                <li><a href="{{ route('track-order.index') }}" class="inline-flex rounded-sm transition-colors hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950">{{ __('Track an order') }}</a></li>
                 @auth
                     <li><a href="{{ route('orders.index') }}" class="inline-flex rounded-sm transition-colors hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950">{{ __('My orders') }}</a></li>
                 @else

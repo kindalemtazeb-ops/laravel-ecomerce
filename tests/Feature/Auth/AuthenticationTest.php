@@ -45,6 +45,39 @@ class AuthenticationTest extends TestCase
         $response->assertRedirect(route('dashboard', absolute: false));
     }
 
+    public function test_customer_login_redirects_to_the_intended_page(): void
+    {
+        $user = User::factory()->create();
+
+        $this->get(route('checkout.index'))
+            ->assertRedirect(route('login', absolute: false));
+
+        $this->post(route('login'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertRedirect(route('checkout.index', absolute: false));
+
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_customer_registration_redirects_to_the_intended_checkout_page(): void
+    {
+        $this->get(route('checkout.index'))
+            ->assertRedirect(route('login', absolute: false));
+
+        $this->get(route('register'))
+            ->assertOk();
+
+        $this->post(route('register'), [
+            'name' => 'New Shopper',
+            'email' => 'new-shopper@example.com',
+            'password' => 'StrongPassword123!',
+            'password_confirmation' => 'StrongPassword123!',
+        ])->assertRedirect(route('checkout.index', absolute: false));
+
+        $this->assertAuthenticated();
+    }
+
     public function test_users_can_not_authenticate_with_invalid_password(): void
     {
         $user = User::factory()->create();

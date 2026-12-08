@@ -1,15 +1,16 @@
 @php
+    $progress = $isApproved ? 100 : (($currentStep - 1) * 25);
     $steps = [
-        ['number' => 1, 'label' => 'Create Account'],
-        ['number' => 2, 'label' => 'Verify Security'],
-        ['number' => 3, 'label' => 'Pay 500 ETB'],
-        ['number' => 4, 'label' => 'Admin Approval'],
+        ['number' => 1, 'label' => __('Create account')],
+        ['number' => 2, 'label' => __('Verify security')],
+        ['number' => 3, 'label' => __('Pay 500 ETB')],
+        ['number' => 4, 'label' => __('Admin approval')],
     ];
 @endphp
 
-<nav class="mb-8" aria-label="Vendor setup progress">
+<nav class="mb-8" aria-label="{{ __('Vendor setup progress') }}">
     <p class="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-slate-500">
-        Seller setup <span class="px-1 text-slate-300">/</span> Step {{ $currentStep }} of 4
+        {{ __('Seller setup') }} <span class="px-1 text-slate-300">/</span> {{ __('Step :current of 4', ['current' => $currentStep]) }}
     </p>
     <ol class="grid grid-cols-2 gap-3 sm:grid-cols-4">
         @foreach ($steps as $step)
@@ -30,4 +31,5 @@
             </li>
         @endforeach
     </ol>
+    <p class="mt-2 text-right text-xs font-semibold text-slate-600">{{ __(':progress% complete', ['progress' => $progress]) }}</p>
 </nav>

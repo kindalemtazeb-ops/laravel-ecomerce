@@ -21,6 +21,15 @@
             <p class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">{{ session('error') }}</p>
         </div>
     @endif
+    @if ($errors->any())
+        <div class="mx-auto mt-4 max-w-7xl px-4 sm:px-6 lg:px-8" role="alert">
+            <ul class="list-inside list-disc rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
     <main>
         <section class="bg-[#e3e6e6]">
@@ -126,15 +135,19 @@
                     <div id="showcase-cards-track" data-carousel-track data-carousel-layout="showcase" dir="ltr" role="list" tabindex="0" aria-label="{{ __('Shop by category') }}" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         @foreach ($showcaseCards as $showcaseCard)
                             <article data-carousel-item role="listitem" dir="auto" class="flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-                                <div class="mb-4 flex items-start justify-between gap-2">
-                                    <h2 class="text-lg font-extrabold leading-tight text-slate-900">{{ $showcaseCard['title'] }}</h2>
-                                    <a href="{{ route('products.index') }}" class="shrink-0 text-xs font-bold text-teal-800 transition hover:text-teal-950">{{ __('Browse all') }} <span aria-hidden="true">&rarr;</span></a>
+                                <div class="mb-4">
+                                    <a href="{{ route('products.index', request()->only(['search', 'category'])) }}" class="group flex min-w-0 items-center justify-between gap-3 text-slate-900 transition hover:text-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">
+                                        <h2 class="text-lg font-extrabold leading-tight">{{ $showcaseCard['title'] }}</h2>
+                                        <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path d="m9 18 6-6-6-6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                                        </svg>
+                                    </a>
                                 </div>
 
                                 <div class="grid flex-1 content-center grid-cols-2 gap-3">
                                     @foreach ($showcaseCard['categories'] ?? [] as $showcaseCategory)
                                         @foreach ($showcaseCategory->products as $showcaseProduct)
-                                            <a href="{{ route('products.index', ['category' => $showcaseCategory->slug]) }}"
+                                            <a href="{{ route('products.index', request()->only('search') + ['category' => $showcaseCategory->slug]) }}"
                                                class="group min-w-0"
                                                aria-label="{{ __('Shop :category', ['category' => __($showcaseCategory->name)]) }}: {{ $showcaseProduct->name }}">
                                                 <div class="flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-white p-2">
@@ -177,7 +190,12 @@
                             <span class="inline-flex items-center rounded-full bg-amber-300 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-slate-950">
                                 {{ __('Sponsored') }}
                             </span>
-                            <h2 id="sponsored-heading" class="mt-1 text-xl font-extrabold text-slate-950">{{ __('Featured & Sponsored Products') }}</h2>
+                            <a href="{{ route('products.index', request()->only(['search', 'category'])) }}" class="group inline-flex items-center gap-2 text-slate-950 transition hover:text-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">
+                                <h2 id="sponsored-heading" class="mt-1 text-xl font-extrabold">{{ __('Featured & Sponsored Products') }}</h2>
+                                <svg class="mt-1 h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="m9 18 6-6-6-6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                                </svg>
+                            </a>
                         </div>
                     </div>
 
@@ -236,6 +254,10 @@
 
                                         <p class="mt-1 text-[11px] font-semibold text-emerald-700">{{ __('In stock') }}</p>
 
+                                        <a href="{{ route('product.show', ['product' => $adProduct->slug]) }}" class="mt-2 text-center text-xs font-bold text-indigo-700 hover:underline">
+                                            {{ __('View details') }}
+                                        </a>
+
                                         <form action="{{ route('cart.add', $adProduct->id) }}" method="POST" class="mt-auto pt-3">
                                             @csrf
                                             <button type="submit" class="w-full rounded-full border border-amber-400 bg-amber-300 px-3 py-2 text-xs font-extrabold text-slate-900 transition hover:bg-amber-400 sm:text-sm">
@@ -254,15 +276,20 @@
         <section id="products-section" data-carousel class="mx-auto max-w-7xl px-4 pb-14 sm:px-6 lg:px-8" aria-labelledby="products-heading">
             <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
                 <div>
-                    <h2 id="products-heading" class="mt-1 text-2xl font-extrabold">
-                        @if (request('search'))
-                            {{ __('Results for “:search”', ['search' => request('search')]) }}
-                        @elseif (request('category'))
-                            {{ $categories->firstWhere('slug', request('category'))?->name ?? __('Products') }}
-                        @else
-                            {{ __('Popular products') }}
-                        @endif
-                    </h2>
+                    <a href="{{ route('products.index', request()->only(['search', 'category'])) }}" class="group inline-flex items-center gap-2 text-slate-900 transition hover:text-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">
+                        <h2 id="products-heading" class="mt-1 text-2xl font-extrabold">
+                            @if (request('search'))
+                                {{ __('Results for “:search”', ['search' => request('search')]) }}
+                            @elseif (request('category'))
+                                {{ $categories->firstWhere('slug', request('category'))?->name ?? __('Products') }}
+                            @else
+                                {{ __('Popular products') }}
+                            @endif
+                        </h2>
+                        <svg class="mt-1 h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="m9 18 6-6-6-6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                        </svg>
+                    </a>
                 </div>
                 <div class="flex items-center gap-3">
                     <p class="text-sm text-slate-500">{{ trans_choice(':count item|:count items', $products->total(), ['count' => $products->total()]) }}</p>
@@ -334,6 +361,10 @@
                                     @else
                                         <p class="mt-1 text-xs font-semibold text-rose-600">{{ __('Out of stock') }}</p>
                                     @endif
+
+                                    <a href="{{ route('product.show', ['product' => $product->slug]) }}" class="mt-2 text-center text-xs font-bold text-indigo-700 hover:underline">
+                                        {{ __('View details') }}
+                                    </a>
 
                                     <form action="{{ route('cart.add', $product->id) }}" method="POST" class="mt-auto pt-4">
                                         @csrf

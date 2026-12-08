@@ -90,7 +90,7 @@
                         <span class="font-bold">{{ __('Account') }}</span>
                     </a>
                 @endauth
-                <a href="{{ route('orders.index') }}" class="rounded py-1 leading-tight hover:text-amber-300 sm:px-1">
+                <a href="{{ route('track-order.index') }}" class="rounded py-1 leading-tight hover:text-amber-300 sm:px-1">
                     <span class="hidden text-[10px] text-slate-300 lg:block">{{ __('Returns &') }}</span>
                     <span class="font-bold">{{ __('Orders') }}</span>
                 </a>
@@ -178,7 +178,10 @@
                     <a href="{{ route('products.index') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __("Today's Deals") }}</a>
                     <a href="{{ route('vendor.register') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Sell on HabeshaCart') }}</a>
                     <a href="{{ route('cart.index') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Shopping cart') }}</a>
+                    <a href="{{ route('track-order.index') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Track an order') }}</a>
+                    @auth
                     <a href="{{ route('orders.index') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Orders') }}</a>
+                    @endauth
                 </section>
 
                 <section aria-labelledby="storefront-menu-help" class="py-3">

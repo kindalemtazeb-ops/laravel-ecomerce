@@ -12,15 +12,6 @@ use Illuminate\View\View;
 
 class VendorVerificationController extends Controller
 {
-    private const COUNTRY_CODES = [
-        '+251' => 'Ethiopia +251',
-        '+1' => 'United States / Canada +1',
-        '+44' => 'United Kingdom +44',
-        '+254' => 'Kenya +254',
-        '+971' => 'United Arab Emirates +971',
-        '+966' => 'Saudi Arabia +966',
-    ];
-
     public function showEmail(Request $request): View|RedirectResponse
     {
         $user = $this->vendor($request);
@@ -47,7 +38,7 @@ class VendorVerificationController extends Controller
 
         if (! $verification->verifyEmailCode($user, (string) $request->input('code'))) {
             return back()->withErrors([
-                'code' => 'That code is invalid or expired. Request a new code and try again.',
+                'code' => __('That code is invalid or expired. Request a new code and try again.'),
             ]);
         }
 
@@ -56,7 +47,7 @@ class VendorVerificationController extends Controller
         }
 
         return redirect()->route('vendor.verification.phone')
-            ->with('success', 'Email verified. Add a mobile number to continue.');
+            ->with('success', __('Email verified. Add a mobile number to continue.'));
     }
 
     public function resendEmail(Request $request, VendorVerificationService $verification): RedirectResponse
@@ -69,7 +60,7 @@ class VendorVerificationController extends Controller
 
         $code = $verification->issueEmailCode($user);
         $response = redirect()->route('vendor.verification.email')
-            ->with('success', 'A new verification code has been sent to your email.');
+            ->with('success', __('A new verification code has been sent to your email.'));
 
         return $verification->canPreviewEmailCode()
             ? $response->with('vendor_otp_preview', $code)
@@ -121,7 +112,7 @@ class VendorVerificationController extends Controller
 
         $code = $verification->issueEmailCode($user);
         $response = redirect()->route('vendor.verification.email')
-            ->with('success', 'Your email was updated. A new verification code has been sent.');
+            ->with('success', __('Your email was updated. A new verification code has been sent.'));
 
         return $verification->canPreviewEmailCode()
             ? $response->with('vendor_otp_preview', $code)
@@ -141,7 +132,7 @@ class VendorVerificationController extends Controller
         }
 
         return view('vendor.verification.phone', [
-            'countryCodes' => self::COUNTRY_CODES,
+            'countryCodes' => config('countries.dial_codes', []),
             'phoneCountryCode' => $user->vendor_phone_country_code ?? '+251',
             'phoneNumber' => $user->vendor_phone_number,
             'showCodePreview' => app(VendorVerificationService::class)->canPreviewSmsCode(),
@@ -161,7 +152,11 @@ class VendorVerificationController extends Controller
         }
 
         $validated = $request->validate([
-            'country_code' => ['required', Rule::in(array_keys(self::COUNTRY_CODES))],
+            'country_code' => [
+                'required',
+                'string',
+                Rule::in(array_column(config('countries.dial_codes', []), 'code')),
+            ],
             'phone' => ['required', 'string', 'regex:/^[0-9]{7,15}$/'],
         ]);
 
@@ -184,12 +179,12 @@ class VendorVerificationController extends Controller
 
         if ($code === null) {
             return back()->withErrors([
-                'phone' => 'SMS delivery is not configured for this environment. Please contact support to complete phone verification.',
+                'phone' => __('SMS delivery is not configured for this environment. Please contact support to complete phone verification.'),
             ]);
         }
 
         $response = redirect()->route('vendor.verification.phone-code')
-            ->with('success', 'A verification code has been sent to your mobile number.');
+            ->with('success', __('A verification code has been sent to your mobile number.'));
 
         return $response->with('vendor_otp_preview', $code);
     }
@@ -231,14 +226,14 @@ class VendorVerificationController extends Controller
             || ! $verification->verifyPhoneCode($user, (string) $request->input('code'))
         ) {
             return back()->withErrors([
-                'code' => 'That code is invalid or expired. Request a new code and try again.',
+                'code' => __('That code is invalid or expired. Request a new code and try again.'),
             ]);
         }
 
         $user->forceFill(['vendor_phone_verified_at' => now()])->save();
 
         return redirect()->route('vendor.verification.two-factor')
-            ->with('success', 'Mobile number verified. Enroll a 2-Step Verification method.');
+            ->with('success', __('Mobile number verified. Enroll a 2-Step Verification method.'));
     }
 
     public function resendPhoneCode(Request $request, VendorVerificationService $verification): RedirectResponse
@@ -257,12 +252,12 @@ class VendorVerificationController extends Controller
 
         if ($code === null) {
             return back()->withErrors([
-                'code' => 'SMS delivery is not configured for this environment. Please contact support.',
+                'code' => __('SMS delivery is not configured for this environment. Please contact support.'),
             ]);
         }
 
         return redirect()->route('vendor.verification.phone-code')
-            ->with('success', 'A new verification code has been sent.')
+            ->with('success', __('A new verification code has been sent.'))
             ->with('vendor_otp_preview', $code);
     }
 
@@ -315,12 +310,12 @@ class VendorVerificationController extends Controller
 
             if ($code === null) {
                 return back()->withErrors([
-                    'method' => 'SMS delivery is not configured for this environment. Please contact support.',
+                    'method' => __('SMS delivery is not configured for this environment. Please contact support.'),
                 ]);
             }
 
             return redirect()->route('vendor.verification.two-factor-mobile')
-                ->with('success', 'A 2-Step Verification code has been sent to your verified mobile number.')
+                ->with('success', __('A 2-Step Verification code has been sent to your verified mobile number.'))
                 ->with('vendor_otp_preview', $code);
         }
 
@@ -379,12 +374,12 @@ class VendorVerificationController extends Controller
 
         if ($code === null) {
             return back()->withErrors([
-                'code' => 'SMS delivery is not configured for this environment. Please contact support.',
+                'code' => __('SMS delivery is not configured for this environment. Please contact support.'),
             ]);
         }
 
         return redirect()->route('vendor.verification.two-factor-mobile')
-            ->with('success', 'A new 2-Step Verification code has been sent.')
+            ->with('success', __('A new 2-Step Verification code has been sent.'))
             ->with('vendor_otp_preview', $code);
     }
 
@@ -403,14 +398,14 @@ class VendorVerificationController extends Controller
             || ! $verification->verifyTwoFactorCode($user, (string) $request->input('code'))
         ) {
             return back()->withErrors([
-                'code' => 'That code is invalid or expired. Request a new code and try again.',
+                'code' => __('That code is invalid or expired. Request a new code and try again.'),
             ]);
         }
 
         $user->forceFill(['two_factor_verified' => true])->save();
 
         return redirect()->route('vendor.onboarding.welcome')
-            ->with('success', 'Security verification is complete. Continue with seller onboarding.');
+            ->with('success', __('Security verification is complete. Continue with seller onboarding.'));
     }
 
     public function showAuthenticator(Request $request, VendorVerificationService $verification): View|RedirectResponse
@@ -461,14 +456,14 @@ class VendorVerificationController extends Controller
             || ! $verification->verifyAuthenticatorCode($user, (string) $request->input('code'))
         ) {
             return back()->withErrors([
-                'code' => 'That authenticator code is invalid. Check your device clock and try again.',
+                'code' => __('That authenticator code is invalid. Check your device clock and try again.'),
             ]);
         }
 
         $user->forceFill(['two_factor_verified' => true])->save();
 
         return redirect()->route('vendor.onboarding.welcome')
-            ->with('success', 'Security verification is complete. Continue with seller onboarding.');
+            ->with('success', __('Security verification is complete. Continue with seller onboarding.'));
     }
 
     private function vendor(Request $request): User

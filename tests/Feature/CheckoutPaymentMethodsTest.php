@@ -47,30 +47,31 @@ class CheckoutPaymentMethodsTest extends TestCase
         $product = $this->createProductWithStock();
 
         $paymentMethodLabel = $paymentMethod === 'cbe_birr' ? __('CBE Birr') : __('Bank transfer');
+        $cart = [
+            $product->id => [
+                'name' => $product->name,
+                'price' => $product->price,
+                'quantity' => 1,
+            ],
+        ];
 
         $this->get(route('home'))
             ->assertOk()
             ->assertSee($paymentMethodLabel);
 
         $this->actingAs($user)
+            ->withSession(['cart' => $cart])
             ->get(route('checkout.index'))
             ->assertOk()
             ->assertSee('value="'.$paymentMethod.'"', false)
             ->assertSee($paymentDetails['account_number']);
 
-        $this->withSession([
-            'cart' => [
-                $product->id => [
-                    'name' => $product->name,
-                    'price' => $product->price,
-                    'quantity' => 1,
-                ],
-            ],
-        ])->post(route('checkout.store'), [
-            'shipping_address' => 'Addis Ababa',
-            'phone' => '0912345678',
-            'payment_method' => $paymentMethod,
-        ])->assertRedirect(route('orders.index', absolute: false))
+        $this->withSession(['cart' => $cart])
+            ->post(route('checkout.store'), [
+                'shipping_address' => 'Addis Ababa',
+                'phone' => '0912345678',
+                'payment_method' => $paymentMethod,
+            ])->assertRedirect(route('orders.index', absolute: false))
             ->assertSessionHas('success')
             ->assertSessionMissing('cart');
 

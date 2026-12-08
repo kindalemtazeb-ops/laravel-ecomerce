@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ __('My orders') }} - F-Commerce</title>
+    <title>{{ __('My orders') }} - HabeshaCart</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-gradient-to-br from-gray-50 via-gray-100 to-indigo-50 min-h-screen font-sans">
@@ -26,6 +26,7 @@
         </div>
 
         @forelse($orders as $order)
+            @php($orderStatus = ucfirst(strtolower($order->status)))
             <div class="bg-white shadow-xl rounded-2xl p-6 md:p-8 mb-6 border border-gray-100 transition duration-300 hover:shadow-2xl">
                 
                 <!-- Order Top Bar -->
@@ -33,12 +34,15 @@
                     <div>
                         <span class="text-xs uppercase tracking-wider text-gray-400 font-semibold block">{{ __('Order ID') }}</span>
                         <span class="text-lg font-extrabold text-gray-900">#{{ $order->id }}</span>
-                        <span class="text-xs text-gray-500 ml-0 sm:ml-4 block sm:inline mt-1 sm:mt-0">📅 {{ $order->created_at->format('M d, Y - H:i') }}</span>
+                        <span class="text-xs text-gray-500 ml-0 sm:ml-4 block sm:inline mt-1 sm:mt-0">📅 {{ $order->created_at->locale(app()->getLocale())->translatedFormat('M d, Y - H:i') }}</span>
                     </div>
-                    <div>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <a href="{{ route('track-order.index', ['tracking_number' => $order->tracking_number]) }}" class="rounded-lg bg-indigo-700 px-4 py-2 text-xs font-bold text-white transition hover:bg-indigo-800">
+                            {{ __('Track order') }} · {{ $order->tracking_number }}
+                        </a>
                         <span class="px-4 py-1.5 text-xs font-bold rounded-full uppercase tracking-wider border shadow-sm
-                            {{ strtolower($order->status) == 'pending' ? 'bg-yellow-50 text-yellow-800 border-yellow-200' : 'bg-green-50 text-green-800 border-green-200' }}">
-                            {{ ucfirst($order->status) }}
+                            {{ $orderStatus === 'Pending' ? 'bg-yellow-50 text-yellow-800 border-yellow-200' : ($orderStatus === 'Cancelled' ? 'bg-red-50 text-red-800 border-red-200' : 'bg-green-50 text-green-800 border-green-200') }}">
+                            {{ __($orderStatus) }}
                         </span>
                     </div>
                 </div>
@@ -70,7 +74,7 @@
                             @endif
                         </p>
 
-                        @if (strtolower($order->status) === 'pending' && isset($manualPaymentMethods[$order->payment_method]))
+                        @if ($orderStatus === 'Pending' && isset($manualPaymentMethods[$order->payment_method]))
                             @php($paymentDetails = $manualPaymentMethods[$order->payment_method])
                             <div class="mt-3 rounded-lg bg-amber-50 p-3 text-slate-700">
                                 <p class="font-bold text-amber-900">{{ __('Payment awaiting confirmation') }}</p>

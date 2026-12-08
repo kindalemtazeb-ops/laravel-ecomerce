@@ -16,7 +16,7 @@
             </div>
 
             @if ($errors->any())
-                <div class="mb-4 bg-red-50 border-l-4 border-red-500 text-red-700 p-4 rounded">
+                <div class="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
                     <ul>
                         @foreach ($errors->all() as $error)
                             <li>{{ $error }}</li>
@@ -30,15 +30,15 @@
                 @method('PUT')
 
                 <div class="mb-4">
-                    <label class="block text-gray-700 font-medium mb-2">የምርቱ ስም (Product Name)</label>
-                    <input type="text" name="name" value="{{ old('name', $product->name) }}" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    <label for="name" class="mb-2 block font-medium text-gray-700">Product Name</label>
+                    <input id="name" type="text" name="name" value="{{ old('name', $product->name) }}" maxlength="255" class="w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
                 </div>
 
                 <div class="mb-4">
-                    <label class="block text-gray-700 font-medium mb-2">ካቴጎሪ (Category)</label>
-                    <select name="category_id" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    <label for="category_id" class="mb-2 block font-medium text-gray-700">Category</label>
+                    <select id="category_id" name="category_id" class="w-full rounded-lg border bg-white px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
                         @foreach($categories as $category)
-                            <option value="{{ $category->id }}" {{ $product->category_id == $category->id ? 'selected' : '' }}>
+                            <option value="{{ $category->id }}" @selected((string) old('category_id', $product->category_id) === (string) $category->id)>
                                 {{ $category->name }}
                             </option>
                         @endforeach
@@ -46,18 +46,18 @@
                 </div>
 
                 <div class="mb-4">
-                    <label class="block text-gray-700 font-medium mb-2">ዋጋ በብር (Price)</label>
-                    <input type="number" step="0.01" name="price" value="{{ old('price', $product->price) }}" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    <label for="price" class="mb-2 block font-medium text-gray-700">Price (ETB)</label>
+                    <input id="price" type="number" min="0" step="0.01" name="price" value="{{ old('price', $product->price) }}" class="w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
                 </div>
 
                 <div class="mb-4">
-                    <label class="block text-gray-700 font-medium mb-2">ብዛት / ስታክ (Stock)</label>
-                    <input type="number" name="stock" value="{{ old('stock', $product->stock) }}" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    <label for="stock" class="mb-2 block font-medium text-gray-700">Stock Quantity</label>
+                    <input id="stock" type="number" min="0" step="1" name="stock" value="{{ old('stock', $product->stock) }}" class="w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
                 </div>
 
                 <div class="mb-4">
-                    <label class="block text-gray-700 font-medium mb-2">መግለጫ (Description)</label>
-                    <textarea name="description" rows="4" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">{{ old('description', $product->description) }}</textarea>
+                    <label for="description" class="mb-2 block font-medium text-gray-700">Description</label>
+                    <textarea id="description" name="description" rows="4" class="w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">{{ old('description', $product->description) }}</textarea>
                 </div>
 
                 <!-- Sponsored / Ad Product -->
@@ -69,11 +69,18 @@
                 </div>
 
                 <div class="mb-4">
-                    <label class="block text-gray-700 font-medium mb-2">የምርቱ ፎቶ (Image)</label>
+                    <label for="image" class="mb-2 block font-medium text-gray-700">Product Image</label>
                     <div class="mb-2">
                         <img src="{{ $product->imageUrl() }}" alt="{{ $product->name }}" class="w-20 h-20 object-cover rounded">
                     </div>
-                    <input type="file" name="image" class="w-full px-4 py-2 border rounded-lg bg-gray-50">
+                    <input id="image" type="file" name="image" accept="image/jpeg,image/png,image/gif" class="w-full rounded-lg border bg-gray-50 px-4 py-2">
+                    <p class="mt-1 text-xs text-gray-500">Optional. JPG, PNG, or GIF; maximum 2 MB.</p>
+                </div>
+
+                <div class="mb-4">
+                    <label for="images" class="mb-2 block font-medium text-gray-700">{{ __('Additional product images') }}</label>
+                    <input id="images" type="file" name="images[]" accept="image/jpeg,image/png,image/gif" multiple class="w-full rounded-lg border bg-gray-50 px-4 py-2">
+                    <p class="mt-1 text-xs text-gray-500">{{ __('Upload up to :count additional images. JPG, PNG, or GIF; maximum 2 MB each.', ['count' => max(0, 5 - count($product->gallery_images ?? []))]) }}</p>
                 </div>
 
                 <div class="mt-6 flex flex-col-reverse justify-between gap-3 border-t border-slate-100 pt-4 sm:flex-row">

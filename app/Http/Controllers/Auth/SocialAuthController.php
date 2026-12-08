@@ -167,6 +167,14 @@ class SocialAuthController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255'],
+        ], [
+            'name.required' => __('The name field is required.'),
+            'name.string' => __('The name must be a string.'),
+            'name.max' => __('The name may not be greater than 255 characters.'),
+            'email.required' => __('The email address field is required.'),
+            'email.string' => __('The email address must be a string.'),
+            'email.email' => __('The email address must be a valid email address.'),
+            'email.max' => __('The email address may not be greater than 255 characters.'),
         ]);
         $email = strtolower(trim($validated['email']));
         $user = User::whereRaw('LOWER(email) = ?', [$email])->first();

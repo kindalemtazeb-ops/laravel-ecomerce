@@ -79,6 +79,11 @@
                     </div>
                     <input type="file" name="image" class="w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
                 </div>
+                <div>
+                    <label for="images" class="block text-xs font-bold text-gray-700 uppercase mb-2">{{ __('Additional product images') }}</label>
+                    <input id="images" type="file" name="images[]" accept="image/jpeg,image/png,image/gif" multiple class="w-full text-xs text-gray-500">
+                    <p class="mt-1 text-xs text-gray-500">{{ __('Upload up to :count additional images. JPG, PNG, or GIF; maximum 2 MB each.', ['count' => max(0, 5 - count($product->gallery_images ?? []))]) }}</p>
+                </div>
 
                 <!-- Submit Button -->
                 <div class="flex flex-col-reverse justify-end gap-3 border-t border-slate-100 pt-4 sm:flex-row">

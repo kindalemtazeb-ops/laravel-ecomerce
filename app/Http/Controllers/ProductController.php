@@ -20,8 +20,17 @@ class ProductController extends Controller
         abort_unless($product->status === 'approved' && $product->stock > 0, 404);
 
         $product->load(['category:id,name,slug', 'vendor:id,shop_name']);
+        $relatedProducts = Product::query()
+            ->with(['category:id,name,slug', 'vendor:id,shop_name'])
+            ->where('category_id', $product->category_id)
+            ->where('id', '!=', $product->id)
+            ->where('status', 'approved')
+            ->where('stock', '>', 0)
+            ->latest()
+            ->take(4)
+            ->get();
 
-        return view('products.show', compact('product'));
+        return view('products.show', compact('product', 'relatedProducts'));
     }
 
     // Ã°Å¸Å’Â Ã¡â€¹Â¨Ã¡Å Â Ã¡â€¹ÂµÃ¡Ë†Å¡Ã¡Å â€¢ Ã¡â€¹Â¨Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Â¶Ã¡â€°Â½ Ã¡â€¹ÂÃ¡Ë†Â­Ã¡â€¹ÂÃ¡Ë†Â­
@@ -54,13 +63,17 @@ class ProductController extends Controller
         }
 
         // Ã¡â€¹Â¨Ã¡â€¹Å¡Ã¡Ë†â€¦Ã¡Å â€¢ Ã¡â€°Â¬Ã¡Å â€¢Ã¡â€¹Â°Ã¡Ë†Â­ Ã¡Ë†ÂÃ¡Ë†â€°Ã¡Ë†Â Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Â¶Ã¡â€°Â½ Ã¡â€°Â Ã¡Ë†â„¢Ã¡Ë†â€° Ã¡â€¹Â«Ã¡Ë†ËœÃ¡Å’Â£Ã¡Ë†Â
-        $products = Product::where('vendor_id', $vendor->id)->latest()->get();
+        $products = Product::query()
+            ->with('category:id,name')
+            ->where('vendor_id', $vendor->id)
+            ->latest()
+            ->paginate(12);
 
         return view('v-dashboard.index', compact('products', 'vendor'));
     }
 
     // Ã¢Å¾â€¢ Ã¡Å Â Ã¡â€¹Â²Ã¡Ë†Âµ Ã¡â€¹â€¢Ã¡â€°Æ’ Ã¡Ë†ËœÃ¡Å’Â«Ã¡Å â€º Ã¡ÂÅ½Ã¡Ë†Â­Ã¡Ë†Â Ã¡Ë†â€ºÃ¡Ë†Â³Ã¡â€¹Â«
-    public function create()
+    public function create(): View|RedirectResponse
     {
         $user = Auth::user();
 
@@ -80,13 +93,13 @@ class ProductController extends Controller
                 ->with('error', 'Ã¡Å Â Ã¡â€¹ÂµÃ¡Ë†Å¡Ã¡Å â€˜ Ã¡Å Â Ã¡Å Â«Ã¡â€¹ÂÃ¡Å â€¢Ã¡â€°ÂµÃ¡â€¹Å½Ã¡Å â€¢ Ã¡Å Â¥Ã¡Ë†ÂµÃ¡Å ÂªÃ¡â€¹Â«Ã¡Å’Â¸Ã¡â€¹ÂµÃ¡â€°â€¦ Ã¡â€¹ÂµÃ¡Ë†Â¨Ã¡Ë†Âµ Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Âµ Ã¡Ë†ËœÃ¡Å’Â«Ã¡Å â€¢ Ã¡Å Â Ã¡â€¹Â­Ã¡â€°Â½Ã¡Ë†â€°Ã¡Ë†ÂÃ¡ÂÂ¢');
         }
 
-        $categories = Category::all();
+        $categories = Category::query()->orderBy('name')->get();
 
         return view('vendor.products.create', compact('categories'));
     }
 
     // Ã°Å¸â€™Â¾ Ã¡Å Â Ã¡â€¹Â²Ã¡Ë†Âµ Ã¡â€¹â€¢Ã¡â€°Æ’ Ã¡â€¹Â³Ã¡â€°Â³Ã¡â€°Â¤Ã¡â€¹Â Ã¡â€¹ÂÃ¡Ë†ÂµÃ¡Å’Â¥ Ã¡Ë†â€ºÃ¡Ë†ÂµÃ¡â€°â‚¬Ã¡Ë†ËœÃ¡Å’Â«
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
         $user = Auth::user();
 
@@ -106,37 +119,41 @@ class ProductController extends Controller
                 ->with('error', 'Ã¡Å Â Ã¡â€¹ÂµÃ¡Ë†Å¡Ã¡Å â€˜ Ã¡Å Â Ã¡Å Â«Ã¡â€¹ÂÃ¡Å â€¢Ã¡â€°ÂµÃ¡â€¹Å½Ã¡Å â€¢ Ã¡Ë†ÂµÃ¡Ë†â€¹Ã¡Ë†â€¹Ã¡Å’Â¸Ã¡â€¹Â°Ã¡â€°â‚¬Ã¡â€¹Â Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Âµ Ã¡Ë†ËœÃ¡Ë†Ë†Ã¡Å’Â Ã¡ÂÂ Ã¡Å Â Ã¡â€¹Â­Ã¡â€°Â½Ã¡Ë†â€°Ã¡Ë†ÂÃ¡ÂÂ¢');
         }
 
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'category_id' => 'required|exists:categories,id',
-            'description' => 'nullable|string',
-            'price' => 'required|numeric|min:0',
-            'stock' => 'required|integer|min:0',
-            'is_ad' => 'nullable|boolean',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'category_id' => ['required', 'exists:categories,id'],
+            'description' => ['nullable', 'string'],
+            'price' => ['required', 'numeric', 'min:0'],
+            'stock' => ['required', 'integer', 'min:0'],
+            'is_ad' => ['nullable', 'boolean'],
+            'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif', 'max:2048'],
+            'images' => ['sometimes', 'array', 'max:5'],
+            'images.*' => ['image', 'mimes:jpeg,png,jpg,gif', 'max:2048'],
         ]);
 
         $imagePath = null;
         if ($request->hasFile('image')) {
             $imagePath = $request->file('image')->store('products', 'public');
         }
-
-        $isAd = $request->boolean('is_ad');
+        $galleryImages = collect($request->file('images', []))
+            ->map(static fn ($image): string => $image->store('products', 'public'))
+            ->all();
 
         Product::create([
             'vendor_id' => $vendor->id,
-            'category_id' => $request->category_id,
-            'name' => $request->name,
-            'slug' => Str::slug($request->name).'-'.uniqid(),
-            'description' => $request->description,
-            'price' => $request->price,
-            'stock' => $request->stock,
-            'is_ad' => $isAd,
+            'category_id' => $validated['category_id'],
+            'name' => $validated['name'],
+            'slug' => Str::slug($validated['name']).'-'.uniqid(),
+            'description' => $validated['description'] ?? null,
+            'price' => $validated['price'],
+            'stock' => $validated['stock'],
+            'is_ad' => $request->boolean('is_ad'),
             'image' => $imagePath,
+            'gallery_images' => $galleryImages,
             'status' => 'pending',
         ]);
 
-        return redirect()->route('vendor.products')->with('success', 'Ã¡â€¹â€¢Ã¡â€°Æ’Ã¡â€¹Å½ Ã¡â€°Â°Ã¡Å’Â Ã¡â€¹Â­Ã¡â€°â€  Ã¡â€¹Ë†Ã¡â€¹Â° Ã¡Å Â Ã¡â€¹ÂµÃ¡Ë†Å¡Ã¡Å â€¢ Ã¡ÂË†Ã¡â€°Æ’Ã¡â€¹Âµ Ã¡â€°Â°Ã¡Ë†ÂÃ¡Å Â³Ã¡Ë†Â! Ã¢Å“â€¦');
+        return redirect()->route('vendor.products')->with('success', 'Product submitted for approval.');
     }
 
     // Ã¢Å“ÂÃ¯Â¸Â 1. Ã¡Å Â Ã¡â€¹ÂµÃ¡Ë†Å¡Ã¡Å â€¢ Ã¡â€¹Â¨Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Âµ Ã¡Ë†â€ºÃ¡Ë†ÂµÃ¡â€°Â°Ã¡Å Â«Ã¡Å Â¨Ã¡â€¹Â« (Edit) Ã¡ÂÅ½Ã¡Ë†Â­Ã¡Ë†Â
@@ -161,7 +178,16 @@ class ProductController extends Controller
             'stock' => 'required|integer|min:0',
             'is_ad' => 'nullable|boolean',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'images' => ['sometimes', 'array', 'max:5'],
+            'images.*' => ['image', 'mimes:jpeg,png,jpg,gif', 'max:2048'],
         ]);
+        $existingGalleryImages = is_array($product->gallery_images) ? $product->gallery_images : [];
+        $newGalleryImages = $request->file('images', []);
+        if (count($existingGalleryImages) + count($newGalleryImages) > 5) {
+            return back()->withErrors([
+                'images' => __('A product can have up to :count gallery images.', ['count' => 5]),
+            ]);
+        }
 
         if ($request->hasFile('image')) {
             if ($product->image) {
@@ -169,6 +195,12 @@ class ProductController extends Controller
             }
             $product->image = $request->file('image')->store('products', 'public');
         }
+        $galleryImages = array_merge(
+            $existingGalleryImages,
+            collect($newGalleryImages)
+                ->map(static fn ($image): string => $image->store('products', 'public'))
+                ->all(),
+        );
 
         $product->update([
             'category_id' => $request->category_id,
@@ -178,6 +210,7 @@ class ProductController extends Controller
             'stock' => $request->stock,
             'is_ad' => $request->boolean('is_ad'),
             'image' => $product->image,
+            'gallery_images' => $galleryImages,
         ]);
 
         return redirect()->route('admin.products.index')->with('success', 'Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Â± Ã¡â€°Â Ã¡â€°Â°Ã¡Ë†Â³Ã¡Å Â« Ã¡Ë†ÂÃ¡Å â€Ã¡â€°Â³ Ã¡â€°Â°Ã¡Ë†ÂµÃ¡â€°Â°Ã¡Å Â«Ã¡Å Â­Ã¡Ë†ÂÃ¡Ë†Â!');
@@ -187,7 +220,7 @@ class ProductController extends Controller
     // Ã°Å¸ÂÂª Ã¡â€¹Â¨Ã¡Å ÂÃ¡Å’â€¹Ã¡â€¹Â´ (Vendor) Ã¡â€¹Â¨Ã¡Ë†Â«Ã¡Ë†Â± Ã¡Å Â¥Ã¡â€°Æ’Ã¡â€¹Å½Ã¡â€°Â½ Edit Ã¡Å Â¥Ã¡Å â€œ Update Ã¡ÂË†Ã¡Å â€¢Ã¡Å Â­Ã¡Ë†Â½Ã¡Å â€“Ã¡â€°Â½
     // ==========================================
 
-    public function vendorEdit($id)
+    public function vendorEdit(int $id): View|RedirectResponse
     {
         $user = Auth::user();
 
@@ -202,12 +235,12 @@ class ProductController extends Controller
         }
 
         $product = Product::where('id', $id)->where('vendor_id', $vendor->id)->firstOrFail();
-        $categories = Category::all();
+        $categories = Category::query()->orderBy('name')->get();
 
         return view('v-dashboard.edit', compact('product', 'categories'));
     }
 
-    public function vendorUpdate(Request $request, $id)
+    public function vendorUpdate(Request $request, int $id): RedirectResponse
     {
         $user = Auth::user();
 
@@ -223,39 +256,58 @@ class ProductController extends Controller
 
         $product = Product::where('id', $id)->where('vendor_id', $vendor->id)->firstOrFail();
 
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'category_id' => 'required|exists:categories,id',
-            'description' => 'nullable|string',
-            'price' => 'required|numeric|min:0',
-            'stock' => 'required|integer|min:0',
-            'is_ad' => 'nullable|boolean',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'category_id' => ['required', 'exists:categories,id'],
+            'description' => ['nullable', 'string'],
+            'price' => ['required', 'numeric', 'min:0'],
+            'stock' => ['required', 'integer', 'min:0'],
+            'is_ad' => ['nullable', 'boolean'],
+            'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif', 'max:2048'],
+            'images' => ['sometimes', 'array', 'max:5'],
+            'images.*' => ['image', 'mimes:jpeg,png,jpg,gif', 'max:2048'],
         ]);
-
-        if ($request->hasFile('image')) {
-            if ($product->image) {
-                Storage::disk('public')->delete($product->image);
-            }
-            $product->image = $request->file('image')->store('products', 'public');
+        $existingGalleryImages = is_array($product->gallery_images) ? $product->gallery_images : [];
+        $newGalleryImages = $request->file('images', []);
+        if (count($existingGalleryImages) + count($newGalleryImages) > 5) {
+            return back()->withErrors([
+                'images' => __('A product can have up to :count gallery images.', ['count' => 5]),
+            ]);
         }
 
+        $oldImagePath = $product->image;
+        $newImagePath = null;
+        if ($request->hasFile('image')) {
+            $newImagePath = $request->file('image')->store('products', 'public');
+        }
+        $galleryImages = array_merge(
+            $existingGalleryImages,
+            collect($newGalleryImages)
+                ->map(static fn ($image): string => $image->store('products', 'public'))
+                ->all(),
+        );
+
         $product->update([
-            'category_id' => $request->category_id,
-            'name' => $request->name,
-            'description' => $request->description,
-            'price' => $request->price,
-            'stock' => $request->stock,
+            'category_id' => $validated['category_id'],
+            'name' => $validated['name'],
+            'description' => $validated['description'] ?? null,
+            'price' => $validated['price'],
+            'stock' => $validated['stock'],
             'is_ad' => $request->boolean('is_ad'),
-            'image' => $product->image,
+            'image' => $newImagePath ?? $oldImagePath,
+            'gallery_images' => $galleryImages,
             'status' => 'pending',
         ]);
 
-        return redirect()->route('vendor.products')->with('success', 'Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Â± Ã¡â€°Â°Ã¡Ë†ÂµÃ¡â€°Â°Ã¡Å Â«Ã¡Å Â­Ã¡Ë†Å½ Ã¡Ë†Ë†Ã¡â€¹â€¢Ã¡â€¹ÂµÃ¡Ë†Â³Ã¡â€°Âµ Ã¡â€¹Ë†Ã¡â€¹Â° Ã¡Å Â Ã¡â€¹ÂµÃ¡Ë†Å¡Ã¡Å â€¢ Ã¡â€°Â°Ã¡Ë†ÂÃ¡Å Â³Ã¡Ë†Â!');
+        if ($newImagePath && $oldImagePath) {
+            Storage::disk('public')->delete($oldImagePath);
+        }
+
+        return redirect()->route('vendor.products')->with('success', 'Product updated and submitted for approval.');
     }
 
     // Ã°Å¸â€”â€˜Ã¯Â¸Â 3. Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Â±Ã¡Å â€¢ Ã¡Å Â¨Ã¡â€¹Â³Ã¡â€°Â³Ã¡â€°Â¤Ã¡â€¹Â Ã¡Ë†Ë†Ã¡Ë†â€ºÃ¡Å’Â¥Ã¡Ââ€¹Ã¡â€°Âµ (Destroy / Delete)
-    public function vendorDestroy($id)
+    public function vendorDestroy(int $id): RedirectResponse
     {
         $user = Auth::user();
 
@@ -277,6 +329,9 @@ class ProductController extends Controller
 
         if ($product->image) {
             Storage::disk('public')->delete($product->image);
+        }
+        foreach ($product->gallery_images ?? [] as $galleryImage) {
+            Storage::disk('public')->delete($galleryImage);
         }
 
         $product->delete();

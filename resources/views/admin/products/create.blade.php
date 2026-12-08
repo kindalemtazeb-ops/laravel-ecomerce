@@ -82,6 +82,11 @@
                     <label class="block text-gray-700 text-sm font-bold mb-2">{{ __('Product Image') }}</label>
                     <input type="file" name="image" accept="image/jpeg,image/png,image/gif" class="w-full rounded-xl border border-slate-300 p-2 text-sm text-slate-500 file:mr-4 file:rounded-full file:border-0 file:bg-amber-100 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-amber-900 hover:file:bg-amber-200">
                 </div>
+                <div>
+                    <label for="images" class="block text-gray-700 text-sm font-bold mb-2">{{ __('Additional product images') }}</label>
+                    <input id="images" type="file" name="images[]" accept="image/jpeg,image/png,image/gif" multiple class="w-full rounded-xl border border-slate-300 p-2 text-sm text-slate-500">
+                    <p class="mt-1 text-xs text-gray-500">{{ __('Upload up to :count additional images. JPG, PNG, or GIF; maximum 2 MB each.', ['count' => 5]) }}</p>
+                </div>
 
                 <div class="flex flex-col-reverse justify-end gap-3 border-t border-slate-100 pt-5 sm:flex-row">
                     <a href="{{ route('admin.products.index') }}" class="rounded-full bg-slate-100 px-5 py-2.5 text-sm font-semibold text-slate-700">{{ __('Cancel') }}</a>

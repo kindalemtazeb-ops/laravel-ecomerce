@@ -39,8 +39,9 @@
 
             <div>
                 <label for="name" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Name') }}</label>
-                <input id="name" name="name" type="text" value="{{ old('name') }}" required maxlength="255"
+                <input id="name" name="name" type="text" value="{{ is_string(old('name')) ? old('name') : '' }}" required maxlength="255"
                     autocomplete="name" autofocus
+                    placeholder="{{ __('Enter your name') }}"
                     class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
                 @error('name')
                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
@@ -49,8 +50,9 @@
 
             <div>
                 <label for="email" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Email address') }}</label>
-                <input id="email" name="email" type="email" value="{{ old('email') }}" required maxlength="255"
+                <input id="email" name="email" type="email" value="{{ is_string(old('email')) ? old('email') : '' }}" required maxlength="255"
                     autocomplete="email"
+                    placeholder="{{ __('Enter your email address') }}"
                     class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
                 @error('email')
                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>

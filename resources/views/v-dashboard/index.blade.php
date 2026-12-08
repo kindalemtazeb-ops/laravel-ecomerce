@@ -48,6 +48,9 @@
             <div class="flex items-center gap-4">
                 @if ($vendor->status === 'approved')
                     <span class="rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-800">Approved</span>
+                    <a href="{{ route('vendor.orders.index') }}" class="rounded-lg bg-indigo-700 px-4 py-2 text-sm font-bold text-white transition hover:bg-indigo-800">
+                        {{ __('Manage orders') }}
+                    </a>
                 @else
                     <span class="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900">Pending Approval</span>
                 @endif
@@ -135,7 +138,7 @@
             </div>
             <div class="rounded-2xl border border-slate-200 border-l-4 border-l-emerald-500 bg-white p-6 shadow-sm">
                 <h3 class="text-gray-500 text-sm font-medium">የተለጠፉ እቃዎች</h3>
-                <p class="text-xl font-bold text-green-600 mt-2">{{ $products->count() }} እቃዎች</p>
+                <p class="text-xl font-bold text-green-600 mt-2">{{ $products->total() }} እቃዎች</p>
             </div>
         </div>
 
@@ -158,7 +161,9 @@
                         <thead class="bg-slate-50">
                             <tr>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ምርት (Product)</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ዋጋ (Price)</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Stock</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ስታተስ (Status)</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">እርምጃዎች (Actions)</th>
                             </tr>
@@ -167,10 +172,19 @@
                             @foreach($products as $product)
                                 <tr>
                                     <td class="whitespace-nowrap px-6 py-4 text-sm font-semibold text-slate-900">
-                                        {{ $product->name }}
+                                        <div class="flex items-center gap-3">
+                                            <img src="{{ $product->imageUrl() }}" alt="" class="h-10 w-10 rounded-lg object-cover">
+                                            <span>{{ $product->name }}</span>
+                                        </div>
+                                    </td>
+                                    <td class="whitespace-nowrap px-6 py-4 text-sm text-slate-600">
+                                        {{ $product->category?->name ?? '—' }}
                                     </td>
                                     <td class="whitespace-nowrap px-6 py-4 text-sm text-slate-600">
                                         {{ number_format($product->price, 2) }} ETB
+                                    </td>
+                                    <td class="whitespace-nowrap px-6 py-4 text-sm text-slate-600">
+                                        {{ $product->stock }}
                                     </td>
                                     <td class="whitespace-nowrap px-6 py-4 text-sm">
                                         <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
@@ -178,19 +192,20 @@
                                             {{ ucfirst($product->status) }}
                                         </span>
                                     </td>
-                                    <td class="flex items-center gap-2 whitespace-nowrap px-6 py-4 text-sm font-medium">
+                                    <td class="whitespace-nowrap px-6 py-4 text-sm font-medium">
                                         @if($vendor->status === 'approved')
-                                            <a href="{{ route('vendor.products.edit', $product->id) }}" class="bg-blue-50 text-blue-600 hover:bg-blue-100 px-3 py-1 rounded-md text-xs font-semibold transition">
-                                                አስተካክል (Edit)
-                                            </a>
-
-                                            <form action="{{ route('vendor.products.destroy', $product->id) }}" method="POST" onsubmit="return confirm('እርግጠኛ ኖት ይህንን ምርት ማጥፋት ይፈልጋሉ?');">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="bg-red-50 text-red-600 hover:bg-red-100 px-3 py-1 rounded-md text-xs font-semibold transition">
-                                                    አጥፋ (Delete)
-                                                </button>
-                                            </form>
+                                            <div class="flex items-center gap-2">
+                                                <a href="{{ route('vendor.products.edit', $product->id) }}" class="rounded-md bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-600 transition hover:bg-blue-100">
+                                                    አስተካክል (Edit)
+                                                </a>
+                                                <form action="{{ route('vendor.products.destroy', $product->id) }}" method="POST" onsubmit="return confirm('Delete this product?');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="rounded-md bg-red-50 px-3 py-1 text-xs font-semibold text-red-600 transition hover:bg-red-100">
+                                                        አጥፋ (Delete)
+                                                    </button>
+                                                </form>
+                                            </div>
                                         @else
                                             <span class="text-yellow-700">ከአድሚን ማጽደቅ በኋላ ይገኛል</span>
                                         @endif
@@ -199,6 +214,9 @@
                             @endforeach
                         </tbody>
                     </table>
+                </div>
+                <div class="mt-4">
+                    {{ $products->links() }}
                 </div>
             @else
                 <p class="text-gray-500 text-sm bg-gray-50 p-4 rounded-lg text-center">እስካሁን የለጠፉት ምርት የለም።</p>

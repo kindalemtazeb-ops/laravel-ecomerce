@@ -5,85 +5,115 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
 class CheckoutController extends Controller
 {
-    public function index()
+    public function index(): View|RedirectResponse
     {
-        $cart = session()->get('cart', []);
-        $total = 0;
-        $manualPaymentMethods = $this->configuredManualPaymentMethods();
+        $cart = session('cart', []);
 
-        foreach ($cart as $details) {
-            $total += ($details['price'] * $details['quantity']);
+        if ($cart === []) {
+            return redirect()->route('cart.index')->with('error', __('Your cart is empty'));
         }
 
-        return view('checkout.index', compact('cart', 'total', 'manualPaymentMethods'));
+        $cartProducts = Product::query()
+            ->whereKey(array_keys($cart))
+            ->get()
+            ->keyBy('id');
+        $total = 0;
+        $cartIsAvailable = true;
+        $manualPaymentMethods = $this->configuredManualPaymentMethods();
+
+        foreach ($cart as $id => $details) {
+            $product = $cartProducts->get($id);
+            $quantity = is_array($details)
+                ? filter_var($details['quantity'] ?? null, FILTER_VALIDATE_INT)
+                : false;
+
+            if (! $product || $product->status !== 'approved' || $quantity === false || $quantity < 1 || $quantity > $product->stock) {
+                $cartIsAvailable = false;
+
+                continue;
+            }
+
+            $total += (float) $product->price * $quantity;
+        }
+
+        return view('checkout.index', compact('cart', 'cartProducts', 'total', 'cartIsAvailable', 'manualPaymentMethods'));
     }
 
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
         $manualPaymentMethods = $this->configuredManualPaymentMethods();
         $validated = $request->validate([
-            'shipping_address' => 'required|string|max:255',
-            'phone' => 'required|string|max:20',
+            'shipping_address' => ['required', 'string', 'max:255'],
+            'phone' => ['required', 'string', 'max:20'],
             'payment_method' => [
                 'required',
                 Rule::in(array_merge(['chapa', 'telebirr'], array_keys($manualPaymentMethods))),
             ],
+        ], [
+            'shipping_address.required' => __('Enter a shipping address.'),
+            'shipping_address.max' => __('The shipping address may not be greater than :max characters.'),
+            'phone.required' => __('Enter a phone number.'),
+            'phone.max' => __('The phone number may not be greater than :max characters.'),
+            'payment_method.required' => __('Choose a payment method.'),
+            'payment_method.in' => __('Choose a valid payment method.'),
         ]);
 
-        $cart = session()->get('cart', []);
-        if (empty($cart)) {
-            return redirect()->route('cart.index')->with('error', 'Your cart is empty!');
+        $cart = session('cart', []);
+
+        if ($cart === []) {
+            return redirect()->route('cart.index')->with('error', __('Your cart is empty'));
         }
 
         $user = Auth::user();
 
-        DB::beginTransaction();
-        try {
+        $order = DB::transaction(function () use ($cart, $user, $validated): Order {
+            $products = [];
             $totalAmount = 0;
 
-            // 1. በመጀመሪያ የሁሉንም እቃዎች ክምችት (Stock) ማረጋገጥ እና ድምር ማስላት
             foreach ($cart as $id => $details) {
-                $qty = (int) ($details['quantity'] ?? 1);
-                if ($qty < 1) {
-                    DB::rollBack();
+                $quantity = is_array($details)
+                    ? filter_var($details['quantity'] ?? null, FILTER_VALIDATE_INT)
+                    : false;
 
-                    return back()->with('error', 'የእቃ ብዛት ቢያንስ 1 መሆን አለበት።');
+                if (! is_numeric($id) || $quantity === false || $quantity < 1) {
+                    throw ValidationException::withMessages([
+                        'cart' => __('The cart contains an invalid item.'),
+                    ]);
                 }
 
-                $product = Product::lockForUpdate()->find($id);
-                if (! $product) {
-                    DB::rollBack();
+                $product = Product::query()->lockForUpdate()->find($id);
 
-                    return back()->with('error', 'አንዱ እቃ በሲስተሙ ውስጥ አልተገኘም።');
+                if (! $product || $product->status !== 'approved') {
+                    throw ValidationException::withMessages([
+                        'cart' => __('This product is no longer available.'),
+                    ]);
                 }
 
-                $availableStock = (int) ($product->stock ?? 0);
-
-                if ($availableStock <= 0) {
-                    DB::rollBack();
-
-                    return back()->with('error', "\"{$product->name}\" አሁን ክምችት ላይ የለም (Out of stock)።");
+                if ($quantity > $product->stock) {
+                    throw ValidationException::withMessages([
+                        'cart' => __('Only :count available in stock for :product.', [
+                            'count' => $product->stock,
+                            'product' => $product->name,
+                        ]),
+                    ]);
                 }
 
-                if ($qty > $availableStock) {
-                    DB::rollBack();
-
-                    return back()->with('error', "ለ \"{$product->name}\" በክምችት ያለው ብዛት {$availableStock} ብቻ ነው። ከ {$availableStock} በላይ ማዘዝ አይቻልም።");
-                }
-
-                $totalAmount += ((float) $product->price) * $qty;
+                $products[$id] = ['product' => $product, 'quantity' => $quantity];
+                $totalAmount += (float) $product->price * $quantity;
             }
 
-            // 2. ኦርደሩን መፍጠር
             $order = Order::create([
                 'user_id' => $user->id,
                 'total_price' => $totalAmount,
@@ -93,27 +123,21 @@ class CheckoutController extends Controller
                 'payment_method' => $validated['payment_method'],
             ]);
 
-            // 3. OrderItem ማስቀመጥ እና Stock መቀነስ (10 ቢገዛ ወደ 0 ይወርዳል)
-            foreach ($cart as $id => $details) {
-                $qty = (int) ($details['quantity'] ?? 1);
-                $product = Product::lockForUpdate()->findOrFail($id);
-
+            foreach ($products as ['product' => $product, 'quantity' => $quantity]) {
                 OrderItem::create([
                     'order_id' => $order->id,
                     'product_id' => $product->id,
-                    'quantity' => $qty,
+                    'quantity' => $quantity,
                     'price' => $product->price,
                 ]);
 
-                $product->decrement('stock', $qty);
+                $product->decrement('stock', $quantity);
             }
 
-            DB::commit();
-        } catch (\Throwable $e) {
-            DB::rollBack();
+            return $order;
+        });
 
-            return back()->with('error', 'Something went wrong: '.$e->getMessage());
-        }
+        $totalAmount = (float) $order->total_price;
 
         if ($validated['payment_method'] === 'telebirr') {
             return $this->processTelebirrPayment($order, $totalAmount);
@@ -142,50 +166,59 @@ class CheckoutController extends Controller
             ->with('success', __('Your order was placed. Complete payment using the details shown in your orders.'));
     }
 
-    protected function processChapaPayment($order, $totalAmount, $user)
+    protected function processChapaPayment(Order $order, float $totalAmount, User $user): RedirectResponse
     {
-        $tx_ref = 'CHEAP--'.uniqid();
+        $transactionReference = 'HC-'.uniqid();
 
-        $response = Http::withToken(env('CHAPA_SECRET_KEY'))->post(env('CHAPA_URL'), [
+        $response = Http::withToken(config('services.chapa.secret_key'))->post(config('services.chapa.url'), [
             'amount' => $totalAmount,
             'currency' => 'ETB',
             'email' => $user->email,
             'first_name' => $user->name,
             'last_name' => 'Customer',
-            'tx_ref' => $tx_ref,
+            'tx_ref' => $transactionReference,
             'callback_url' => route('payment.success', $order->id),
             'return_url' => route('payment.success', $order->id),
         ]);
 
         $result = $response->json();
 
-        if (! $response->successful()) {
-            dd($result);
-        }
-
-        if (isset($result['data']['checkout_url'])) {
+        if ($response->successful() && is_array($result) && isset($result['data']['checkout_url'])) {
             session()->forget('cart');
 
             return redirect($result['data']['checkout_url']);
         }
 
-        return back()->with('error', 'Could not initialize payment with Chapa. Please try again.');
+        DB::transaction(function () use ($order): void {
+            $order->load('items');
+
+            foreach ($order->items as $item) {
+                $product = Product::query()->lockForUpdate()->find($item->product_id);
+                $product?->increment('stock', $item->quantity);
+            }
+
+            $order->delete();
+        });
+
+        return back()->with('error', __('Could not initialize payment with Chapa. Please try again.'));
     }
 
-    protected function processTelebirrPayment($order, $totalAmount)
+    protected function processTelebirrPayment(Order $order, float $totalAmount): RedirectResponse
     {
         session()->forget('cart');
 
         $order->update(['transaction_id' => 'TELE-'.uniqid()]);
 
-        return redirect()->route('orders.index')->with('success', 'Order successfully placed using Telebirr! Please complete your transfer.');
+        return redirect()->route('orders.index')->with('success', __('Order successfully placed using Telebirr. Please complete your transfer.'));
     }
 
-    public function success($orderId)
+    public function success(int $orderId): RedirectResponse
     {
-        $order = Order::findOrFail($orderId);
+        $order = Order::query()
+            ->where('user_id', Auth::id())
+            ->findOrFail($orderId);
         $order->update(['status' => 'paid']);
 
-        return redirect()->route('orders.index')->with('success', 'Payment completed successfully!');
+        return redirect()->route('orders.index')->with('success', __('Payment completed successfully.'));
     }
 }

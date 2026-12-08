@@ -21,6 +21,7 @@ class Product extends Model
         'stock',
         'is_ad',
         'image',
+        'gallery_images',
         'status',
     ];
 
@@ -30,6 +31,7 @@ class Product extends Model
             'is_ad' => 'boolean',
             'price' => 'decimal:2',
             'stock' => 'integer',
+            'gallery_images' => 'array',
         ];
     }
 
@@ -56,6 +58,25 @@ class Product extends Model
         }
 
         return asset("images/products/{$photo}.jpg");
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function imageUrls(): array
+    {
+        $galleryImages = is_array($this->gallery_images) ? $this->gallery_images : [];
+        $galleryUrls = array_map(
+            static fn (string $image): ?string => Storage::disk('public')->exists($image)
+                ? Storage::disk('public')->url($image)
+                : null,
+            array_filter($galleryImages, 'is_string'),
+        );
+
+        return array_values(array_unique(array_filter([
+            $this->imageUrl(),
+            ...$galleryUrls,
+        ])));
     }
 
     // ከ Vendor ጋር ያለው ግንኙነት (አንድ ምርት የአንድ ቪንዶር/ነጋዴ ነው)

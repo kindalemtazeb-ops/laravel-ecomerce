@@ -25,6 +25,11 @@ return [
         'redirect' => env('FACEBOOK_REDIRECT_URI') ?: 'http://127.0.0.1:8000/auth/facebook/callback',
     ],
 
+    'chapa' => [
+        'secret_key' => env('CHAPA_SECRET_KEY'),
+        'url' => env('CHAPA_URL'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

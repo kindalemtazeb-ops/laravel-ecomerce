@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vendor - Add New Product | F-Commerce</title>
+    <title>{{ __('Add product') }} | HabeshaCart</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-slate-100 font-sans text-slate-900">
@@ -46,20 +46,20 @@
 
                 <!-- Product Name -->
                 <div>
-                    <label class="block text-sm font-bold text-gray-700 mb-2">Product Name</label>
-                    <input type="text" name="name" value="{{ old('name') }}" required 
+                    <label for="name" class="block text-sm font-bold text-gray-700 mb-2">Product Name</label>
+                    <input id="name" type="text" name="name" value="{{ old('name') }}" maxlength="255" required
                            class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" 
                            placeholder="ለምሳሌ፡ HP EliteBook G6...">
                 </div>
 
                 <!-- Category -->
                 <div>
-                    <label class="block text-sm font-bold text-gray-700 mb-2">Category</label>
-                    <select name="category_id" required 
+                    <label for="category_id" class="block text-sm font-bold text-gray-700 mb-2">Category</label>
+                    <select id="category_id" name="category_id" required
                             class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
                         <option value="">Select Category</option>
                         @foreach($categories as $category)
-                            <option value="{{ $category->id }}">{{ $category->name }}</option>
+                            <option value="{{ $category->id }}" @selected((string) old('category_id') === (string) $category->id)>{{ $category->name }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -67,31 +67,38 @@
                 <!-- Price and Stock Grid -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                        <label class="block text-sm font-bold text-gray-700 mb-2">Price (ETB)</label>
-                        <input type="number" step="0.01" name="price" value="{{ old('price') }}" required 
+                        <label for="price" class="block text-sm font-bold text-gray-700 mb-2">Price (ETB)</label>
+                        <input id="price" type="number" min="0" step="0.01" name="price" value="{{ old('price') }}" required
                                class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" 
                                placeholder="0.00">
                     </div>
                     <div>
-                        <label class="block text-sm font-bold text-gray-700 mb-2">Stock Quantity</label>
-                        <input type="number" name="stock" value="{{ old('stock', 1) }}" required 
+                        <label for="stock" class="block text-sm font-bold text-gray-700 mb-2">Stock Quantity</label>
+                        <input id="stock" type="number" min="0" step="1" name="stock" value="{{ old('stock', 1) }}" required
                                class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
                     </div>
                 </div>
 
                 <!-- Description -->
                 <div>
-                    <label class="block text-sm font-bold text-gray-700 mb-2">Description</label>
-                    <textarea name="description" rows="4" 
+                    <label for="description" class="block text-sm font-bold text-gray-700 mb-2">Description</label>
+                    <textarea id="description" name="description" rows="4"
                               class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" 
                               placeholder="ስለ እቃው ጥራት እና ሁኔታ በዝርዝር ይጻፉ...">{{ old('description') }}</textarea>
                 </div>
 
                 <!-- Product Image -->
                 <div>
-                    <label class="block text-sm font-bold text-gray-700 mb-2">Product Image</label>
-                    <input type="file" name="image" 
+                    <label for="image" class="block text-sm font-bold text-gray-700 mb-2">Product Image</label>
+                    <input id="image" type="file" name="image" accept="image/jpeg,image/png,image/gif"
                            class="w-full border border-gray-300 rounded-xl p-3 text-sm text-gray-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 transition shadow-sm bg-gray-50 cursor-pointer">
+                    <p class="mt-1 text-xs text-gray-500">JPG, PNG, or GIF; maximum 2 MB.</p>
+                </div>
+                <div>
+                    <label for="images" class="block text-sm font-bold text-gray-700 mb-2">{{ __('Additional product images') }}</label>
+                    <input id="images" type="file" name="images[]" accept="image/jpeg,image/png,image/gif" multiple
+                           class="w-full border border-gray-300 rounded-xl p-3 text-sm text-gray-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 transition shadow-sm bg-gray-50 cursor-pointer">
+                    <p class="mt-1 text-xs text-gray-500">{{ __('Upload up to :count additional images. JPG, PNG, or GIF; maximum 2 MB each.', ['count' => 5]) }}</p>
                 </div>
 
                 <!-- Action Buttons -->

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 use Tests\TestCase;
@@ -242,6 +243,117 @@ class SocialAuthenticationTest extends TestCase
 
         $this->assertSame('vendor', $customer->role);
         $this->assertSame($originalPassword, $customer->password);
+    }
+
+    public function test_local_social_page_uses_complete_translations_for_supported_languages(): void
+    {
+        $this->app->detectEnvironment(static fn (): string => 'local');
+        $this->clearCredentials('google');
+
+        $locales = ['en', 'am', 'om', 'ti', 'ar'];
+        $commonCopy = [
+            'HabeshaCart',
+            'HabeshaCart home',
+            'Your marketplace account',
+            'Sign in or create an account to continue shopping.',
+            'By continuing, you agree to HabeshaCart’s',
+            'Terms',
+            'and',
+            'Privacy Policy',
+            'Shop local. Delivered with care.',
+            'Language',
+            'Local development',
+            'Continue with :provider (Local Test Account)',
+            'Name',
+            'Enter your name',
+            'Email address',
+            'Enter your email address',
+            'Back to previous page',
+        ];
+
+        foreach ($locales as $locale) {
+            $response = $this->withSession(['locale' => $locale])
+                ->get(route('social.local', 'google'));
+
+            $response->assertOk();
+            $this->assertVisibleTranslations($response, $locale, [
+                ...$commonCopy,
+                'OAuth credentials are not configured. This local-only form creates or signs in to a HabeshaCart test account; it does not contact :provider.',
+            ]);
+        }
+
+        $this->configureProvider('google');
+
+        foreach ($locales as $locale) {
+            $response = $this->withSession([
+                'locale' => $locale,
+                'social_auth_intent' => 'vendor',
+            ])->get(route('social.local', 'google'));
+
+            $response->assertOk();
+            $this->assertVisibleTranslations($response, $locale, [
+                ...$commonCopy,
+                'Choose a local test account below, or continue to :provider if your OAuth credentials are valid.',
+                'Continue to :provider',
+                'Seller accounts still need to complete phone verification, 2-step verification, and seller setup.',
+            ]);
+        }
+    }
+
+    public function test_local_social_validation_messages_are_translated_for_supported_languages(): void
+    {
+        $this->app->detectEnvironment(static fn (): string => 'local');
+
+        foreach (['en', 'am', 'om', 'ti', 'ar'] as $locale) {
+            $response = $this->from(route('social.local', 'google'))
+                ->withSession(['locale' => $locale])
+                ->followingRedirects()
+                ->post(route('social.local.create', 'google'), [
+                    '_token' => csrf_token(),
+                    'name' => ['invalid'],
+                    'email' => ['invalid'],
+                ]);
+
+            $response->assertOk()
+                ->assertSee(__('The name must be a string.', [], $locale))
+                ->assertSee(__('The email address must be a string.', [], $locale));
+        }
+    }
+
+    public function test_arabic_local_social_required_messages_are_translated(): void
+    {
+        $this->app->detectEnvironment(static fn (): string => 'local');
+
+        $this->withSession(['locale' => 'ar'])
+            ->post(route('social.local.create', 'google'), [
+                '_token' => csrf_token(),
+                'name' => '',
+                'email' => '',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors([
+                'name' => 'حقل الاسم مطلوب.',
+                'email' => 'حقل عنوان البريد الإلكتروني مطلوب.',
+            ]);
+    }
+
+    /**
+     * @param  array<int, string>  $keys
+     */
+    private function assertVisibleTranslations(
+        TestResponse $response,
+        string $locale,
+        array $keys,
+    ): void {
+        foreach ($keys as $key) {
+            $translatedText = __($key, ['provider' => 'Google'], $locale);
+
+            if ($locale !== 'en' && $key !== 'HabeshaCart') {
+                $this->assertNotSame(str_replace(':provider', 'Google', $key), $translatedText);
+            }
+
+            $response->assertSee($translatedText);
+        }
     }
 
     private function configureProvider(string $provider): void

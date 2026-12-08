@@ -15,12 +15,12 @@
         <!-- Page Title -->
         <div class="mb-6 text-center">
             <p class="text-xs font-bold uppercase tracking-[0.18em] text-indigo-700">{{ __('HabeshaCart') }}</p>
-            <h2 class="mt-1 text-2xl font-black text-slate-950">{{ __('Checkout') }}</h2>
+            <h1 class="mt-1 text-2xl font-black text-slate-950">{{ __('Checkout') }}</h1>
             <p class="mt-1 text-sm text-slate-500">{{ __('Complete your order by entering your delivery details.') }}</p>
         </div>
 
-        @if(session('error'))
-            <div class="bg-red-50 border border-red-200 text-red-700 p-3 rounded-xl mb-4 text-sm">
+        @if (session('error'))
+            <div class="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">
                 {{ session('error') }}
             </div>
         @endif
@@ -39,37 +39,64 @@
         <form action="{{ route('checkout.store') }}" method="POST" class="grid grid-cols-1 gap-6 lg:grid-cols-12">
             @csrf
 
-            <!-- LEFT SIDE: Address & Payment (7 Cols) -->
             <div class="space-y-4 lg:col-span-7">
-                
-                <!-- Shipping Address Box -->
                 <div class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                    <h3 class="text-sm font-bold text-gray-800 border-b pb-2 flex items-center gap-2">
-                        📦 {{ __('Delivery address and phone') }}
-                    </h3>
+                    <div class="flex items-start justify-between gap-4 border-b pb-3">
+                        <div>
+                            <h2 class="flex items-center gap-2 text-sm font-bold text-gray-800">
+                                <span aria-hidden="true">📦</span> {{ __('Delivery details') }}
+                            </h2>
+                            <p class="mt-1 text-xs text-slate-500">{{ __('Your delivery details are used for this order only.') }}</p>
+                        </div>
+                        <a href="#shipping_address" class="shrink-0 rounded-lg px-2 py-1 text-sm font-bold text-indigo-700 hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            {{ __('Change') }}
+                        </a>
+                    </div>
+
+                    <dl class="grid gap-3 rounded-xl bg-slate-50 p-3 text-sm sm:grid-cols-2" aria-live="polite">
+                        <div class="min-w-0">
+                            <dt class="text-xs font-semibold text-slate-500">{{ __('Shipping address') }}</dt>
+                            <dd id="delivery-address-preview" class="mt-1 break-words font-semibold text-slate-800">
+                                {{ old('shipping_address') ?: __('Not entered yet') }}
+                            </dd>
+                        </div>
+                        <div class="min-w-0">
+                            <dt class="text-xs font-semibold text-slate-500">{{ __('Phone number') }}</dt>
+                            <dd id="delivery-phone-preview" class="mt-1 break-words font-semibold text-slate-800">
+                                {{ old('phone') ?: __('Not entered yet') }}
+                            </dd>
+                        </div>
+                    </dl>
 
                     <div>
-                        <label class="block text-xs font-semibold text-gray-600 mb-1">{{ __('Shipping address') }}</label>
-                        <input type="text" name="shipping_address" required placeholder="{{ __('e.g. Debark, University Road') }}"
-                               class="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <label for="shipping_address" class="mb-1 block text-xs font-semibold text-gray-600">{{ __('Shipping address') }}</label>
+                        <input id="shipping_address" type="text" name="shipping_address" value="{{ old('shipping_address') }}" required maxlength="255" autocomplete="street-address" placeholder="{{ __('e.g. Debark, University Road') }}"
+                               @class(['w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500', 'border-red-300' => $errors->has('shipping_address'), 'border-gray-200' => ! $errors->has('shipping_address')])
+                               aria-invalid="{{ $errors->has('shipping_address') ? 'true' : 'false' }}">
+                        @error('shipping_address')
+                            <p class="mt-1 text-xs text-red-700">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-gray-600 mb-1">{{ __('Phone number') }}</label>
-                        <input type="text" name="phone" required placeholder="{{ __('e.g. 0912345678') }}"
-                               class="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <label for="phone" class="mb-1 block text-xs font-semibold text-gray-600">{{ __('Phone number') }}</label>
+                        <input id="phone" type="tel" name="phone" value="{{ old('phone') }}" required maxlength="20" autocomplete="tel" placeholder="{{ __('e.g. 0912345678') }}"
+                               @class(['w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500', 'border-red-300' => $errors->has('phone'), 'border-gray-200' => ! $errors->has('phone')])
+                               aria-invalid="{{ $errors->has('phone') ? 'true' : 'false' }}">
+                        @error('phone')
+                            <p class="mt-1 text-xs text-red-700">{{ $message }}</p>
+                        @enderror
                     </div>
                 </div>
 
-                <!-- Payment Method Box -->
                 <div class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                    <h3 class="text-sm font-bold text-gray-800 border-b pb-2 flex items-center gap-2">
-                        💳 {{ __('Payment method') }}
-                    </h3>
+                    <h2 class="flex items-center gap-2 border-b pb-2 text-sm font-bold text-gray-800">
+                        <span aria-hidden="true">💳</span> {{ __('Payment method') }}
+                    </h2>
 
                     <div>
-                        <label class="block text-xs font-semibold text-gray-600 mb-1">{{ __('Choose a payment method') }}</label>
-                        <select id="payment_method" name="payment_method" class="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+                        <label for="payment_method" class="mb-1 block text-xs font-semibold text-gray-600">{{ __('Choose a payment method') }}</label>
+                        <select id="payment_method" name="payment_method" class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" required aria-invalid="{{ $errors->has('payment_method') ? 'true' : 'false' }}">
                             <option value="telebirr" @selected(old('payment_method', 'telebirr') === 'telebirr')>Telebirr</option>
                             <option value="chapa" @selected(old('payment_method') === 'chapa')>Chapa</option>
                             @foreach ($manualPaymentMethods as $method => $details)
@@ -78,9 +105,11 @@
                                 </option>
                             @endforeach
                         </select>
+                        @error('payment_method')
+                            <p class="mt-1 text-xs text-red-700">{{ $message }}</p>
+                        @enderror
                     </div>
 
-                    <!-- Telebirr Instruction Box -->
                     <div data-payment-details="telebirr" class="bg-yellow-50/70 border border-yellow-200 rounded-xl p-4 space-y-2">
                         <div class="flex items-center space-x-2">
                             <span>📱</span>
@@ -121,28 +150,34 @@
 
             </div>
 
-            <!-- RIGHT SIDE: Order Summary (5 Cols) -->
             <div class="lg:col-span-5">
-                <div class="sticky top-36 space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                    <h3 class="text-sm font-bold text-gray-900 border-b pb-3">📋 {{ __('Order summary') }}</h3>
-                    
-                    @php $total = 0; @endphp
-                    <ul class="divide-y divide-gray-100 max-h-48 overflow-y-auto pr-1 space-y-2">
-                        @foreach(session('cart', []) as $details)
-                            @php 
-                                $subtotal = $details['price'] * $details['quantity'];
-                                $total += $subtotal; 
+                <div class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:sticky lg:top-36">
+                    <h2 class="border-b pb-3 text-sm font-bold text-gray-900"><span aria-hidden="true">📋</span> {{ __('Order summary') }}</h2>
+
+                    <h3 class="text-xs font-bold uppercase tracking-wide text-slate-500">{{ __('Items in your order') }}</h3>
+                    <ul class="max-h-64 space-y-2 divide-y divide-gray-100 overflow-y-auto pr-1">
+                        @foreach ($cart as $id => $details)
+                            @php
+                                $product = $cartProducts->get($id);
+                                $quantity = (int) ($details['quantity'] ?? 0);
+                                $subtotal = $product && $quantity > 0 ? (float) $product->price * $quantity : 0;
                             @endphp
-                            <li class="py-2 flex justify-between items-center text-xs text-gray-700">
-                                <div>
-                                    <span class="font-bold text-gray-900 block">{{ $details['name'] }}</span>
-                                    <!-- 💡 እዚህ ጋር የዕቃው ትክክለኛ ብዛት እና Subtotal በሰንጠረዡ ውስጥ በትክክል ይስተካከላል -->
-                                    <span class="text-gray-400">{{ __('Quantity') }}: x{{ $details['quantity'] }}</span>
+                            <li class="flex items-center justify-between gap-3 py-2 text-xs text-gray-700">
+                                <div class="min-w-0">
+                                    <span class="block break-words font-bold text-gray-900">{{ $product?->name ?? $details['name'] ?? __('Item no longer available') }}</span>
+                                    <span class="text-gray-500">{{ __('Quantity') }}: {{ $quantity }} · {{ number_format((float) ($product?->price ?? 0), 2) }} ETB {{ __('each') }}</span>
                                 </div>
-                                <span class="font-bold text-gray-800">{{ number_format($subtotal, 2) }} ETB</span>
+                                <span class="shrink-0 font-bold text-gray-800">{{ number_format($subtotal, 2) }} ETB</span>
                             </li>
                         @endforeach
                     </ul>
+
+                    @if (! $cartIsAvailable)
+                        <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="alert">
+                            {{ __('Please update or remove unavailable items before checkout.') }}
+                            <a href="{{ route('cart.index') }}" class="ml-1 font-bold underline">{{ __('Return to cart') }}</a>
+                        </div>
+                    @endif
 
                     <div class="border-t pt-3 space-y-1.5 text-xs">
                         <div class="flex justify-between text-gray-500">
@@ -160,7 +195,7 @@
                     </div>
 
                     <!-- Submit Button -->
-                    <button type="submit" class="w-full rounded-full border border-amber-400 bg-amber-300 px-4 py-3 text-center text-sm font-extrabold text-slate-950 transition hover:bg-amber-400">
+                    <button type="submit" @disabled(! $cartIsAvailable) class="w-full rounded-full border border-amber-400 bg-amber-300 px-4 py-3 text-center text-sm font-extrabold text-slate-950 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-200 disabled:text-slate-500">
                         {{ __('Place order now') }} 🚀
                     </button>
                 </div>
@@ -170,11 +205,20 @@
     </main>
 
     @include('layouts.storefront-footer')
-    <!-- JavaScript - Toggle Telebirr Info -->
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             const paymentSelect = document.getElementById('payment_method');
-            const telebirrInfo = document.getElementById('telebirr-info');
+            const shippingAddressInput = document.getElementById('shipping_address');
+            const phoneInput = document.getElementById('phone');
+            const addressPreview = document.getElementById('delivery-address-preview');
+            const phonePreview = document.getElementById('delivery-phone-preview');
+            const emptyValue = @js(__('Not entered yet'));
+
+            function updateDeliveryPreview(input, preview) {
+                if (input instanceof HTMLInputElement && preview instanceof HTMLElement) {
+                    preview.textContent = input.value.trim() || emptyValue;
+                }
+            }
 
             function togglePaymentInstructions() {
                 document.querySelectorAll('[data-payment-details]').forEach(function (instructions) {
@@ -182,8 +226,21 @@
                 });
             }
 
-            togglePaymentInstructions();
-            paymentSelect.addEventListener('change', togglePaymentInstructions);
+            if (paymentSelect instanceof HTMLSelectElement) {
+                togglePaymentInstructions();
+                paymentSelect.addEventListener('change', togglePaymentInstructions);
+            }
+
+            if (shippingAddressInput instanceof HTMLInputElement && phoneInput instanceof HTMLInputElement) {
+                const updateDeliveryDetails = function () {
+                    updateDeliveryPreview(shippingAddressInput, addressPreview);
+                    updateDeliveryPreview(phoneInput, phonePreview);
+                };
+
+                updateDeliveryDetails();
+                shippingAddressInput.addEventListener('input', updateDeliveryDetails);
+                phoneInput.addEventListener('input', updateDeliveryDetails);
+            }
         });
     </script>
 
