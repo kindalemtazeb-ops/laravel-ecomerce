@@ -13,6 +13,7 @@ class CartController extends Controller
     {
         $cart = session('cart', []);
         $cartProducts = Product::query()
+            ->select(['id', 'name', 'price', 'stock', 'status', 'image'])
             ->whereKey(array_keys($cart))
             ->get()
             ->keyBy('id');
@@ -34,7 +35,9 @@ class CartController extends Controller
 
     public function add(Request $request, int $id): RedirectResponse
     {
-        $product = Product::findOrFail($id);
+        $product = Product::query()
+            ->select(['id', 'name', 'price', 'stock', 'status', 'image'])
+            ->findOrFail($id);
         abort_unless($product->status === 'approved', 404);
 
         $validated = $request->validate([
@@ -82,7 +85,9 @@ class CartController extends Controller
             return back()->with('error', __('This product is no longer available.'));
         }
 
-        $product = Product::find($id);
+        $product = Product::query()
+            ->select(['id', 'name', 'price', 'stock', 'status', 'image'])
+            ->find($id);
 
         if (! $product || $product->status !== 'approved') {
             return back()->with('error', __('This product is no longer available.'));

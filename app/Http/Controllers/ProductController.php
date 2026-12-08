@@ -21,7 +21,8 @@ class ProductController extends Controller
 
         $product->load(['category:id,name,slug', 'vendor:id,shop_name']);
         $relatedProducts = Product::query()
-            ->with(['category:id,name,slug', 'vendor:id,shop_name'])
+            ->select(['id', 'vendor_id', 'name', 'slug', 'price', 'image', 'created_at'])
+            ->with('vendor:id,shop_name')
             ->where('category_id', $product->category_id)
             ->where('id', '!=', $product->id)
             ->where('status', 'approved')

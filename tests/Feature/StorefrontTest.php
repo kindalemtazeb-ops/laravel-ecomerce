@@ -9,9 +9,11 @@ use App\Models\Product;
 use App\Models\User;
 use App\Models\Vendor;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -83,6 +85,42 @@ class StorefrontTest extends TestCase
             ->assertSee(route('about'), false)
             ->assertSee(route('track-order.index'), false)
             ->assertSee(route('login'), false);
+    }
+
+    public function test_storefront_category_tree_is_cached_and_invalidated_after_category_changes(): void
+    {
+        $department = Category::create([
+            'name' => 'Cache Test Department',
+            'slug' => 'cache-test-department',
+        ]);
+        Category::create([
+            'name' => 'Cache Test Subcategory',
+            'slug' => 'cache-test-subcategory',
+            'parent_id' => $department->id,
+        ]);
+
+        $categoryQueries = [];
+        DB::listen(static function (QueryExecuted $query) use (&$categoryQueries): void {
+            $sql = strtolower($query->sql);
+
+            if (str_starts_with(ltrim($sql), 'select') && str_contains($sql, 'categories')) {
+                $categoryQueries[] = $query->sql;
+            }
+        });
+
+        $this->get(route('cart.index'))->assertOk();
+        $this->get(route('cart.index'))->assertOk();
+        $this->assertCount(2, $categoryQueries);
+
+        Category::create([
+            'name' => 'New Storefront Category',
+            'slug' => 'new-storefront-category',
+        ]);
+
+        $this->get(route('cart.index'))
+            ->assertOk()
+            ->assertSee('New Storefront Category');
+        $this->assertCount(4, $categoryQueries);
     }
 
     public function test_storefront_lists_habesha_cart_categories_and_filters_by_a_new_category(): void

@@ -16,7 +16,8 @@ class HomeController extends Controller
     public function index(Request $request): View
     {
         $baseQuery = Product::query()
-            ->with(['category:id,name,slug', 'vendor:id,shop_name'])
+            ->select(['id', 'category_id', 'vendor_id', 'name', 'slug', 'price', 'stock', 'is_ad', 'image', 'created_at'])
+            ->with('vendor:id,shop_name')
             ->where('status', 'approved')
             ->where('stock', '>', 0)
             ->when($request->filled('search'), function (Builder $query) use ($request): void {
@@ -63,6 +64,7 @@ class HomeController extends Controller
             ]);
 
             $shopQuery = (clone $baseQuery)
+                ->addSelect('description')
                 ->when(isset($filters['min_price']), function (Builder $query) use ($filters): void {
                     $query->where('price', '>=', $filters['min_price']);
                 })
@@ -88,11 +90,9 @@ class HomeController extends Controller
             }
 
             $products = $shopQuery->paginate(12)->withQueryString();
-            $categories = Category::query()
-                ->with('children')
+            $categories = Category::storefrontTree()
                 ->whereNull('parent_id')
-                ->orderBy('name')
-                ->get(['id', 'parent_id', 'name', 'slug']);
+                ->values();
             $vendors = Vendor::query()
                 ->whereHas('products', static function (Builder $query): void {
                     $query->where('status', 'approved')->where('stock', '>', 0);
@@ -177,7 +177,7 @@ class HomeController extends Controller
                 || $showcaseCard['products']->isNotEmpty(),
         ));
 
-        $categories = Category::query()->orderBy('name')->get(['id', 'name', 'slug']);
+        $categories = Category::storefrontTree();
         $manualPaymentMethods = array_filter(
             config('payments.manual_methods', []),
             static fn (array $method): bool => $method['enabled'],
