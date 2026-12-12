@@ -5,11 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 class CartController extends Controller
 {
-    public function index(): View
+    public function index(): InertiaResponse
     {
         $cart = session('cart', []);
         $cartProducts = Product::query()
@@ -17,20 +18,71 @@ class CartController extends Controller
             ->whereKey(array_keys($cart))
             ->get()
             ->keyBy('id');
-        $cartIsAvailable = $cart !== [] && $cartProducts->count() === count($cart);
 
-        foreach ($cart as $id => $details) {
+        $items = collect($cart)->map(function (mixed $details, int|string $id) use ($cartProducts): array {
             $product = $cartProducts->get($id);
             $quantity = is_array($details)
                 ? filter_var($details['quantity'] ?? null, FILTER_VALIDATE_INT)
                 : false;
+            $quantity = $quantity === false ? 0 : $quantity;
+            $isAvailable = $product
+                && $product->status === 'approved'
+                && $quantity > 0
+                && $quantity <= $product->stock;
+            $unitPrice = $product ? (float) $product->price : 0;
 
-            if (! $product || $product->status !== 'approved' || $quantity === false || $quantity < 1 || $quantity > $product->stock) {
-                $cartIsAvailable = false;
-            }
-        }
+            return [
+                'id' => (int) $id,
+                'name' => $product?->name
+                    ?? (is_array($details) && is_string($details['name'] ?? null)
+                        ? $details['name']
+                        : __('Item no longer available')),
+                'image' => $product?->imageUrl() ?? asset('images/products/electronics.jpg'),
+                'quantity' => $quantity,
+                'stock' => $product?->stock ?? 0,
+                'unitPrice' => $unitPrice,
+                'lineTotal' => $isAvailable ? $unitPrice * $quantity : 0,
+                'isAvailable' => $isAvailable,
+                'canUpdate' => $product?->status === 'approved' && $product->stock > 0,
+                'updateUrl' => route('cart.update', ['id' => $id]),
+                'removeUrl' => route('cart.remove', ['id' => $id]),
+            ];
+        })->values();
+        $subtotal = $items->sum('lineTotal');
+        $cartIsAvailable = $items->isNotEmpty()
+            && $items->every(static fn (array $item): bool => $item['isAvailable']);
 
-        return view('cart.index', compact('cart', 'cartProducts', 'cartIsAvailable'));
+        return Inertia::render('Cart', [
+            'items' => $items->all(),
+            'subtotal' => $subtotal,
+            'shipping' => 0,
+            'total' => $subtotal,
+            'cartIsAvailable' => $cartIsAvailable,
+            'shopUrl' => route('products.index'),
+            'checkoutUrl' => route('checkout.index'),
+            'labels' => [
+                'pageTitle' => __('Your shopping cart'),
+                'continueShopping' => __('Continue shopping'),
+                'emptyCart' => __('Your cart is empty'),
+                'emptyDescription' => __("You haven't added any products to your cart yet."),
+                'startShopping' => __('Start shopping'),
+                'item' => __('Product item'),
+                'price' => __('Price'),
+                'quantity' => __('Quantity'),
+                'stock' => __('In stock'),
+                'unavailable' => __('This product is no longer available.'),
+                'remove' => __('Remove item'),
+                'subtotal' => __('Subtotal'),
+                'shipping' => __('Shipping'),
+                'free' => __('Free'),
+                'total' => __('Total'),
+                'proceedToCheckout' => __('Proceed to checkout'),
+                'unavailableItems' => __('Please update or remove unavailable items before checkout.'),
+                'secureCheckout' => __('Secure checkout with local payment options'),
+                'cartUpdated' => __('Cart updated.'),
+                'productRemoved' => __('Product removed from cart.'),
+            ],
+        ]);
     }
 
     public function add(Request $request, int $id): RedirectResponse

@@ -11,11 +11,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 class OrderController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): InertiaResponse
     {
         $vendor = Vendor::query()->where('user_id', $request->user()->id)->firstOrFail();
         $orders = Order::query()
@@ -29,11 +30,56 @@ class OrderController extends Controller
                 'trackingEvents' => static fn (HasMany $query) => $query->oldest('created_at')->oldest('id'),
             ])
             ->latest()
-            ->paginate(15);
+            ->paginate(15)
+            ->through(static fn (Order $order): array => [
+                'id' => $order->id,
+                'trackingNumber' => $order->tracking_number,
+                'createdAt' => $order->created_at->locale(app()->getLocale())->translatedFormat('M d, Y · H:i'),
+                'status' => ucfirst(strtolower($order->status)),
+                'deliveryStatus' => $order->delivery_status,
+                'currentLocation' => $order->current_location,
+                'shippingAddress' => $order->shipping_address,
+                'phone' => $order->phone,
+                'trackingUrl' => route('track-order.index', ['tracking_number' => $order->tracking_number]),
+                'updateUrl' => route('vendor.orders.tracking.update', $order->id),
+                'items' => $order->items->map(static fn ($item): array => [
+                    'id' => $item->id,
+                    'name' => $item->product?->name ?? __('Item no longer available'),
+                    'quantity' => $item->quantity,
+                    'price' => (float) $item->price,
+                ])->all(),
+                'events' => $order->trackingEvents->map(static fn ($event): array => [
+                    'id' => $event->id,
+                    'status' => __($event->status),
+                    'location' => $event->location,
+                    'description' => $event->description,
+                    'createdAt' => $event->created_at->locale(app()->getLocale())->translatedFormat('M d, Y · H:i'),
+                ])->all(),
+            ]);
 
-        return view('vendor.orders.index', [
+        return Inertia::render('Vendor/Orders', [
             'orders' => $orders,
             'deliveryStatuses' => OrderTrackingService::STATUSES,
+            'labels' => [
+                'pageTitle' => __('Manage orders'),
+                'intro' => __('Update shipment status and location for orders containing your products.'),
+                'order' => __('Order'),
+                'placed' => __('Placed'),
+                'tracking' => __('Tracking number'),
+                'deliveryStatus' => __('Delivery status'),
+                'currentLocation' => __('Current location'),
+                'items' => __('Your items in this order'),
+                'quantity' => __('Quantity'),
+                'address' => __('Delivery address'),
+                'phone' => __('Phone'),
+                'trackingLink' => __('View public tracking page'),
+                'updateStatus' => __('Update shipment tracking'),
+                'note' => __('Update note'),
+                'save' => __('Save tracking update'),
+                'history' => __('Tracking history'),
+                'empty' => __('No orders for your products yet'),
+                'dashboard' => __('Dashboard'),
+            ],
         ]);
     }
 

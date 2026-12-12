@@ -242,7 +242,7 @@ class SocialAuthController extends Controller
     private function queryReturnRoute(Request $request, string $intent): string
     {
         $default = $intent === 'vendor' ? 'vendor.register' : 'login';
-        $allowedRoutes = $intent === 'vendor' ? ['vendor.register'] : ['login', 'register'];
+        $allowedRoutes = ['vendor.register', 'login', 'register', 'dashboard', 'home'];
         $returnRoute = $request->query('return');
 
         return is_string($returnRoute) && in_array($returnRoute, $allowedRoutes, true)
@@ -258,7 +258,7 @@ class SocialAuthController extends Controller
     private function sessionReturnRoute(Request $request, string $intent): string
     {
         $default = $intent === 'vendor' ? 'vendor.register' : 'login';
-        $allowedRoutes = $intent === 'vendor' ? ['vendor.register'] : ['login', 'register'];
+        $allowedRoutes = ['vendor.register', 'login', 'register', 'dashboard', 'home'];
         $returnRoute = $request->session()->get('social_auth_return_route');
 
         return is_string($returnRoute) && in_array($returnRoute, $allowedRoutes, true)

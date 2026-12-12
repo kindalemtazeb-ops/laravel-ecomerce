@@ -13,11 +13,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 class CheckoutController extends Controller
 {
-    public function index(): View|RedirectResponse
+    public function index(): InertiaResponse|RedirectResponse
     {
         $cart = session('cart', []);
 
@@ -32,23 +33,95 @@ class CheckoutController extends Controller
         $total = 0;
         $cartIsAvailable = true;
         $manualPaymentMethods = $this->configuredManualPaymentMethods();
-
-        foreach ($cart as $id => $details) {
+        $items = collect($cart)->map(function (mixed $details, int|string $id) use ($cartProducts, &$total, &$cartIsAvailable): array {
             $product = $cartProducts->get($id);
             $quantity = is_array($details)
                 ? filter_var($details['quantity'] ?? null, FILTER_VALIDATE_INT)
                 : false;
+            $isAvailable = $product
+                && $product->status === 'approved'
+                && $quantity !== false
+                && $quantity > 0
+                && $quantity <= $product->stock;
 
-            if (! $product || $product->status !== 'approved' || $quantity === false || $quantity < 1 || $quantity > $product->stock) {
+            if (! $isAvailable) {
                 $cartIsAvailable = false;
-
-                continue;
             }
 
-            $total += (float) $product->price * $quantity;
-        }
+            $unitPrice = $product ? (float) $product->price : 0;
+            $lineTotal = $isAvailable ? $unitPrice * $quantity : 0;
+            $total += $lineTotal;
 
-        return view('checkout.index', compact('cart', 'cartProducts', 'total', 'cartIsAvailable', 'manualPaymentMethods'));
+            return [
+                'id' => (int) $id,
+                'name' => $product?->name
+                    ?? (is_array($details) && is_string($details['name'] ?? null)
+                        ? $details['name']
+                        : __('Item no longer available')),
+                'image' => $product?->imageUrl() ?? asset('images/products/electronics.jpg'),
+                'quantity' => $quantity === false ? 0 : $quantity,
+                'unitPrice' => $unitPrice,
+                'lineTotal' => $lineTotal,
+                'isAvailable' => $isAvailable,
+            ];
+        })->values();
+
+        return Inertia::render('Checkout', [
+            'items' => $items->all(),
+            'subtotal' => $total,
+            'shipping' => 0,
+            'total' => $total,
+            'cartIsAvailable' => $cartIsAvailable,
+            'storeUrl' => route('checkout.store'),
+            'paymentMethods' => [
+                ['value' => 'telebirr', 'label' => 'Telebirr'],
+                ['value' => 'chapa', 'label' => 'Chapa'],
+                ...collect($manualPaymentMethods)->map(
+                    static fn (array $method, string $key): array => [
+                        'value' => $key,
+                        'label' => $key === 'cbe_birr' ? __('CBE Birr') : __('Bank transfer'),
+                    ],
+                )->values()->all(),
+                ['value' => 'cash_on_delivery', 'label' => __('Cash on delivery')],
+            ],
+            'manualPaymentMethods' => (object) $manualPaymentMethods,
+            'labels' => [
+                'pageTitle' => __('Checkout'),
+                'intro' => __('Complete your order by entering your delivery details.'),
+                'deliveryDetails' => __('Delivery details'),
+                'deliveryNotice' => __('Your delivery details are used for this order only.'),
+                'change' => __('Change'),
+                'shippingAddress' => __('Shipping address'),
+                'phone' => __('Phone number'),
+                'notEntered' => __('Not entered yet'),
+                'addressPlaceholder' => __('e.g. Debark, University Road'),
+                'phonePlaceholder' => __('e.g. 0912345678'),
+                'paymentMethod' => __('Payment method'),
+                'choosePaymentMethod' => __('Choose a payment method'),
+                'telebirrInstructions' => __('Telebirr payment instructions'),
+                'cashOnDeliveryInstructions' => __('Pay when your order is delivered.'),
+                'paymentInstructions' => __('Payment instructions'),
+                'sendPayment' => __('Send the payment to the account below:'),
+                'name' => __('Name:'),
+                'number' => __('Number:'),
+                'bank' => __('Bank:'),
+                'accountName' => __('Account name:'),
+                'accountNumber' => __('Account number:'),
+                'paymentReference' => __('After placing your order, use your order number as the payment reference.'),
+                'orderSummary' => __('Order summary'),
+                'itemsInOrder' => __('Items in your order'),
+                'quantity' => __('Quantity'),
+                'each' => __('each'),
+                'unavailableItems' => __('Please update or remove unavailable items before checkout.'),
+                'returnToCart' => __('Return to cart'),
+                'subtotal' => __('Subtotal'),
+                'shipping' => __('Shipping'),
+                'free' => __('Free'),
+                'total' => __('Total'),
+                'placeOrder' => __('Place order now'),
+                'reviewDetails' => __('Please review the checkout details.'),
+            ],
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -59,7 +132,7 @@ class CheckoutController extends Controller
             'phone' => ['required', 'string', 'max:20'],
             'payment_method' => [
                 'required',
-                Rule::in(array_merge(['chapa', 'telebirr'], array_keys($manualPaymentMethods))),
+                Rule::in(array_merge(['chapa', 'telebirr', 'cash_on_delivery'], array_keys($manualPaymentMethods))),
             ],
         ], [
             'shipping_address.required' => __('Enter a shipping address.'),
@@ -138,6 +211,13 @@ class CheckoutController extends Controller
         });
 
         $totalAmount = (float) $order->total_price;
+
+        if ($validated['payment_method'] === 'cash_on_delivery') {
+            session()->forget('cart');
+
+            return redirect()->route('orders.index')
+                ->with('success', __('Your order was placed. Payment is due on delivery.'));
+        }
 
         if ($validated['payment_method'] === 'telebirr') {
             return $this->processTelebirrPayment($order, $totalAmount);

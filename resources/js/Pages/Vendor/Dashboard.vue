@@ -1,0 +1,138 @@
+<script setup>
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import DashboardLayout from '../../Layouts/DashboardLayout.vue';
+
+defineOptions({ layout: DashboardLayout });
+
+const props = defineProps({
+    vendor: {
+        type: Object,
+        required: true,
+    },
+    stats: {
+        type: Object,
+        required: true,
+    },
+    links: {
+        type: Object,
+        required: true,
+    },
+    paymentUrl: {
+        type: String,
+        required: true,
+    },
+    profilePhotoUrl: {
+        type: String,
+        required: true,
+    },
+    labels: {
+        type: Object,
+        required: true,
+    },
+});
+
+const page = usePage();
+const currencyFormatter = computed(() => new Intl.NumberFormat(page.props.locale ?? 'en-ET', {
+    style: 'currency',
+    currency: 'ETB',
+    currencyDisplay: 'code',
+}));
+const photoForm = useForm({ profile_photo: null });
+
+function uploadPhoto() {
+    photoForm.post(props.profilePhotoUrl, { forceFormData: true, preserveScroll: true });
+}
+</script>
+
+<template>
+    <Head :title="labels.pageTitle" />
+
+    <section class="mx-auto grid max-w-6xl gap-6">
+        <div>
+            <p class="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-slate-500">
+                {{ labels.sellerSetup }} <span class="px-1 text-slate-300">/</span> {{ labels.step }}
+            </p>
+            <ol class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <li
+                    v-for="(step, index) in [labels.createAccount, labels.verifySecurity, labels.paySubscription, labels.adminApproval]"
+                    :key="step"
+                    :aria-current="!vendor.isApproved && index === 3 ? 'step' : undefined"
+                    class="rounded-xl border px-3 py-2.5 text-xs font-semibold"
+                    :class="vendor.isApproved || index < 3 ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-300 bg-amber-50 text-amber-950'"
+                >
+                    {{ step }}
+                </li>
+            </ol>
+            <p class="mt-2 text-right text-xs font-semibold text-slate-600">{{ labels.progress }}</p>
+        </div>
+
+        <header class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-[0.18em] text-teal-800">{{ vendor.isApproved ? labels.approved : labels.pending }}</p>
+                <h1 class="mt-1 text-2xl font-black text-slate-950">{{ vendor.shopName }}</h1>
+                <p class="mt-1 text-sm text-slate-600">{{ labels.welcome }}</p>
+            </div>
+            <Link v-if="vendor.isApproved" :href="links.createProduct" class="rounded-full bg-amber-300 px-5 py-3 text-sm font-extrabold text-slate-950 transition hover:bg-amber-400">
+                {{ labels.addProduct }}
+            </Link>
+        </header>
+
+        <div v-if="!vendor.isApproved" class="grid gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+            <p>{{ labels.pendingNotice }}</p>
+            <p v-if="vendor.transactionId">{{ labels.transactionId }}: <strong class="font-mono">{{ vendor.transactionId }}</strong></p>
+            <div v-else class="grid gap-2">
+                <p>{{ labels.paymentNotice }}</p>
+                <Link :href="paymentUrl" class="w-fit font-bold underline">{{ labels.paymentNotice }}</Link>
+            </div>
+        </div>
+
+        <section class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex sm:items-center sm:justify-between">
+            <div class="flex items-center gap-4">
+                <img v-if="vendor.profilePhoto" :src="vendor.profilePhoto" :alt="vendor.shopName" class="h-16 w-16 rounded-full border border-slate-200 object-cover">
+                <div v-else class="flex h-16 w-16 items-center justify-center rounded-full bg-teal-50 text-2xl font-black text-teal-900">
+                    {{ vendor.shopName.slice(0, 1).toUpperCase() }}
+                </div>
+                <div>
+                    <h2 class="font-extrabold text-slate-900">{{ labels.profilePhoto }}</h2>
+                    <p class="mt-1 text-xs text-slate-500">{{ labels.photoHint }}</p>
+                </div>
+            </div>
+            <form class="grid gap-2 sm:flex sm:items-center" enctype="multipart/form-data" @submit.prevent="uploadPhoto">
+                <input type="file" accept="image/jpeg,image/png,image/webp" required class="max-w-full text-xs text-slate-600" @input="photoForm.profile_photo = $event.target.files[0] ?? null">
+                <button type="submit" :disabled="photoForm.processing" class="rounded-lg bg-indigo-700 px-4 py-2 text-xs font-extrabold text-white disabled:opacity-60">
+                    {{ vendor.profilePhoto ? labels.changePhoto : labels.uploadPhoto }}
+                </button>
+                <span v-if="photoForm.errors.profile_photo" class="text-xs text-rose-700">{{ photoForm.errors.profile_photo || labels.photoError }}</span>
+            </form>
+        </section>
+
+        <div class="grid gap-4 sm:grid-cols-3">
+            <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <p class="text-sm font-semibold text-slate-500">{{ labels.products }}</p>
+                <p class="mt-2 text-3xl font-black text-slate-950">{{ stats.productCount }}</p>
+            </article>
+            <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <p class="text-sm font-semibold text-slate-500">{{ labels.orders }}</p>
+                <p class="mt-2 text-3xl font-black text-slate-950">{{ stats.orderCount }}</p>
+            </article>
+            <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <p class="text-sm font-semibold text-slate-500">{{ labels.sales }}</p>
+                <p class="mt-2 text-2xl font-black text-teal-900">{{ currencyFormatter.format(Number(stats.salesTotal)) }}</p>
+            </article>
+        </div>
+
+        <p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+            {{ labels.salesNote }}
+        </p>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+            <Link :href="links.products" class="rounded-2xl border border-slate-200 bg-white p-5 font-extrabold text-teal-900 shadow-sm hover:border-teal-300">
+                {{ labels.manageProducts }} →
+            </Link>
+            <Link v-if="vendor.isApproved" :href="links.orders" class="rounded-2xl border border-slate-200 bg-white p-5 font-extrabold text-teal-900 shadow-sm hover:border-teal-300">
+                {{ labels.manageOrders }} →
+            </Link>
+        </div>
+    </section>
+</template>

@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -46,7 +47,6 @@ class CheckoutPaymentMethodsTest extends TestCase
         $user = User::factory()->create();
         $product = $this->createProductWithStock();
 
-        $paymentMethodLabel = $paymentMethod === 'cbe_birr' ? __('CBE Birr') : __('Bank transfer');
         $cart = [
             $product->id => [
                 'name' => $product->name,
@@ -55,16 +55,16 @@ class CheckoutPaymentMethodsTest extends TestCase
             ],
         ];
 
-        $this->get(route('home'))
-            ->assertOk()
-            ->assertSee($paymentMethodLabel);
-
         $this->actingAs($user)
             ->withSession(['cart' => $cart])
             ->get(route('checkout.index'))
             ->assertOk()
-            ->assertSee('value="'.$paymentMethod.'"', false)
-            ->assertSee($paymentDetails['account_number']);
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Checkout')
+                ->where('paymentMethods', static fn ($methods): bool => collect($methods)
+                    ->contains('value', $paymentMethod))
+                ->where("manualPaymentMethods.{$paymentMethod}.account_number", $paymentDetails['account_number'])
+                ->etc());
 
         $this->withSession(['cart' => $cart])
             ->post(route('checkout.store'), [
@@ -138,6 +138,56 @@ class CheckoutPaymentMethodsTest extends TestCase
         $this->assertSame('telebirr', $order->payment_method);
         $this->assertSame('pending', $order->status);
         $this->assertStringStartsWith('TELE-', $order->transaction_id);
+    }
+
+    public function test_checkout_offers_bank_transfer_and_cash_on_delivery_and_accepts_cash_on_delivery(): void
+    {
+        config()->set('payments.manual_methods.bank_transfer', [
+            'enabled' => true,
+            'bank_name' => 'Commercial Bank of Ethiopia',
+            'account_name' => 'HabeshaCart',
+            'account_number' => '1000000000001',
+        ]);
+        $user = User::factory()->create();
+        $product = $this->createProductWithStock();
+        $cart = [
+            $product->id => [
+                'name' => $product->name,
+                'price' => $product->price,
+                'quantity' => 1,
+            ],
+        ];
+
+        $this->actingAs($user)
+            ->withSession(['cart' => $cart])
+            ->get(route('checkout.index'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Checkout')
+                ->where('paymentMethods', static function ($methods): bool {
+                    $values = collect($methods)->pluck('value')->all();
+
+                    return in_array('telebirr', $values, true)
+                        && in_array('chapa', $values, true)
+                        && in_array('bank_transfer', $values, true)
+                        && in_array('cash_on_delivery', $values, true);
+                })
+                ->etc());
+
+        $this->post(route('checkout.store'), [
+            'shipping_address' => 'Addis Ababa',
+            'phone' => '0912345678',
+            'payment_method' => 'cash_on_delivery',
+        ])->assertRedirect(route('orders.index', absolute: false))
+            ->assertSessionHas('success')
+            ->assertSessionMissing('cart');
+
+        $order = Order::query()->where('user_id', $user->id)->firstOrFail();
+
+        $this->assertSame('cash_on_delivery', $order->payment_method);
+        $this->assertSame('pending', $order->status);
+        $this->assertNull($order->transaction_id);
+        $this->assertSame(1, $product->fresh()->stock);
     }
 
     private function createProductWithStock(): Product

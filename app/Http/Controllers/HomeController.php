@@ -8,12 +8,15 @@ use App\Models\Vendor;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 class HomeController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|InertiaResponse
     {
         $baseQuery = Product::query()
             ->select(['id', 'category_id', 'vendor_id', 'name', 'slug', 'price', 'stock', 'is_ad', 'image', 'created_at'])
@@ -89,7 +92,21 @@ class HomeController extends Controller
                 $shopQuery->orderByDesc('is_ad')->latest();
             }
 
-            $products = $shopQuery->paginate(12)->withQueryString();
+            $products = $shopQuery->paginate(12)
+                ->withQueryString()
+                ->through(static fn (Product $product): array => [
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'slug' => $product->slug,
+                    'description' => $product->description ?: __('No description available'),
+                    'image' => $product->imageUrl(),
+                    'vendor' => $product->vendor?->shop_name ?? __('HabeshaCart store'),
+                    'price' => $product->price,
+                    'stock' => $product->stock,
+                    'isSponsored' => $product->is_ad,
+                    'href' => route('product.show', ['product' => $product->slug]),
+                    'addToCartUrl' => route('cart.add', ['id' => $product->id]),
+                ]);
             $categories = Category::storefrontTree()
                 ->whereNull('parent_id')
                 ->values();
@@ -100,7 +117,75 @@ class HomeController extends Controller
                 ->orderBy('shop_name')
                 ->get(['id', 'shop_name']);
 
-            return view('products.index', compact('products', 'categories', 'vendors'));
+            return Inertia::render('Shop', [
+                'products' => $products,
+                'categories' => $categories->map(static fn (Category $category): array => [
+                    'slug' => $category->slug,
+                    'name' => __($category->name),
+                    'children' => $category->children->map(static fn (Category $subcategory): array => [
+                        'slug' => $subcategory->slug,
+                        'name' => __($subcategory->name),
+                    ])->values()->all(),
+                ])->values()->all(),
+                'vendors' => $vendors->map(static fn (Vendor $vendor): array => [
+                    'id' => $vendor->id,
+                    'name' => $vendor->shop_name,
+                ])->values()->all(),
+                'filters' => [
+                    'category' => $filters['category'] ?? '',
+                    'subcategory' => $filters['subcategory'] ?? '',
+                    'min_price' => $filters['min_price'] ?? '',
+                    'max_price' => $filters['max_price'] ?? '',
+                    'vendor' => $filters['vendor'] ?? '',
+                    'sort' => $sort,
+                    'search' => $filters['search'] ?? '',
+                ],
+                'shopUrl' => route('products.index'),
+                'searchSummary' => filled($filters['search'] ?? null)
+                    ? __('Results for “:search”', ['search' => $filters['search']])
+                    : null,
+                'resultsCount' => trans_choice(
+                    ':count item|:count items',
+                    $products->total(),
+                    ['count' => $products->total()],
+                ),
+                'labels' => [
+                    'pageTitle' => __('Shop'),
+                    'marketplace' => __('HabeshaCart marketplace'),
+                    'filters' => __('Filters'),
+                    'clearFilters' => __('Clear filters'),
+                    'category' => __('Category'),
+                    'allCategories' => __('All categories'),
+                    'subcategory' => __('Subcategory'),
+                    'allSubcategories' => __('All subcategories'),
+                    'priceRange' => __('Price range'),
+                    'minPrice' => __('Min price'),
+                    'maxPrice' => __('Max price'),
+                    'seller' => __('Seller'),
+                    'allSellers' => __('All sellers'),
+                    'sortBy' => __('Sort by'),
+                    'featured' => __('Featured'),
+                    'newest' => __('Newest'),
+                    'priceLowToHigh' => __('Price: low to high'),
+                    'priceHighToLow' => __('Price: high to low'),
+                    'nameAToZ' => __('Name: A to Z'),
+                    'noDescriptionAvailable' => __('No description available'),
+                    'sponsored' => __('Sponsored'),
+                    'notRatedYet' => __('Not rated yet'),
+                    'inStock' => __('In stock'),
+                    'outOfStock' => __('Out of stock'),
+                    'viewProduct' => __('View :product', ['product' => ':product']),
+                    'viewDetails' => __('View details'),
+                    'addToCart' => __('Add to cart'),
+                    'unavailable' => __('Unavailable'),
+                    'productAdded' => __('Product added to cart.'),
+                    'noProductsFound' => __('No products found'),
+                    'emptyDescription' => __('Try another search or category. New products from our sellers will appear here as soon as they are approved.'),
+                    'previousPage' => __('Previous products'),
+                    'nextPage' => __('Next products'),
+                    'pagination' => __('Pagination'),
+                ],
+            ]);
         }
 
         $sponsoredProducts = (clone $baseQuery)
@@ -143,13 +228,11 @@ class HomeController extends Controller
                 $query->select(['id', 'category_id', 'name', 'slug', 'image'])
                     ->where('status', 'approved')
                     ->where('stock', '>', 0)
-                    ->whereNotNull('image')
-                    ->where('image', '!=', '')
                     ->latest()
                     ->limit(2);
             }])
             ->orderBy('name')
-            ->get(['id', 'name', 'slug'])
+            ->get(['id', 'parent_id', 'name', 'slug'])
             ->filter(static fn (Category $category): bool => $category->products->isNotEmpty())
             ->values();
 
@@ -182,6 +265,134 @@ class HomeController extends Controller
             config('payments.manual_methods', []),
             static fn (array $method): bool => $method['enabled'],
         );
+
+        if ($request->routeIs('home')) {
+            $showcaseCategoryItems = $showcaseCategories
+                ->filter(static fn (Category $category): bool => $category->parent_id === null)
+                ->take(4)
+                ->map(static fn (Category $category): array => [
+                    'title' => __($category->name),
+                    'image' => $category->products->first()?->imageUrl(),
+                    'href' => route('products.index', ['category' => $category->slug]),
+                ])
+                ->values()
+                ->all();
+
+            $mapShowcaseProducts = static fn (Collection $products): array => $products
+                ->map(static fn (Product $product): array => [
+                    'title' => $product->name,
+                    'image' => $product->imageUrl(),
+                    'href' => route('product.show', ['product' => $product->slug]),
+                ])
+                ->values()
+                ->all();
+
+            $heroSlides = [[
+                'id' => 'welcome',
+                'eyebrow' => __('Trusted local stores across Ethiopia'),
+                'title' => __('Discover something great today.'),
+                'description' => __('Shop trusted local stores, find everyday essentials, and support independent Ethiopian sellers.'),
+                'image' => $spotlightProducts->first()?->imageUrl(),
+                'href' => route('products.index'),
+                'cta' => __('Browse all'),
+            ]];
+
+            foreach ($showcaseCategories
+                ->filter(static fn (Category $category): bool => $category->parent_id === null)
+                ->take(2) as $category) {
+                $heroSlides[] = [
+                    'id' => 'category-'.$category->slug,
+                    'eyebrow' => __('Shop by category'),
+                    'title' => __($category->name),
+                    'description' => __('Shop trusted local stores, find everyday essentials, and support independent Ethiopian sellers.'),
+                    'image' => $category->products->first()?->imageUrl(),
+                    'href' => route('products.index', ['category' => $category->slug]),
+                    'cta' => __('Browse all'),
+                ];
+            }
+
+            $dealProduct = $sponsoredProducts->first() ?? $spotlightProducts->first();
+            $heroSlides[] = [
+                'id' => 'deals',
+                'eyebrow' => __('Featured & Sponsored Products'),
+                'title' => __("Today's Deals"),
+                'description' => $dealProduct?->name ?? __('Shop trusted local stores, find everyday essentials, and support independent Ethiopian sellers.'),
+                'image' => $dealProduct?->imageUrl(),
+                'href' => route('products.index', ['sort' => 'featured']),
+                'cta' => __('Browse all'),
+            ];
+
+            $showcaseCards = [
+                [
+                    'title' => __('Shop by category'),
+                    'items' => $showcaseCategoryItems,
+                ],
+                [
+                    'title' => __('Everyday Essentials'),
+                    'items' => $mapShowcaseProducts($showcaseProductGroups->get(1, collect())),
+                ],
+                [
+                    'title' => __('Popular products'),
+                    'items' => $mapShowcaseProducts($showcaseProductGroups->get(0, collect())),
+                ],
+                [
+                    'title' => __('Picked for you'),
+                    'items' => $mapShowcaseProducts($showcaseProductGroups->get(2, collect())),
+                ],
+            ];
+            $showcaseCards = array_values(array_filter(
+                $showcaseCards,
+                static fn (array $showcaseCard): bool => $showcaseCard['items'] !== [],
+            ));
+
+            $featuredProducts = $spotlightProducts->map(static fn (Product $product): array => [
+                'id' => $product->id,
+                'name' => $product->name,
+                'slug' => $product->slug,
+                'image' => $product->imageUrl(),
+                'vendor' => $product->vendor?->shop_name ?? __('HabeshaCart store'),
+                'price' => $product->price,
+                'stock' => $product->stock,
+                'stockLabel' => $product->stock > 0 ? __('In stock') : __('Out of stock'),
+                'isSponsored' => $product->is_ad,
+                'href' => route('product.show', ['product' => $product->slug]),
+                'addToCartUrl' => route('cart.add', ['id' => $product->id]),
+            ])->values()->all();
+
+            $selectedCategory = $request->filled('category')
+                ? $categories->firstWhere('slug', $request->string('category')->toString())
+                : null;
+            $featuredProductsHeading = $request->filled('search')
+                ? __('Results for “:search”', ['search' => $request->string('search')->trim()->toString()])
+                : ($selectedCategory ? __($selectedCategory->name) : __('Popular products'));
+
+            return Inertia::render('Home', [
+                'heroSlides' => $heroSlides,
+                'showcaseCards' => $showcaseCards,
+                'featuredProducts' => $featuredProducts,
+                'labels' => [
+                    'pageTitle' => $request->filled('search')
+                        ? __('Search results')
+                        : ($request->filled('category') ? __('Shop by category') : __('Shop online')),
+                    'heroDescription' => __('Shop trusted local stores, find everyday essentials, and support independent Ethiopian sellers.'),
+                    'featuredProducts' => $featuredProductsHeading,
+                    'noProductsFound' => __('No products found'),
+                    'shopByCategory' => __('Shop by category'),
+                    'previousSlide' => __('Previous products'),
+                    'nextSlide' => __('Next products'),
+                    'slideNavigation' => __('Slide navigation'),
+                    'goToSlide' => __('Go to slide :number'),
+                    'browseAll' => __('Browse all'),
+                    'viewProduct' => __('View :product', ['product' => ':product']),
+                    'viewDetails' => __('View details'),
+                    'addToCart' => __('Add to cart'),
+                    'productAdded' => __('Product added to cart.'),
+                    'inStock' => __('In stock'),
+                    'outOfStock' => __('Out of stock'),
+                    'sponsored' => __('Sponsored'),
+                ],
+            ]);
+        }
 
         return view('welcome', compact(
             'products',

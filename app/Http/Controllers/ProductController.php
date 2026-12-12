@@ -3,19 +3,22 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use App\Models\Vendor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 class ProductController extends Controller
 {
-    public function show(Product $product): View
+    public function show(Product $product): InertiaResponse
     {
         abort_unless($product->status === 'approved' && $product->stock > 0, 404);
 
@@ -31,7 +34,53 @@ class ProductController extends Controller
             ->take(4)
             ->get();
 
-        return view('products.show', compact('product', 'relatedProducts'));
+        return Inertia::render('ProductDetail', [
+            'product' => [
+                'id' => $product->id,
+                'name' => $product->name,
+                'description' => $product->description,
+                'images' => $product->imageUrls(),
+                'price' => $product->price,
+                'stock' => $product->stock,
+                'vendor' => $product->vendor?->shop_name ?? __('HabeshaCart store'),
+                'category' => $product->category
+                    ? [
+                        'name' => __($product->category->name),
+                        'url' => route('products.index', ['category' => $product->category->slug]),
+                    ]
+                    : null,
+                'addToCartUrl' => route('cart.add', ['id' => $product->id]),
+            ],
+            'checkoutUrl' => route('checkout.index'),
+            'shopUrl' => route('products.index'),
+            'relatedProducts' => $relatedProducts->map(static fn (Product $relatedProduct): array => [
+                'id' => $relatedProduct->id,
+                'name' => $relatedProduct->name,
+                'image' => $relatedProduct->imageUrl(),
+                'price' => $relatedProduct->price,
+                'vendor' => $relatedProduct->vendor?->shop_name ?? __('HabeshaCart store'),
+                'url' => route('product.show', ['product' => $relatedProduct->slug]),
+            ])->values()->all(),
+            'labels' => [
+                'pageTitle' => $product->name,
+                'home' => __('Home'),
+                'productImages' => __('Product images'),
+                'viewImage' => __('View image'),
+                'seller' => __('Sold by'),
+                'inStock' => __('In stock — :count available', ['count' => ':count']),
+                'outOfStock' => __('This product is no longer available.'),
+                'description' => __('Description'),
+                'specifications' => __('Specifications'),
+                'category' => __('Category'),
+                'stock' => __('Stock'),
+                'relatedProducts' => __('Related products'),
+                'viewDetails' => __('View details'),
+                'quantity' => __('Quantity'),
+                'addToCart' => __('Add to cart'),
+                'buyNow' => __('Buy now'),
+                'productAdded' => __('Product added to cart.'),
+            ],
+        ]);
     }
 
     // Ã°Å¸Å’Â Ã¡â€¹Â¨Ã¡Å Â Ã¡â€¹ÂµÃ¡Ë†Å¡Ã¡Å â€¢ Ã¡â€¹Â¨Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Â¶Ã¡â€°Â½ Ã¡â€¹ÂÃ¡Ë†Â­Ã¡â€¹ÂÃ¡Ë†Â­
@@ -44,17 +93,16 @@ class ProductController extends Controller
         return view('admin.products.index', compact('products', 'vendors', 'users'));
     }
 
-    public function vendorIndex(): View|RedirectResponse
+    public function vendorDashboard(Request $request): InertiaResponse|RedirectResponse
     {
-        $user = Auth::user();
+        $user = $request->user();
 
         if ($user?->isAdmin()) {
             return redirect()->route('admin.dashboard');
         }
 
-        // Ã°Å¸â€â€™ Ã¡â€¹Â¨Ã¡â€¹Â°Ã¡Ë†â€¦Ã¡Å â€¢Ã¡Å ÂÃ¡â€°Âµ Ã¡Ë†â€ºÃ¡Ë†Â¨Ã¡Å’â€¹Ã¡Å’Ë†Ã¡Å’Â« (Security Check)
         if (! $user || $user->role !== 'vendor') {
-            return redirect()->route('login')->with('error', 'Please login as a vendor or admin to access this page.');
+            return redirect()->route('dashboard')->with('error', __('This section is for vendors only.'));
         }
 
         $vendor = Vendor::where('user_id', $user->id)->first();
@@ -63,18 +111,131 @@ class ProductController extends Controller
             return redirect()->route('vendor.payment')->with('error', 'Please submit your vendor payment details.');
         }
 
-        // Ã¡â€¹Â¨Ã¡â€¹Å¡Ã¡Ë†â€¦Ã¡Å â€¢ Ã¡â€°Â¬Ã¡Å â€¢Ã¡â€¹Â°Ã¡Ë†Â­ Ã¡Ë†ÂÃ¡Ë†â€°Ã¡Ë†Â Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Â¶Ã¡â€°Â½ Ã¡â€°Â Ã¡Ë†â„¢Ã¡Ë†â€° Ã¡â€¹Â«Ã¡Ë†ËœÃ¡Å’Â£Ã¡Ë†Â
+        $paidOrders = Order::query()
+            ->whereIn(DB::raw('LOWER(status)'), ['paid', 'completed'])
+            ->whereHas('items.product', static fn ($query) => $query->where('vendor_id', $vendor->id));
+        $salesTotal = DB::table('order_items')
+            ->join('products', 'products.id', '=', 'order_items.product_id')
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->where('products.vendor_id', $vendor->id)
+            ->whereIn(DB::raw('LOWER(orders.status)'), ['paid', 'completed'])
+            ->sum(DB::raw('order_items.price * order_items.quantity'));
+
+        return Inertia::render('Vendor/Dashboard', [
+            'vendor' => [
+                'shopName' => $vendor->shop_name,
+                'status' => ucfirst($vendor->status),
+                'isApproved' => $vendor->status === 'approved',
+                'transactionId' => $vendor->transaction_id,
+                'profilePhoto' => $vendor->profile_photo
+                    ? Storage::disk('public')->url($vendor->profile_photo)
+                    : null,
+            ],
+            'stats' => [
+                'productCount' => Product::query()->where('vendor_id', $vendor->id)->count(),
+                'orderCount' => (clone $paidOrders)->count(),
+                'salesTotal' => (float) $salesTotal,
+            ],
+            'links' => [
+                'products' => route('vendor.products'),
+                'orders' => route('vendor.orders.index'),
+                'createProduct' => route('vendor.products.create'),
+            ],
+            'paymentUrl' => route('vendor.payment'),
+            'profilePhotoUrl' => route('vendor.profile-photo.update'),
+            'labels' => [
+                'pageTitle' => __('Vendor dashboard'),
+                'welcome' => __('Welcome to your store dashboard.'),
+                'sellerSetup' => __('Seller setup'),
+                'step' => __('Step :current of 4', ['current' => 4]),
+                'createAccount' => __('Create account'),
+                'verifySecurity' => __('Verify security'),
+                'paySubscription' => __('Pay 500 ETB'),
+                'adminApproval' => __('Admin approval'),
+                'progress' => __(':progress% complete', ['progress' => $vendor->status === 'approved' ? 100 : 75]),
+                'status' => __('Account status'),
+                'approved' => __('Approved'),
+                'pending' => __('Pending approval'),
+                'pendingNotice' => __('Your account is awaiting admin approval. You can manage your profile, but product selling features will become available after approval.'),
+                'paymentNotice' => __('Submit your vendor payment details to complete your application.'),
+                'transactionId' => __('Transaction ID'),
+                'profilePhoto' => __('Vendor profile photo'),
+                'photoHint' => __('Choose a JPG, PNG, or WEBP image up to 2 MB.'),
+                'uploadPhoto' => __('Upload photo'),
+                'changePhoto' => __('Change photo'),
+                'photoError' => __('Choose a valid profile photo.'),
+                'products' => __('Products'),
+                'orders' => __('Paid and completed orders'),
+                'sales' => __('Sales total'),
+                'salesNote' => __('Read-only total from paid and completed orders; this page does not process payouts.'),
+                'manageProducts' => __('Manage products'),
+                'manageOrders' => __('Manage orders'),
+                'addProduct' => __('Add product'),
+            ],
+        ]);
+    }
+
+    public function vendorIndex(Request $request): InertiaResponse|RedirectResponse
+    {
+        $user = $request->user();
+
+        if ($user?->isAdmin()) {
+            return redirect()->route('admin.dashboard');
+        }
+
+        if (! $user || $user->role !== 'vendor') {
+            return redirect()->route('login')->with('error', 'Please login as a vendor or admin to access this page.');
+        }
+
+        $vendor = Vendor::query()->where('user_id', $user->id)->first();
+
+        if (! $vendor) {
+            return redirect()->route('vendor.payment')->with('error', 'Please submit your vendor payment details.');
+        }
+
         $products = Product::query()
             ->with('category:id,name')
             ->where('vendor_id', $vendor->id)
             ->latest()
-            ->paginate(12);
+            ->latest('id')
+            ->paginate(12)
+            ->through(static fn (Product $product): array => [
+                'id' => $product->id,
+                'name' => $product->name,
+                'category' => $product->category?->name,
+                'price' => (float) $product->price,
+                'stock' => $product->stock,
+                'status' => ucfirst($product->status),
+                'image' => $product->imageUrl(),
+                'editUrl' => route('vendor.products.edit', $product->id),
+                'deleteUrl' => route('vendor.products.destroy', $product->id),
+            ]);
 
-        return view('v-dashboard.index', compact('products', 'vendor'));
+        return Inertia::render('Vendor/Products/Index', [
+            'products' => $products,
+            'createUrl' => route('vendor.products.create'),
+            'canManage' => $vendor->status === 'approved',
+            'labels' => [
+                'pageTitle' => __('My products'),
+                'productCount' => __(':count products', ['count' => $products->total()]),
+                'name' => __('Product'),
+                'category' => __('Category'),
+                'price' => __('Price'),
+                'stock' => __('Stock'),
+                'status' => __('Status'),
+                'actions' => __('Actions'),
+                'edit' => __('Edit'),
+                'delete' => __('Delete'),
+                'deleteConfirm' => __('Are you sure you want to delete this product?'),
+                'empty' => __('No products have been added yet.'),
+                'addProduct' => __('Add product'),
+                'dashboard' => __('Dashboard'),
+            ],
+        ]);
     }
 
     // Ã¢Å¾â€¢ Ã¡Å Â Ã¡â€¹Â²Ã¡Ë†Âµ Ã¡â€¹â€¢Ã¡â€°Æ’ Ã¡Ë†ËœÃ¡Å’Â«Ã¡Å â€º Ã¡ÂÅ½Ã¡Ë†Â­Ã¡Ë†Â Ã¡Ë†â€ºÃ¡Ë†Â³Ã¡â€¹Â«
-    public function create(): View|RedirectResponse
+    public function create(): InertiaResponse|RedirectResponse
     {
         $user = Auth::user();
 
@@ -94,9 +255,15 @@ class ProductController extends Controller
                 ->with('error', 'Ã¡Å Â Ã¡â€¹ÂµÃ¡Ë†Å¡Ã¡Å â€˜ Ã¡Å Â Ã¡Å Â«Ã¡â€¹ÂÃ¡Å â€¢Ã¡â€°ÂµÃ¡â€¹Å½Ã¡Å â€¢ Ã¡Å Â¥Ã¡Ë†ÂµÃ¡Å ÂªÃ¡â€¹Â«Ã¡Å’Â¸Ã¡â€¹ÂµÃ¡â€°â€¦ Ã¡â€¹ÂµÃ¡Ë†Â¨Ã¡Ë†Âµ Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Âµ Ã¡Ë†ËœÃ¡Å’Â«Ã¡Å â€¢ Ã¡Å Â Ã¡â€¹Â­Ã¡â€°Â½Ã¡Ë†â€°Ã¡Ë†ÂÃ¡ÂÂ¢');
         }
 
-        $categories = Category::query()->orderBy('name')->get();
-
-        return view('vendor.products.create', compact('categories'));
+        return Inertia::render('Vendor/Products/Form', [
+            'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
+            'submitUrl' => route('vendor.products.store'),
+            'returnUrl' => route('vendor.products'),
+            'method' => 'post',
+            'product' => null,
+            'canFeature' => false,
+            'labels' => $this->productFormLabels(false),
+        ]);
     }
 
     // Ã°Å¸â€™Â¾ Ã¡Å Â Ã¡â€¹Â²Ã¡Ë†Âµ Ã¡â€¹â€¢Ã¡â€°Æ’ Ã¡â€¹Â³Ã¡â€°Â³Ã¡â€°Â¤Ã¡â€¹Â Ã¡â€¹ÂÃ¡Ë†ÂµÃ¡Å’Â¥ Ã¡Ë†â€ºÃ¡Ë†ÂµÃ¡â€°â‚¬Ã¡Ë†ËœÃ¡Å’Â«
@@ -221,7 +388,7 @@ class ProductController extends Controller
     // Ã°Å¸ÂÂª Ã¡â€¹Â¨Ã¡Å ÂÃ¡Å’â€¹Ã¡â€¹Â´ (Vendor) Ã¡â€¹Â¨Ã¡Ë†Â«Ã¡Ë†Â± Ã¡Å Â¥Ã¡â€°Æ’Ã¡â€¹Å½Ã¡â€°Â½ Edit Ã¡Å Â¥Ã¡Å â€œ Update Ã¡ÂË†Ã¡Å â€¢Ã¡Å Â­Ã¡Ë†Â½Ã¡Å â€“Ã¡â€°Â½
     // ==========================================
 
-    public function vendorEdit(int $id): View|RedirectResponse
+    public function vendorEdit(int $id): InertiaResponse|RedirectResponse
     {
         $user = Auth::user();
 
@@ -236,9 +403,45 @@ class ProductController extends Controller
         }
 
         $product = Product::where('id', $id)->where('vendor_id', $vendor->id)->firstOrFail();
-        $categories = Category::query()->orderBy('name')->get();
 
-        return view('v-dashboard.edit', compact('product', 'categories'));
+        return Inertia::render('Vendor/Products/Form', [
+            'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
+            'submitUrl' => route('vendor.products.update', $product->id),
+            'returnUrl' => route('vendor.products'),
+            'method' => 'put',
+            'canFeature' => false,
+            'product' => [
+                'name' => $product->name,
+                'categoryId' => $product->category_id,
+                'description' => $product->description,
+                'price' => (float) $product->price,
+                'stock' => $product->stock,
+                'image' => $product->image ? Storage::disk('public')->url($product->image) : null,
+            ],
+            'labels' => $this->productFormLabels(true),
+        ]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function productFormLabels(bool $isEditing): array
+    {
+        return [
+            'pageTitle' => $isEditing ? __('Edit product') : __('Add product'),
+            'name' => __('Product name'),
+            'category' => __('Category'),
+            'chooseCategory' => __('Choose a category'),
+            'description' => __('Description'),
+            'price' => __('Price (ETB)'),
+            'stock' => __('Stock quantity'),
+            'image' => __('Main product image'),
+            'galleryImages' => __('Additional product images'),
+            'currentImage' => __('Current image'),
+            'save' => $isEditing ? __('Update product') : __('Submit product'),
+            'cancel' => __('Cancel'),
+            'back' => __('Back to products'),
+        ];
     }
 
     public function vendorUpdate(Request $request, int $id): RedirectResponse

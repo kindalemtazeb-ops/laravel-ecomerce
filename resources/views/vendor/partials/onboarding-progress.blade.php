@@ -20,14 +20,14 @@
             @endphp
             <li
                 @if ($isCurrent) aria-current="step" @endif
-                class="flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold
+                class="flex min-h-[52px] items-center gap-2 rounded-xl border px-3 py-2 text-[11px] font-semibold leading-tight sm:text-xs
                     {{ $isComplete ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : ($isCurrent ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-slate-200 bg-white text-slate-500') }}"
             >
-                <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-black
+                <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-black sm:h-6 sm:w-6 sm:text-[11px]
                     {{ $isComplete ? 'bg-emerald-600 text-white' : ($isCurrent ? 'bg-amber-400 text-slate-950' : 'bg-slate-100 text-slate-500') }}">
                     {{ $isComplete ? '✓' : $step['number'] }}
                 </span>
-                <span>{{ $step['label'] }}</span>
+                <span class="break-words">{{ $step['label'] }}</span>
             </li>
         @endforeach
     </ol>

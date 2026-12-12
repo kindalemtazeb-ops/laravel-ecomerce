@@ -30,6 +30,7 @@ class DatabaseSeeder extends Seeder
             'price' => 45000.00,
             'stock' => 10,
             'image' => null,
+            'status' => 'approved',
         ]);
 
         Product::create([
@@ -40,6 +41,7 @@ class DatabaseSeeder extends Seeder
             'price' => 3500.00,
             'stock' => 25,
             'image' => null,
+            'status' => 'approved',
         ]);
 
         Product::create([
@@ -50,6 +52,7 @@ class DatabaseSeeder extends Seeder
             'price' => 5500.00,
             'stock' => 15,
             'image' => null,
+            'status' => 'approved',
         ]);
     }
 }

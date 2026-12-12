@@ -8,13 +8,14 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
 use App\Models\Vendor;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class StorefrontTest extends TestCase
@@ -57,9 +58,54 @@ class StorefrontTest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('Available product')
-            ->assertDontSee('Pending product')
-            ->assertDontSee('Out of stock product');
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Home')
+                ->where('featuredProducts', function (Collection $products): bool {
+                    $slugs = $products->pluck('slug');
+
+                    return $slugs->contains('available-product')
+                        && ! $slugs->contains('pending-product')
+                        && ! $slugs->contains('out-of-stock-product');
+                })
+                ->etc());
+    }
+
+    public function test_seeded_products_are_visible_on_the_homepage(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Home')
+                ->where('featuredProducts', static fn (Collection $products): bool => $products->contains(
+                    'slug',
+                    'hp-elitebook-laptop',
+                ))
+                ->where('showcaseCards', static function (Collection $cards): bool {
+                    $categoryCard = $cards->firstWhere('title', 'Shop by category');
+
+                    return $categoryCard !== null
+                        && $categoryCard['items'] !== []
+                        && $cards->contains('title', 'Popular products')
+                        && $cards->every(static fn (array $card): bool => $card['items'] !== []);
+                })
+                ->etc());
+    }
+
+    public function test_seeded_products_are_visible_in_the_shop_catalog(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $this->get(route('products.index'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Shop')
+                ->where('products.data', static fn (Collection $products): bool => $products->contains(
+                    'slug',
+                    'hp-elitebook-laptop',
+                ))
+                ->etc());
     }
 
     public function test_storefront_header_search_and_category_navigation_are_available_on_other_pages(): void
@@ -136,44 +182,45 @@ class StorefrontTest extends TestCase
             'status' => 'approved',
         ]);
 
-        $response = $this->get(route('home', ['category' => 'toys-games']));
+        $this->get(route('home', ['category' => 'toys-games']))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Home')
+                ->where('labels.featuredProducts', 'Toys & Games')
+                ->where('featuredProducts', static fn (Collection $products): bool => $products->contains('slug', 'board-game'))
+                ->where('storefront.categories', static function (Collection $categories): bool {
+                    $categorySlugs = [
+                        'automotive',
+                        'baby',
+                        'electronics',
+                        'fashion',
+                        'grocery-ethiopian-spices',
+                        'luggage-bags',
+                        'office-school-supplies',
+                        'pet-supplies',
+                        'software',
+                        'computers-laptops',
+                        'mobile-accessories',
+                        'toys-games',
+                        'mens-fashion',
+                        'womens-fashion',
+                        'kids-baby',
+                        'beauty-personal-care',
+                        'home-kitchen',
+                        'kitchen-appliances',
+                        'books-stationery',
+                        'sports-outdoors',
+                        'health-household',
+                        'local-crafts-habesha-attire',
+                        'tools-home-improvement',
+                        'deals',
+                    ];
 
-        $response->assertOk()
-            ->assertSee('Toys & Games')
-            ->assertSee('<option value="toys-games" selected', false)
-            ->assertSee('id="store-category-options"', false)
-            ->assertSee('max-h-80', false)
-            ->assertSee('overflow-y-scroll', false)
-            ->assertSee('storefront-category-options', false)
-            ->assertSee('data-category-value="toys-games"', false)
-            ->assertSee('Board game');
-
-        foreach ([
-            'automotive',
-            'baby',
-            'grocery-ethiopian-spices',
-            'luggage-bags',
-            'office-school-supplies',
-            'pet-supplies',
-            'software',
-            'computers-laptops',
-            'mobile-accessories',
-            'toys-games',
-            'mens-fashion',
-            'womens-fashion',
-            'kids-baby',
-            'beauty-personal-care',
-            'home-kitchen',
-            'kitchen-appliances',
-            'books-stationery',
-            'sports-outdoors',
-            'health-household',
-            'local-crafts-habesha-attire',
-            'tools-home-improvement',
-            'deals',
-        ] as $categorySlug) {
-            $response->assertSee('<option value="'.$categorySlug.'"', false);
-        }
+                    return collect($categorySlugs)->every(
+                        static fn (string $slug): bool => $categories->contains('slug', $slug),
+                    );
+                })
+                ->etc());
     }
 
     public function test_storefront_department_and_subcategory_filters_return_only_matching_products(): void
@@ -312,22 +359,25 @@ class StorefrontTest extends TestCase
 
         $response = $this->get(route('home'))->assertOk();
 
-        $response->assertViewHas('spotlightProducts', function (Collection $spotlightProducts) use ($featuredProductNames): bool {
-            return $spotlightProducts->count() === count($featuredProductNames) + 2
-                && collect($featuredProductNames)->every(
-                    static fn (string $productName): bool => $spotlightProducts->contains('name', $productName),
-                )
-                && $spotlightProducts->where('name', 'book')->count() === 2
-                && $spotlightProducts->contains('name', 'Clean backpack');
-        });
-        $response->assertViewHas('products', static function (LengthAwarePaginator $products): bool {
-            return $products->getCollection()->count() === 6
-                && $products->getCollection()->where('name', 'book')->count() === 2;
-        });
+        $response->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Home')
+            ->where('featuredProducts', function (Collection $featuredProducts) use ($featuredProductNames): bool {
+                return $featuredProducts->count() === count($featuredProductNames) + 2
+                    && collect($featuredProductNames)->every(
+                        static fn (string $productName): bool => $featuredProducts->contains('name', $productName),
+                    )
+                    && $featuredProducts->where('name', 'book')->count() === 2
+                    && $featuredProducts->contains('name', 'Clean backpack');
+            })
+            ->etc());
 
-        foreach ($featuredProductNames as $productName) {
-            $response->assertSee($productName);
-        }
+        $this->get(route('products.index'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Shop')
+                ->where('products.data', static fn (Collection $products): bool => $products->count() === 6
+                    && $products->where('name', 'book')->count() === 2)
+                ->etc());
     }
 
     public function test_showcase_cards_use_real_photos_and_only_categories_with_matching_products(): void
@@ -378,41 +428,27 @@ class StorefrontTest extends TestCase
 
         $response = $this->get(route('home'))->assertOk();
 
-        $response->assertViewHas('showcaseCards', function (array $showcaseCards): bool {
-            $categories = $showcaseCards[0]['categories'];
-            $essentials = $showcaseCards[1]['products'];
+        $response->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Home')
+            ->where('showcaseCards', static function (Collection $showcaseCards): bool {
+                $categoryItems = collect($showcaseCards->first()['items']);
+                $productCards = $showcaseCards->slice(1);
+                $productItems = $productCards->flatMap(static fn (array $card): array => $card['items']);
 
-            $productCards = collect($showcaseCards)
-                ->filter(static fn (array $showcaseCard): bool => isset($showcaseCard['products']));
-            $featuredProducts = $productCards->flatMap(static fn (array $showcaseCard) => $showcaseCard['products']);
-
-            return $categories->pluck('slug')->all() === ['electronics', 'fashion']
-                && $categories->every(
-                    static fn (Category $category): bool => $category->products->count() === 2
-                        && filled($category->products->first()->image),
-                )
-                && $categories->sum(static fn (Category $category): int => $category->products->count()) === 4
-                && $essentials->count() === 4
-                && $productCards->count() === 3
-                && $productCards->every(static fn (array $showcaseCard): bool => $showcaseCard['products']->count() === 4)
-                && $featuredProducts->pluck('id')->unique()->count() === 12
-                && $productCards->every(static function (array $showcaseCard): bool {
-                    return $showcaseCard['products']->pluck('name')->map(
-                        static fn (string $name): string => strtolower(trim($name)),
-                    )->unique()->count() === 4;
-                })
-                && $essentials->every(static fn (Product $product): bool => filled($product->image));
-        });
-
-        $response
-            ->assertSee('storage/products/showcase-1.jpg', false)
-            ->assertSee('storage/products/showcase-12.jpg', false)
-            ->assertSee('id="hero-showcase-track"', false)
-            ->assertSee('aria-controls="hero-showcase-track"', false)
-            ->assertSee('id="showcase-cards-track"', false)
-            ->assertSee('aria-controls="showcase-cards-track"', false)
-            ->assertSee('data-carousel-always-controls', false)
-            ->assertDontSee('Find what you need');
+                return $showcaseCards->count() === 4
+                    && $categoryItems->pluck('title')->all() === ['Electronics', 'Fashion']
+                    && $categoryItems->every(static fn (array $item): bool => filled($item['image']))
+                    && $productCards->every(static fn (array $card): bool => count($card['items']) === 4)
+                    && $productItems->pluck('href')->unique()->count() === 12
+                    && $productCards->every(static function (array $card): bool {
+                        return collect($card['items'])->pluck('title')->map(
+                            static fn (string $title): string => strtolower(trim($title)),
+                        )->unique()->count() === 4;
+                    });
+            })
+            ->where('heroSlides', static fn (Collection $slides): bool => $slides->contains('id', 'category-electronics')
+                && $slides->contains('id', 'deals'))
+            ->etc());
     }
 
     public function test_elightbook_uses_a_laptop_photo_in_the_electronics_category(): void
@@ -434,8 +470,12 @@ class StorefrontTest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('images/products/laptop.jpg', false)
-            ->assertDontSee('images/products/book.jpg', false);
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('featuredProducts', static fn (Collection $products): bool => $products->contains(
+                    static fn (array $product): bool => $product['slug'] === 'hp-elightbook'
+                        && str_ends_with($product['image'], '/images/products/laptop.jpg'),
+                ))
+                ->etc());
     }
 
     public function test_storefront_and_product_detail_use_local_photos_when_uploads_are_missing(): void
@@ -475,9 +515,15 @@ class StorefrontTest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee(asset('images/products/laptop.jpg'), false)
-            ->assertSee(asset('images/products/headphones.jpg'), false)
-            ->assertSee(asset('images/products/book.jpg'), false);
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('featuredProducts', static function (Collection $products): bool {
+                    $images = $products->pluck('image');
+
+                    return $images->contains(asset('images/products/laptop.jpg'))
+                        && $images->contains(asset('images/products/headphones.jpg'))
+                        && $images->contains(asset('images/products/book.jpg'));
+                })
+                ->etc());
 
         $this->get(route('product.show', ['product' => $laptop->slug]))
             ->assertOk()
@@ -519,9 +565,13 @@ class StorefrontTest extends TestCase
             'category' => 'electronics',
         ]))
             ->assertOk()
-            ->assertSee('Wireless headphones')
-            ->assertDontSee('Wireless jacket')
-            ->assertSee('<option value="electronics" selected', false);
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Shop')
+                ->where('products.data', static fn (Collection $products): bool => $products->contains('name', 'Wireless headphones')
+                    && ! $products->contains('name', 'Wireless jacket'))
+                ->where('filters.category', 'electronics')
+                ->where('filters.search', 'Bluetooth')
+                ->etc());
     }
 
     public function test_shop_applies_category_price_seller_sort_filters_and_keeps_them_in_pagination(): void
@@ -574,26 +624,32 @@ class StorefrontTest extends TestCase
             'sort' => 'price_desc',
         ]))
             ->assertOk()
-            ->assertSee('id="shop-filter-panel"', false)
-            ->assertSee('name="min_price"', false)
-            ->assertSee('name="max_price"', false)
-            ->assertSee('name="vendor"', false)
-            ->assertSee('Addis Computer Shop')
-            ->assertSee('Not rated yet')
-            ->assertSee('See options')
-            ->assertSee('Add to cart')
-            ->assertSee('page=2', false)
-            ->assertSee('category=electronics', false)
-            ->assertSee('subcategory=computers-laptops', false)
-            ->assertSee('min_price=100', false)
-            ->assertSee('vendor='.$vendor->id, false)
-            ->assertDontSee('Other seller computer')
-            ->assertViewHas('products', function ($products): bool {
-                return $products->total() === 13
-                    && $products->count() === 12
-                    && $products->first()->slug === 'filtered-computer-12'
-                    && $products->last()->slug === 'filtered-computer-1';
-            });
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Shop')
+                ->where('filters.category', 'electronics')
+                ->where('filters.subcategory', 'computers-laptops')
+                ->where('filters.min_price', '100')
+                ->where('filters.max_price', '112')
+                ->where('filters.vendor', (string) $vendor->id)
+                ->where('filters.sort', 'price_desc')
+                ->where('products.data', static fn (Collection $products): bool => $products->count() === 12
+                    && $products->first()['slug'] === 'filtered-computer-12'
+                    && $products->last()['slug'] === 'filtered-computer-1'
+                    && $products->every(static fn (array $product): bool => $product['vendor'] === 'Addis Computer Shop'))
+                ->where('products.links', static function (Collection $links) use ($vendor): bool {
+                    return $links->contains(static function (array $link) use ($vendor): bool {
+                        $url = $link['url'] ?? '';
+
+                        return str_contains($url, 'page=2')
+                            && str_contains($url, 'category=electronics')
+                            && str_contains($url, 'subcategory=computers-laptops')
+                            && str_contains($url, 'min_price=100')
+                            && str_contains($url, 'max_price=112')
+                            && str_contains($url, 'vendor='.$vendor->id)
+                            && str_contains($url, 'sort=price_desc');
+                    });
+                })
+                ->etc());
     }
 
     public function test_shop_rejects_an_invalid_price_range(): void
@@ -632,7 +688,11 @@ class StorefrontTest extends TestCase
 
         $this->get(route('product.show', ['product' => $product->slug]))
             ->assertOk()
-            ->assertSee('A useful kitchen item');
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('ProductDetail')
+                ->where('product.description', 'A useful kitchen item')
+                ->where('product.price', '50.00')
+                ->etc());
 
         $this->get(route('product.show', ['product' => $pendingProduct->slug]))
             ->assertNotFound();
@@ -676,13 +736,19 @@ class StorefrontTest extends TestCase
 
         $this->get(route('product.show', ['product' => $product->slug]))
             ->assertOk()
-            ->assertSee('A detailed product description.')
-            ->assertSee('Local Home Shop')
-            ->assertSee('In stock — 4 available')
-            ->assertSee(Storage::disk('public')->url($galleryImage), false)
-            ->assertSee(__('Related products'))
-            ->assertSee('Related kitchen item')
-            ->assertSee(__('View details'));
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('ProductDetail')
+                ->where('product.description', 'A detailed product description.')
+                ->where('product.vendor', 'Local Home Shop')
+                ->where('product.stock', 4)
+                ->where('product.images', static fn (Collection $images): bool => $images->contains(
+                    Storage::disk('public')->url($galleryImage),
+                ))
+                ->where('relatedProducts', static fn (Collection $relatedProducts): bool => $relatedProducts->contains(
+                    'name',
+                    'Related kitchen item',
+                ))
+                ->etc());
     }
 
     public function test_order_history_shows_product_names_for_the_signed_in_customer(): void
@@ -730,10 +796,12 @@ class StorefrontTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertSee('<html lang="am" dir="ltr">', false)
-            ->assertSee('ዛሬ የሚያስደስትዎትን ነገር ያግኙ።')
-            ->assertSee('Afaan Oromoo')
-            ->assertSee('ትግርኛ')
-            ->assertSee('العربية');
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('heroSlides.0.title', 'ዛሬ የሚያስደስትዎትን ነገር ያግኙ።')
+                ->where('storefront.locales.om', 'Afaan Oromoo')
+                ->where('storefront.locales.ti', 'ትግርኛ')
+                ->where('storefront.locales.ar', 'العربية')
+                ->etc());
 
         $this->get(route('login'))
             ->assertOk()
@@ -791,13 +859,16 @@ class StorefrontTest extends TestCase
                 ->get(route('change.lang', $locale))
                 ->assertRedirect(route('home', absolute: false));
 
-            $response = $this->get(route('home'))
+            $this->get(route('home'))
                 ->assertOk()
-                ->assertSee($heading);
-
-            foreach ($categoryLabels[$locale] as $categoryLabel) {
-                $response->assertSee($categoryLabel);
-            }
+                ->assertInertia(fn (AssertableInertia $page) => $page
+                    ->where('heroSlides.0.title', $heading)
+                    ->where('storefront.categories', static function (Collection $categories) use ($categoryLabels, $locale): bool {
+                        return collect($categoryLabels[$locale])->every(
+                            static fn (string $categoryLabel): bool => $categories->contains('name', $categoryLabel),
+                        );
+                    })
+                    ->etc());
         }
     }
 

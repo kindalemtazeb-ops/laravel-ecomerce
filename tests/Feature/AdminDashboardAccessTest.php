@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class AdminDashboardAccessTest extends TestCase
@@ -25,7 +26,10 @@ class AdminDashboardAccessTest extends TestCase
 
         $this->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('Products Management');
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Admin/Dashboard')
+                ->has('stats.products')
+                ->etc());
     }
 
     public function test_admin_role_user_signs_in_to_the_admin_dashboard(): void

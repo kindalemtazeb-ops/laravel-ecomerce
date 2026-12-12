@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class AdminProductManagementTest extends TestCase
@@ -39,6 +40,13 @@ class AdminProductManagementTest extends TestCase
             'stock' => 4,
             'status' => 'approved',
         ]);
+
+        $this->get(route('admin.products.index'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Admin/Products/Index')
+                ->where('products.data.0.name', 'Wireless Headphones')
+                ->etc());
     }
 
     public function test_admin_product_create_rejects_an_invalid_category_and_negative_price(): void
@@ -79,7 +87,11 @@ class AdminProductManagementTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.products.edit', $product->id))
             ->assertOk()
-            ->assertSee('Old Headphones');
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Admin/Products/Form')
+                ->where('product.name', 'Old Headphones')
+                ->where('method', 'put')
+                ->etc());
 
         $this->actingAs($admin)
             ->put(route('admin.products.update', $product->id), [

@@ -8,6 +8,8 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class CheckoutControllerTest extends TestCase
@@ -35,14 +37,17 @@ class CheckoutControllerTest extends TestCase
             ->withSession(['cart' => $cart])
             ->get(route('checkout.index'))
             ->assertOk()
-            ->assertSee(__('Delivery details'))
-            ->assertSee(__('Your delivery details are used for this order only.'))
-            ->assertSee('href="#shipping_address"', false)
-            ->assertSee('id="delivery-address-preview"', false)
-            ->assertSee(__('Items in your order'))
-            ->assertSee($product->name)
-            ->assertSee('240.00')
-            ->assertDontSee('Stale product name');
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Checkout')
+                ->where('items', static fn (Collection $items): bool => $items->count() === 1
+                    && $items[0]['name'] === $product->name
+                    && $items[0]['quantity'] === 2
+                    && (float) $items[0]['lineTotal'] === 240.0)
+                ->where('subtotal', static fn ($subtotal): bool => (float) $subtotal === 240.0)
+                ->where('shipping', 0)
+                ->where('total', static fn ($total): bool => (float) $total === 240.0)
+                ->where('manualPaymentMethods.cbe_birr.account_number', '1000000000000')
+                ->etc());
 
         $this->post(route('checkout.store'), [
             'shipping_address' => 'Addis Ababa',
@@ -160,8 +165,11 @@ class CheckoutControllerTest extends TestCase
 
         $this->get(route('checkout.index'))
             ->assertOk()
-            ->assertSee($product->name)
-            ->assertSee('100.00');
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Checkout')
+                ->where('items.0.name', $product->name)
+                ->where('total', static fn ($total): bool => (float) $total === 100.0)
+                ->etc());
     }
 
     private function createProduct(int|float $price, int $stock): Product

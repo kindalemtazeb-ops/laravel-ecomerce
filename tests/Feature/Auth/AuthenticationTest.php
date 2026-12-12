@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -12,9 +13,19 @@ class AuthenticationTest extends TestCase
 
     public function test_login_screen_can_be_rendered(): void
     {
-        $response = $this->get('/login');
-
-        $response->assertStatus(200);
+        $this->get('/login')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Auth/Login')
+                ->where('urls.login', route('login'))
+                ->where('urls.home', route('home'))
+                ->where('urls.googleRedirect', route('social.redirect', [
+                    'provider' => 'google',
+                    'intent' => 'customer',
+                    'return' => 'login',
+                ]))
+                ->where('labels.returnToStore', __('Return to HabeshaCart'))
+                ->etc());
     }
 
     public function test_users_can_authenticate_using_the_login_screen(): void
@@ -82,10 +93,13 @@ class AuthenticationTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->post('/login', [
-            'email' => $user->email,
-            'password' => 'wrong-password',
-        ]);
+        $this->from(route('login'))
+            ->post('/login', [
+                'email' => $user->email,
+                'password' => 'wrong-password',
+            ])
+            ->assertRedirect(route('login', absolute: false))
+            ->assertSessionHasErrors('email');
 
         $this->assertGuest();
     }

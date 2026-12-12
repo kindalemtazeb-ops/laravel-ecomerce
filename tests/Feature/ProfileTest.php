@@ -2,8 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
+use App\Models\Product;
 use App\Models\User;
+use App\Models\Wishlist;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
@@ -19,6 +23,36 @@ class ProfileTest extends TestCase
             ->get('/profile');
 
         $response->assertOk();
+    }
+
+    public function test_wishlist_page_displays_only_the_authenticated_users_saved_products(): void
+    {
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $category = Category::create([
+            'name' => 'Wishlist category',
+            'slug' => 'wishlist-category',
+        ]);
+        $product = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Saved product',
+            'slug' => 'saved-product',
+            'price' => 125,
+            'stock' => 2,
+            'status' => 'approved',
+        ]);
+        Wishlist::create(['user_id' => $user->id, 'product_id' => $product->id]);
+        Wishlist::create(['user_id' => $otherUser->id, 'product_id' => $product->id]);
+
+        $this->actingAs($user)
+            ->get(route('wishlist.index'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Customer/Wishlist')
+                ->has('items', 1)
+                ->where('items.0.name', 'Saved product')
+                ->where('items.0.productUrl', route('product.show', ['product' => 'saved-product']))
+                ->etc());
     }
 
     public function test_profile_information_can_be_updated(): void

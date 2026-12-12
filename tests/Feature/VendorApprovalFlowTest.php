@@ -12,6 +12,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class VendorApprovalFlowTest extends TestCase
@@ -108,10 +109,13 @@ class VendorApprovalFlowTest extends TestCase
 
         $this->get(route('vendor.dashboard'))
             ->assertOk()
-            ->assertSee('Step 4 of 4')
-            ->assertSee('Pending Approval')
-            ->assertSee('TXN-12345')
-            ->assertSee('profile_photo', false);
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Vendor/Dashboard')
+                ->where('vendor.status', 'Pending')
+                ->where('vendor.transactionId', 'TXN-12345')
+                ->where('labels.step', 'Step 4 of 4')
+                ->where('vendor.isApproved', false)
+                ->etc());
 
         $this->get(route('vendor.products.create'))
             ->assertRedirect(route('vendor.dashboard', absolute: false));
@@ -143,7 +147,10 @@ class VendorApprovalFlowTest extends TestCase
         $this->actingAs($user)
             ->get(route('vendor.products.create'))
             ->assertOk()
-            ->assertSee('Add New Product');
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Vendor/Products/Form')
+                ->where('method', 'post')
+                ->etc());
 
         $this->post(route('vendor.products.store'), [
             'name' => 'Approved Vendor Product',
@@ -269,7 +276,7 @@ class VendorApprovalFlowTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'short-password@example.com']);
     }
 
-    public function test_admin_dashboard_shows_pending_vendor_details_and_approval_action(): void
+    public function test_admin_vendor_page_shows_pending_vendor_details_and_approval_action(): void
     {
         $admin = User::factory()->create([
             'role' => 'admin',
@@ -287,14 +294,15 @@ class VendorApprovalFlowTest extends TestCase
         ]);
 
         $this->actingAs($admin)
-            ->get(route('admin.dashboard'))
+            ->get(route('admin.vendors.index'))
             ->assertOk()
-            ->assertSee('pending-vendor@example.com')
-            ->assertSee('TXN-PENDING-123')
-            ->assertSee('Pending')
-            ->assertDontSee('Approved')
-            ->assertSee(route('admin.vendors.approve', $vendor), false)
-            ->assertSee('Approve');
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Admin/Vendors')
+                ->where('vendors.data.0.email', 'pending-vendor@example.com')
+                ->where('vendors.data.0.transactionId', 'TXN-PENDING-123')
+                ->where('vendors.data.0.status', 'Pending')
+                ->where('vendors.data.0.approveUrl', route('admin.vendors.approve', $vendor))
+                ->etc());
     }
 
     public function test_vendor_can_sign_in_and_open_their_pending_dashboard(): void
@@ -325,7 +333,12 @@ class VendorApprovalFlowTest extends TestCase
 
         $this->get(route('vendor.dashboard'))
             ->assertOk()
-            ->assertSee('Pending Approval');
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Vendor/Dashboard')
+                ->where('vendor.status', 'Pending')
+                ->where('vendor.isApproved', false)
+                ->where('labels.step', 'Step 4 of 4')
+                ->etc());
     }
 
     public function test_customer_cannot_open_the_vendor_dashboard(): void

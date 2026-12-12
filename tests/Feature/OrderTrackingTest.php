@@ -11,6 +11,7 @@ use App\Models\Vendor;
 use App\Services\OrderTrackingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class OrderTrackingTest extends TestCase
@@ -65,22 +66,22 @@ class OrderTrackingTest extends TestCase
         ]));
 
         $response->assertOk()
-            ->assertSee($order->tracking_number)
-            ->assertSee('In Transit')
-            ->assertSee('Addis Ababa Distribution Hub')
-            ->assertSee($product->name)
-            ->assertSee('Departed the central hub.')
-            ->assertDontSee($order->shipping_address)
-            ->assertDontSee($order->phone);
-
-        $trackingHistory = substr(
-            $response->getContent(),
-            strpos($response->getContent(), __('Tracking history')),
-        );
-        $this->assertLessThan(
-            strpos($trackingHistory, 'In Transit'),
-            strpos($trackingHistory, 'Order placed and awaiting processing.'),
-        );
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('TrackOrder')
+                ->where('trackingNumber', $order->tracking_number)
+                ->where('order.trackingNumber', $order->tracking_number)
+                ->where('order.status', 'In Transit')
+                ->where('order.currentLocation', 'Addis Ababa Distribution Hub')
+                ->where('order.total', static fn ($total): bool => (float) $total === 99.0)
+                ->where('order.items.0.name', $product->name)
+                ->where('order.items.0.quantity', 2)
+                ->where('order.items.0.lineTotal', static fn ($lineTotal): bool => (float) $lineTotal === 99.0)
+                ->where('order.events.0.status', 'Order Placed')
+                ->where('order.events.1.status', 'In Transit')
+                ->where('order.events.1.description', 'Departed the central hub.')
+                ->etc())
+            ->assertDontSee($order->shipping_address, false)
+            ->assertDontSee($order->phone, false);
     }
 
     public function test_customer_order_history_links_to_its_tracking_page(): void
@@ -91,8 +92,11 @@ class OrderTrackingTest extends TestCase
         $this->actingAs($customer)
             ->get(route('orders.index'))
             ->assertOk()
-            ->assertSee($order->tracking_number)
-            ->assertSee(route('track-order.index', ['tracking_number' => $order->tracking_number]), false);
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Customer/Orders')
+                ->where('orders.0.trackingNumber', $order->tracking_number)
+                ->where('orders.0.trackingUrl', route('track-order.index', ['tracking_number' => $order->tracking_number]))
+                ->etc());
     }
 
     public function test_vendor_update_changes_current_tracking_and_appends_an_event(): void
@@ -111,9 +115,12 @@ class OrderTrackingTest extends TestCase
         $this->actingAs($vendorUser)
             ->get(route('vendor.orders.index'))
             ->assertOk()
-            ->assertSee($order->tracking_number)
-            ->assertSee($product->name)
-            ->assertSee(route('vendor.orders.tracking.update', $order), false);
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Vendor/Orders')
+                ->where('orders.data.0.trackingNumber', $order->tracking_number)
+                ->where('orders.data.0.items.0.name', $product->name)
+                ->where('orders.data.0.updateUrl', route('vendor.orders.tracking.update', $order))
+                ->etc());
 
         $this->actingAs($vendorUser)
             ->put(route('vendor.orders.tracking.update', $order), [
@@ -223,21 +230,40 @@ class OrderTrackingTest extends TestCase
 
         $this->get(route('track-order.index', ['tracking_number' => $order->tracking_number]))
             ->assertOk()
-            ->assertSee('&lt;script&gt;alert(&quot;tracking&quot;)&lt;/script&gt;', false)
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('TrackOrder')
+                ->where('order.events.1.description', $script)
+                ->etc())
             ->assertDontSee($script, false);
+    }
+
+    public function test_tracking_page_shows_not_found_for_a_valid_unknown_tracking_number(): void
+    {
+        $trackingNumber = 'HC-2026-ABC123';
+
+        $this->get(route('track-order.index', ['tracking_number' => $trackingNumber]))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('TrackOrder')
+                ->where('trackingNumber', $trackingNumber)
+                ->where('order', null)
+                ->etc());
     }
 
     public function test_admin_can_search_tracking_numbers_and_override_tracking_details(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
         $order = $this->createOrder(User::factory()->create());
-        $otherOrder = $this->createOrder(User::factory()->create());
+        $this->createOrder(User::factory()->create());
 
         $this->actingAs($admin)
             ->get(route('admin.orders.index', ['tracking_number' => $order->tracking_number]))
             ->assertOk()
-            ->assertSee($order->tracking_number)
-            ->assertDontSee($otherOrder->tracking_number);
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Admin/Orders')
+                ->where('orders.data.0.trackingNumber', $order->tracking_number)
+                ->has('orders.data', 1)
+                ->etc());
 
         $this->put(route('admin.orders.tracking.update', $order), [
             'delivery_status' => 'Delivered',

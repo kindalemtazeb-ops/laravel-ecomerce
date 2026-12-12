@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class CartControllerTest extends TestCase
@@ -26,27 +27,70 @@ class CartControllerTest extends TestCase
             ->from($productUrl)
             ->post(route('cart.add', $product), ['quantity' => 2])
             ->assertOk()
-            ->assertSee(__('Product added to cart.'));
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('ProductDetail')
+                ->where('flash.success', __('Product added to cart.'))
+                ->etc());
 
         $this->get(route('cart.index'))
             ->assertOk()
-            ->assertSee('>4</span>', false)
-            ->assertSee('400.00');
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Cart')
+                ->where('items', static fn ($items): bool => count($items) === 1
+                    && $items[0]['quantity'] === 4
+                    && (float) $items[0]['lineTotal'] === 400.0
+                    && $items[0]['isAvailable'])
+                ->where('subtotal', static fn ($subtotal): bool => (float) $subtotal === 400.0)
+                ->where('shipping', 0)
+                ->where('total', static fn ($total): bool => (float) $total === 400.0)
+                ->where('cartIsAvailable', true)
+                ->etc());
 
         $this->patch(route('cart.update', $product), ['quantity' => 4])
             ->assertSessionHas("cart.{$product->id}.quantity", 4);
 
         $this->get(route('cart.index'))
             ->assertOk()
-            ->assertSee('>4</span>', false)
-            ->assertSee('400.00');
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Cart')
+                ->where('items.0.quantity', 4)
+                ->where('subtotal', static fn ($subtotal): bool => (float) $subtotal === 400.0)
+                ->etc());
 
         $this->delete(route('cart.remove', $product))
             ->assertSessionMissing('cart');
 
         $this->get(route('cart.index'))
             ->assertOk()
-            ->assertSee(__('Your cart is empty'));
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Cart')
+                ->where('items', [])
+                ->where('cartIsAvailable', false)
+                ->etc());
+    }
+
+    public function test_inertia_add_to_cart_refreshes_the_homepage_cart_count(): void
+    {
+        $product = $this->createProduct(stock: 5);
+        $initialPageResponse = $this->get(route('home'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Home')
+                ->etc());
+        $headers = [
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => $initialPageResponse->inertiaPage()['version'],
+        ];
+
+        $this->from(route('home'))
+            ->post(route('cart.add', $product), ['quantity' => 1], $headers)
+            ->assertRedirect(route('home', absolute: false))
+            ->assertSessionHas("cart.{$product->id}.quantity", 1);
+
+        $response = $this->get(route('home'), $headers)
+            ->assertOk()
+            ->assertHeader('X-Inertia', 'true');
+
+        $this->assertSame(1, $response->json('props.cartCount'));
     }
 
     public function test_add_rejects_invalid_and_overstock_quantities_without_changing_the_cart(): void

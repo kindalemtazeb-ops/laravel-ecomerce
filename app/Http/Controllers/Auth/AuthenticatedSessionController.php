@@ -7,16 +7,58 @@ use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 class AuthenticatedSessionController extends Controller
 {
     /**
-     * Display the login view.
+     * Display the login page.
      */
-    public function create(): View
+    public function create(): InertiaResponse
     {
-        return view('auth.login');
+        return Inertia::render('Auth/Login', [
+            'urls' => [
+                'home' => route('home'),
+                'login' => route('login'),
+                'register' => route('register'),
+                'forgotPassword' => route('password.request'),
+                'googleRedirect' => route('social.redirect', [
+                    'provider' => 'google',
+                    'intent' => 'customer',
+                    'return' => 'login',
+                ]),
+                'facebookRedirect' => route('social.redirect', [
+                    'provider' => 'facebook',
+                    'intent' => 'customer',
+                    'return' => 'login',
+                ]),
+                'terms' => route('terms'),
+                'privacy' => route('privacy'),
+            ],
+            'labels' => [
+                'pageTitle' => __('Sign in'),
+                'welcome' => __('Welcome back to HabeshaCart.'),
+                'returnToStore' => __('Return to HabeshaCart'),
+                'account' => __('Your marketplace account'),
+                'email' => __('Email'),
+                'password' => __('Password'),
+                'rememberMe' => __('Remember me'),
+                'forgotPassword' => __('Forgot your password?'),
+                'signIn' => __('Sign in'),
+                'orContinueWith' => __('Or continue with'),
+                'continueWithGoogle' => __('Continue with Google'),
+                'continueWithFacebook' => __('Continue with Facebook'),
+                'newToHabeshaCart' => __('New to HabeshaCart?'),
+                'createAccount' => __('Create your account'),
+                'termsNotice' => __('By continuing, you agree to HabeshaCart’s'),
+                'terms' => __('Terms'),
+                'and' => __('and'),
+                'privacyPolicy' => __('Privacy Policy'),
+                'shopTagline' => __('Shop local. Delivered with care.'),
+                'language' => __('Language'),
+            ],
+        ]);
     }
 
     /**

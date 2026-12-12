@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\VendorController as AdminVendorController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\WishlistController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
+use Inertia\Inertia;
 
 /*
 |--------------------------------------------------------------------------
@@ -140,17 +142,39 @@ Route::get('/dashboard', function (Request $request) {
         return redirect()->route('verification.notice');
     }
 
-    return view('dashboard');
+    return Inertia::render('Customer/Dashboard', [
+        'labels' => [
+            'pageTitle' => __('Dashboard'),
+            'eyebrow' => __('Your marketplace account'),
+            'welcome' => __('Welcome back to HabeshaCart.'),
+            'description' => __('Manage your purchases and account settings in one place.'),
+            'shop' => __('Shop products'),
+            'orders' => __('Orders'),
+            'ordersTitle' => __('My order history'),
+            'ordersDescription' => __('Track the status and details of your orders in real time.'),
+            'wishlist' => __('Wishlist'),
+            'wishlistTitle' => __('My wishlist'),
+            'wishlistDescription' => __('Review products you have saved for later.'),
+            'account' => __('Account settings'),
+        ],
+        'links' => [
+            'shop' => route('products.index'),
+            'orders' => route('orders.index'),
+            'wishlist' => route('wishlist.index'),
+            'profile' => route('profile.edit'),
+        ],
+    ]);
 })->middleware('auth')->name('dashboard');
 
 // ==========================================
 // 7. ADMIN ROUTES (á‹¨áŠ á‹µáˆšáŠ• á“áŠáˆ áˆ«á‹á‰¶á‰½)
 // ==========================================
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/dashboard', [AdminProductController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [AdminProductController::class, 'dashboard'])->name('dashboard');
 
     // ðŸ“¦ áŠ á‹µáˆšáŠ• á‹³áˆ½á‰¦áˆ­á‹µ (Products, Vendors, Users, Orders á‰ áŠ áŠ•á‹µ áˆ‹á‹­)
     Route::get('/products', [AdminProductController::class, 'index'])->name('products.index');
+    Route::resource('categories', AdminCategoryController::class)->only(['index', 'store', 'update', 'destroy']);
 
     Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders.index');
 
@@ -175,14 +199,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 // 8. VENDOR ROUTES (á‹¨áŠáŒ‹á‹´ á‹³áˆ½á‰¦áˆ­á‹µ áŠ¥áŠ“ á‹•á‰ƒá‹Žá‰½ áŠ áˆµá‰°á‹³á‹°áˆ­ - á‰ áŒ¥á‰¥á‰… á‹¨á‹°áˆ…áŠ•áŠá‰µ áŒ¥á‰ á‰ƒ á‹¨á‰°áŒ á‰ á‰€)
 // ==========================================
 Route::middleware(['auth', 'vendor.verification.complete', 'vendor.onboarding.complete'])->prefix('vendor')->name('vendor.')->group(function () {
-    Route::get('/dashboard', function (Request $request) {
-        if ($request->user()->role !== 'vendor') {
-            return redirect()->route('dashboard')
-                ->with('error', 'This section is for vendors only.');
-        }
-
-        return app(ProductController::class)->vendorIndex($request);
-    })->name('dashboard');
+    Route::get('/dashboard', [ProductController::class, 'vendorDashboard'])->name('dashboard');
 
     Route::get('/products', function (Request $request) {
         if ($request->user()->role !== 'vendor') {

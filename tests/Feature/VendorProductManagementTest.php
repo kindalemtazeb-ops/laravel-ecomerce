@@ -3,12 +3,15 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
+use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
 use App\Models\Vendor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class VendorProductManagementTest extends TestCase
@@ -23,7 +26,11 @@ class VendorProductManagementTest extends TestCase
         $this->actingAs($user)
             ->get(route('vendor.products.create'))
             ->assertOk()
-            ->assertSee('Add New Product');
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Vendor/Products/Form')
+                ->where('method', 'post')
+                ->has('categories')
+                ->etc());
 
         $this->post(route('vendor.products.store'), [
             'name' => 'Handwoven Basket',
@@ -38,14 +45,21 @@ class VendorProductManagementTest extends TestCase
 
         $this->get(route('vendor.products'))
             ->assertOk()
-            ->assertSee('Handwoven Basket')
-            ->assertSee('Pending')
-            ->assertSee(route('vendor.products.edit', $product->id), false);
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Vendor/Products/Index')
+                ->where('products.data.0.name', 'Handwoven Basket')
+                ->where('products.data.0.status', 'Pending')
+                ->where('products.data.0.editUrl', route('vendor.products.edit', $product->id))
+                ->etc());
 
         $this->get(route('vendor.products.edit', $product->id))
             ->assertOk()
-            ->assertSee('Handwoven Basket')
-            ->assertSee('value="'.$category->id.'" selected', false);
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Vendor/Products/Form')
+                ->where('product.name', 'Handwoven Basket')
+                ->where('product.categoryId', $category->id)
+                ->where('method', 'put')
+                ->etc());
 
         $product->update(['status' => 'approved']);
 
@@ -170,12 +184,64 @@ class VendorProductManagementTest extends TestCase
         $this->actingAs($user)
             ->get(route('vendor.products'))
             ->assertOk()
-            ->assertSee('13 እቃዎች')
-            ->assertSee('page=2', false);
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Vendor/Products/Index')
+                ->where('products.total', 13)
+                ->has('products.links')
+                ->etc());
 
         $this->get(route('vendor.products', ['page' => 2]))
             ->assertOk()
-            ->assertSee('Seller Product 1');
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Vendor/Products/Index')
+                ->where('products.data.0.name', 'Seller Product 1')
+                ->etc());
+    }
+
+    public function test_vendor_dashboard_only_counts_paid_and_completed_sales_for_its_products(): void
+    {
+        [$user, $vendor] = $this->approvedVendor();
+        $category = $this->category();
+        $product = Product::create([
+            'vendor_id' => $vendor->id,
+            'category_id' => $category->id,
+            'name' => 'Vendor Sales Item',
+            'slug' => 'vendor-sales-item',
+            'price' => 100,
+            'stock' => 5,
+            'status' => 'approved',
+        ]);
+        $customer = User::factory()->create();
+
+        foreach ([
+            ['status' => 'Paid', 'price' => 100, 'quantity' => 2],
+            ['status' => 'completed', 'price' => 50, 'quantity' => 1],
+            ['status' => 'Pending', 'price' => 900, 'quantity' => 1],
+        ] as $item) {
+            $order = Order::create([
+                'user_id' => $customer->id,
+                'total_price' => $item['price'] * $item['quantity'],
+                'shipping_address' => 'Test address',
+                'phone' => '0912345678',
+                'status' => $item['status'],
+            ]);
+            OrderItem::create([
+                'order_id' => $order->id,
+                'product_id' => $product->id,
+                'price' => $item['price'],
+                'quantity' => $item['quantity'],
+            ]);
+        }
+
+        $this->actingAs($user)
+            ->get(route('vendor.dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Vendor/Dashboard')
+                ->where('stats.productCount', 1)
+                ->where('stats.orderCount', 2)
+                ->where('stats.salesTotal', static fn ($value): bool => (float) $value === 250.0)
+                ->etc());
     }
 
     /**

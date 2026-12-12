@@ -1,9 +1,24 @@
 <x-guest-layout>
     @include('vendor.partials.onboarding-progress', ['currentStep' => 1, 'isApproved' => false])
 
-    <div class="mb-6">
-        <h1 class="text-xl font-extrabold text-slate-950">Create your seller account</h1>
+    <div class="relative mb-6">
+        <div class="flex items-center justify-between">
+            <h1 class="text-xl font-extrabold text-slate-950">Create your seller account</h1>
+            <a href="{{ route('home') }}" class="group -mr-2 flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-amber-400" aria-label="Close and return to home">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </a>
+        </div>
         <p class="mt-1 text-sm leading-5 text-slate-600">Tell us who you are, then complete a quick security check.</p>
+        <div class="mt-2">
+            <a href="{{ route('home') }}" class="inline-flex items-center text-xs font-semibold text-indigo-700 hover:underline">
+                <svg class="mr-1 h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7" />
+                </svg>
+                Back to HabeshaCart
+            </a>
+        </div>
     </div>
 
     @if (session('error'))
@@ -129,6 +144,6 @@
 
     <p class="mt-6 text-center text-sm text-slate-600">
         Already have an account?
-        <a href="{{ route('login') }}" class="font-bold text-indigo-700 hover:underline">Sign in</a>
+        <a href="{{ route('login', ['intent' => 'vendor']) }}" class="font-bold text-indigo-700 hover:underline">Sign in</a>
     </p>
 </x-guest-layout>
