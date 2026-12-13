@@ -2,16 +2,20 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class LoginRequest extends FormRequest
 {
+    private const DUMMY_HASH = '$2y$12$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ01234';
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -51,13 +55,24 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        $user = User::query()
+            ->whereRaw('LOWER(email) = ?', [$this->string('email')->toString()])
+            ->first();
+
+        $passwordMatches = Hash::check(
+            $this->string('password')->toString(),
+            $user?->password ?? self::DUMMY_HASH,
+        );
+
+        if (! $passwordMatches || $user === null || $user->isAdmin()) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
             ]);
         }
+
+        Auth::guard('web')->login($user, $this->boolean('remember'));
 
         RateLimiter::clear($this->throttleKey());
     }

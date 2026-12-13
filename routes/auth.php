@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\AdminAuthenticatedSessionController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
@@ -61,3 +62,12 @@ Route::middleware('auth')->group(function () {
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');
 });
+
+$adminLoginPath = trim((string) config('auth.admin_login_path', 'hc-ops-gate'), '/');
+
+Route::get($adminLoginPath, [AdminAuthenticatedSessionController::class, 'create'])
+    ->name('admin.login');
+
+Route::post($adminLoginPath, [AdminAuthenticatedSessionController::class, 'store'])
+    ->middleware('throttle:admin-login')
+    ->name('admin.login.store');

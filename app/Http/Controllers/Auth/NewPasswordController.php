@@ -31,10 +31,17 @@ class NewPasswordController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $targetUser = is_string($request->input('email'))
+            ? User::query()->whereRaw('LOWER(email) = ?', [Str::lower(trim($request->input('email')))])->first()
+            : null;
+        $passwordRule = $targetUser?->isAdmin()
+            ? Rules\Password::min(14)->mixedCase()->numbers()->symbols()
+            : Rules\Password::defaults();
+
         $request->validate([
             'token' => ['required'],
             'email' => ['required', 'email'],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'password' => ['required', 'confirmed', $passwordRule],
         ]);
 
         // Here we will attempt to reset the user's password. If it is successful we
@@ -45,6 +52,7 @@ class NewPasswordController extends Controller
             function (User $user) use ($request) {
                 $user->forceFill([
                     'password' => Hash::make($request->password),
+                    'has_password' => true,
                     'remember_token' => Str::random(60),
                 ])->save();
 

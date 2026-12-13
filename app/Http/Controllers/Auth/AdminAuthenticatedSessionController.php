@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\AdminLoginRequest;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
+
+class AdminAuthenticatedSessionController extends Controller
+{
+    /**
+     * Display the dedicated administrator sign-in page.
+     */
+    public function create(Request $request): InertiaResponse|RedirectResponse
+    {
+        $user = $request->user()?->fresh();
+
+        if ($user) {
+            if ($user->isAdmin() && $user->hasVerifiedEmail() && ($user->status === null || $user->status === 'approved')) {
+                return redirect()->route('admin.dashboard');
+            }
+
+            abort(404);
+        }
+
+        return Inertia::render('Auth/AdminLogin', [
+            'urls' => [
+                'login' => route('admin.login.store'),
+            ],
+            'labels' => [
+                'pageTitle' => __('Operations Sign In'),
+                'eyebrow' => __('Restricted Access'),
+                'subtitle' => __('Authorized administrators only.'),
+                'email' => __('Email'),
+                'password' => __('Password'),
+                'signIn' => __('Sign in'),
+            ],
+        ]);
+    }
+
+    /**
+     * Handle an incoming administrator authentication request.
+     */
+    public function store(AdminLoginRequest $request): RedirectResponse
+    {
+        $existingUser = $request->user()?->fresh();
+
+        if ($existingUser) {
+            if ($existingUser->isAdmin() && $existingUser->hasVerifiedEmail() && ($existingUser->status === null || $existingUser->status === 'approved')) {
+                return redirect()->route('admin.dashboard');
+            }
+
+            abort(404);
+        }
+
+        $request->authenticate();
+
+        $request->session()->regenerate();
+
+        return redirect()->route('admin.dashboard');
+    }
+}

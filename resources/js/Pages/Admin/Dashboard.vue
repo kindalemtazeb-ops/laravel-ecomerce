@@ -48,6 +48,7 @@ defineProps({
                 { label: labels.manageCategories, url: links.categories },
                 { label: labels.manageOrders, url: links.orders },
                 { label: labels.manageVendors, url: links.vendors },
+                { label: labels.addAdmin, url: links.addAdmin },
             ]" :key="action.url" :href="action.url" class="rounded-2xl border border-slate-200 bg-white p-5 font-extrabold text-teal-900 shadow-sm transition hover:border-teal-300 hover:shadow-md">
                 {{ action.label }} →
             </Link>

@@ -32,6 +32,7 @@ class ProductController extends Controller
                 'categories' => route('admin.categories.index'),
                 'orders' => route('admin.orders.index'),
                 'vendors' => route('admin.vendors.index'),
+                'addAdmin' => route('admin.admins.create'),
             ],
             'labels' => [
                 'pageTitle' => __('Admin dashboard'),
@@ -45,6 +46,7 @@ class ProductController extends Controller
                 'manageCategories' => __('Manage categories'),
                 'manageOrders' => __('Manage orders and tracking'),
                 'manageVendors' => __('Review vendors'),
+                'addAdmin' => __('Add another admin'),
             ],
         ]);
     }

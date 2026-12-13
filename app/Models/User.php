@@ -104,6 +104,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'has_password' => 'boolean',
             'is_admin' => 'boolean',
             'vendor_email_otp_expires_at' => 'datetime',
             'vendor_phone_verified_at' => 'datetime',

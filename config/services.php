@@ -19,6 +19,8 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI') ?: 'http://127.0.0.1:8000/auth/google/callback',
     ],
 
+    'social_local_demo' => env('SOCIAL_LOCAL_DEMO', false),
+
     'facebook' => [
         'client_id' => env('FACEBOOK_CLIENT_ID'),
         'client_secret' => env('FACEBOOK_CLIENT_SECRET'),

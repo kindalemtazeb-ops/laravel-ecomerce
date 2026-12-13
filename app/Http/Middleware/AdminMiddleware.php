@@ -13,7 +13,12 @@ class AdminMiddleware
     {
         $user = $request->user()?->fresh();
 
-        if ($user && $user->isAdmin()) {
+        if (
+            $user
+            && $user->isAdmin()
+            && $user->hasVerifiedEmail()
+            && ($user->status === null || $user->status === 'approved')
+        ) {
             return $next($request);
         }
 

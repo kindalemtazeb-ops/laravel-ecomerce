@@ -173,14 +173,15 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
         $links = match (true) {
-            $user?->isAdmin() => [
+            $user?->isAdmin() && $request->routeIs('admin.*') => [
                 ['label' => __('Dashboard'), 'url' => route('admin.dashboard')],
                 ['label' => __('Products'), 'url' => route('admin.products.index')],
                 ['label' => __('Categories'), 'url' => route('admin.categories.index')],
                 ['label' => __('Orders'), 'url' => route('admin.orders.index')],
                 ['label' => __('Vendors'), 'url' => route('admin.vendors.index')],
+                ['label' => __('Add another admin'), 'url' => route('admin.admins.create')],
             ],
-            $user?->role === 'vendor' => [
+            $user?->role === 'vendor' && $request->routeIs('vendor.*') => [
                 ['label' => __('Dashboard'), 'url' => route('vendor.dashboard')],
                 ['label' => __('Products'), 'url' => route('vendor.products')],
                 ['label' => __('Orders'), 'url' => route('vendor.orders.index')],

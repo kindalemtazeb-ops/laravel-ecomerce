@@ -114,4 +114,16 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Admin Login Path
+    |--------------------------------------------------------------------------
+    |
+    | Non-public URI path for administrator authentication. Override via
+    | ADMIN_LOGIN_PATH in the environment to rotate the admin gate URL.
+    |
+    */
+
+    'admin_login_path' => env('ADMIN_LOGIN_PATH', 'hc-ops-gate'),
+
 ];

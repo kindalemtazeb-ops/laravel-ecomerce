@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
@@ -130,10 +131,6 @@ Route::middleware(['auth'])->group(function () {
 Route::get('/dashboard', function (Request $request) {
     $user = $request->user();
 
-    if ($user->isAdmin()) {
-        return redirect()->route('admin.dashboard');
-    }
-
     if ($user->role === 'vendor') {
         return redirect()->route('vendor.dashboard');
     }
@@ -193,6 +190,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // Admin Vendors Approval Routes
     Route::get('/vendors', [AdminVendorController::class, 'index'])->name('vendors.index');
     Route::patch('/vendors/{id}/approve', [AdminVendorController::class, 'approve'])->name('vendors.approve');
+
+    // Direct Admin Account Creation (no OTP / email verification flow)
+    Route::get('/admins/create', [AdminUserController::class, 'create'])->name('admins.create');
+    Route::post('/admins', [AdminUserController::class, 'store'])->name('admins.store');
 });
 
 // ==========================================

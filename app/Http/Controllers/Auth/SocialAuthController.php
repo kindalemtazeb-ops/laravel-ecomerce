@@ -25,15 +25,17 @@ class SocialAuthController extends Controller
         $returnRoute = $this->queryReturnRoute($request, $intent);
         $this->storeFlow($request, $intent, $returnRoute);
 
-        if (app()->environment('local') && $request->query('use_provider') !== '1') {
+        $hasCredentials = $this->providerHasCredentials($provider);
+
+        if (
+            app()->environment('local')
+            && $request->query('use_provider') !== '1'
+            && (! $hasCredentials || config('services.social_local_demo'))
+        ) {
             return redirect()->route('social.local', ['provider' => $provider]);
         }
 
-        if (! $this->providerHasCredentials($provider)) {
-            if (app()->environment('local')) {
-                return redirect()->route('social.local', ['provider' => $provider]);
-            }
-
+        if (! $hasCredentials) {
             return $this->authenticationFailure(
                 $request,
                 ucfirst($provider).' sign-in is not configured. Please use email and password or contact the site administrator.',
@@ -95,8 +97,10 @@ class SocialAuthController extends Controller
         $intent = $this->sessionIntent($request);
         $normalizedEmail = strtolower(trim($email));
         $user = User::whereRaw('LOWER(email) = ?', [$normalizedEmail])->first();
+        $isNewUser = false;
 
         if (! $user) {
+            $isNewUser = true;
             $attributes = [
                 'name' => $socialUser->getName() ?: $socialUser->getNickname() ?: 'User',
                 'email' => $normalizedEmail,
@@ -111,6 +115,13 @@ class SocialAuthController extends Controller
             $user = User::create($attributes);
         }
 
+        if ($user->isAdmin()) {
+            return $this->authenticationFailure(
+                $request,
+                __('Unable to sign in with this provider.'),
+            );
+        }
+
         $socialAttributes = [
             'provider_name' => $user->provider_name ?: $provider,
             'provider_id' => $user->provider_id ?: $providerId,
@@ -118,9 +129,13 @@ class SocialAuthController extends Controller
             'email_verified_at' => $user->email_verified_at ?: now(),
         ];
 
+        if ($isNewUser) {
+            $socialAttributes['has_password'] = false;
+        }
+
         $wasVendor = $user->role === 'vendor';
 
-        if ($intent === 'vendor' && ! $user->isAdmin()) {
+        if ($intent === 'vendor') {
             $socialAttributes['role'] = 'vendor';
 
             if (! $wasVendor && $user->status !== 'approved') {
@@ -178,8 +193,10 @@ class SocialAuthController extends Controller
         ]);
         $email = strtolower(trim($validated['email']));
         $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
+        $isNewUser = false;
 
         if (! $user) {
+            $isNewUser = true;
             $attributes = [
                 'name' => $validated['name'],
                 'email' => $email,
@@ -194,11 +211,22 @@ class SocialAuthController extends Controller
             $user = User::create($attributes);
         }
 
+        if ($user->isAdmin()) {
+            return $this->authenticationFailure(
+                $request,
+                __('Unable to sign in with this provider.'),
+            );
+        }
+
         $attributes = ['email_verified_at' => $user->email_verified_at ?: now()];
+
+        if ($isNewUser) {
+            $attributes['has_password'] = false;
+        }
 
         $wasVendor = $user->role === 'vendor';
 
-        if ($intent === 'vendor' && ! $user->isAdmin()) {
+        if ($intent === 'vendor') {
             $attributes['role'] = 'vendor';
 
             if (! $wasVendor && $user->status !== 'approved') {

@@ -14,7 +14,7 @@ class EmailVerificationPromptController extends Controller
      */
     public function __invoke(Request $request): RedirectResponse|View
     {
-        if ($request->user()->isAdmin()) {
+        if ($request->user()->isAdmin() && $request->user()->hasVerifiedEmail()) {
             return redirect()->route('admin.dashboard');
         }
 

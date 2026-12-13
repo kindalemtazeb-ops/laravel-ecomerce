@@ -76,11 +76,6 @@ class AuthenticatedSessionController extends Controller
             return redirect()->route('login');
         }
 
-        // Admin accounts may also own a vendor account, so check admin access first.
-        if ($user->isAdmin()) {
-            return redirect()->route('admin.dashboard');
-        }
-
         if ($user->role === 'vendor') {
             return redirect()->route('vendor.dashboard');
         }
