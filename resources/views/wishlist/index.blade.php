@@ -11,6 +11,9 @@
     @include('layouts.storefront-header')
 
     <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div class="mb-4">
+            <x-back-button :fallback="route('home')" />
+        </div>
         <p class="text-xs font-bold uppercase tracking-[0.18em] text-indigo-700">{{ __('Account') }}</p>
         <h1 class="mb-6 mt-1 text-2xl font-black text-slate-950 sm:text-3xl">❤️ {{ __('My wishlist') }}</h1>
 
@@ -45,12 +48,12 @@
                                 @csrf
                                 <button type="submit" class="bg-rose-50 text-rose-600 text-xs font-bold p-2 rounded-xl hover:bg-rose-100">🗑️</button>
                             </form>
-                        </main>
+                        </div>
                     </div>
                 @endforeach
             </div>
         @endif
-    </div>
+    </main>
 
     @include('layouts.storefront-footer')
 </body>

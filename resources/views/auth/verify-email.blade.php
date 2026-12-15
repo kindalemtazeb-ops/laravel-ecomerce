@@ -23,8 +23,8 @@
 
     @if (app()->environment('local') && config('mail.default') === 'log')
         <div class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
-            <p class="font-bold">Running locally?</p>
-            <p>The app is logging emails instead of delivering them. Find the verification code in <code class="font-semibold">storage/logs/laravel.log</code>, or configure SMTP in your local environment to receive it by email.</p>
+            <p class="font-bold">{{ __('Running locally?') }}</p>
+            <p>{{ __('The app is logging emails instead of delivering them. Find the verification code in storage/logs/laravel.log, or configure SMTP in your local environment to receive it by email.') }}</p>
         </div>
     @endif
 

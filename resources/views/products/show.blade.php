@@ -25,15 +25,18 @@
             </div>
         @endif
 
-        <nav class="mb-5 text-sm text-slate-500" aria-label="Breadcrumb">
-            <a href="{{ route('home') }}" class="hover:text-indigo-700">{{ __('Home') }}</a>
-            <span class="mx-2" aria-hidden="true">/</span>
-            @if ($product->category)
-                <a href="{{ route('home', ['category' => $product->category->slug]) }}" class="hover:text-indigo-700">{{ $product->category->name }}</a>
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <x-back-button :fallback="route('home')" />
+            <nav class="text-sm text-slate-500" aria-label="Breadcrumb">
+                <a href="{{ route('home') }}" class="hover:text-indigo-700">{{ __('Home') }}</a>
                 <span class="mx-2" aria-hidden="true">/</span>
-            @endif
-            <span class="text-slate-700">{{ $product->name }}</span>
-        </nav>
+                @if ($product->category)
+                    <a href="{{ route('home', ['category' => $product->category->slug]) }}" class="hover:text-indigo-700">{{ __($product->category->name) }}</a>
+                    <span class="mx-2" aria-hidden="true">/</span>
+                @endif
+                <span class="text-slate-700">{{ $product->name }}</span>
+            </nav>
+        </div>
 
         <article class="grid gap-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(20rem,0.8fr)]">
             @php($productImages = $product->imageUrls())

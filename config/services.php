@@ -19,8 +19,6 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI') ?: 'http://127.0.0.1:8000/auth/google/callback',
     ],
 
-    'social_local_demo' => env('SOCIAL_LOCAL_DEMO', false),
-
     'facebook' => [
         'client_id' => env('FACEBOOK_CLIENT_ID'),
         'client_secret' => env('FACEBOOK_CLIENT_SECRET'),
@@ -30,6 +28,12 @@ return [
     'chapa' => [
         'secret_key' => env('CHAPA_SECRET_KEY'),
         'url' => env('CHAPA_URL'),
+    ],
+
+    'afromessage' => [
+        'token' => env('AFROMESSAGE_TOKEN'),
+        'sender_id' => env('AFROMESSAGE_SENDER_ID'),
+        'url' => env('AFROMESSAGE_URL', 'https://api.afromessage.com/api/send'),
     ],
 
     'postmark' => [

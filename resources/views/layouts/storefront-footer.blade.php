@@ -26,6 +26,7 @@
                 <li><a href="{{ route('vendor.register') }}" class="inline-flex rounded-sm transition-colors hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950">{{ __('Become a seller') }}</a></li>
                 <li><a href="{{ route('about') }}" class="inline-flex rounded-sm transition-colors hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950">{{ __('About HabeshaCart') }}</a></li>
                 <li><a href="{{ route('contact') }}" class="inline-flex rounded-sm transition-colors hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950">{{ __('Contact support') }}</a></li>
+                <li><a href="{{ route('help.index') }}" class="inline-flex rounded-sm transition-colors hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950">{{ __('Help & support') }}</a></li>
             </ul>
         </nav>
         <nav aria-labelledby="footer-information-heading">

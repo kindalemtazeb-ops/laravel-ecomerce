@@ -13,6 +13,8 @@ class VendorVerificationService
 
     private const MAX_CODE_ATTEMPTS = 5;
 
+    public function __construct(private readonly SmsService $smsService) {}
+
     public function issueEmailCode(User $user): string
     {
         $code = $this->issueCode(
@@ -29,7 +31,16 @@ class VendorVerificationService
 
     public function issuePhoneCode(User $user): ?string
     {
-        if (! $this->canPreviewSmsCode()) {
+        $code = $this->issueCode(
+            $user,
+            'vendor_phone_otp_hash',
+            'vendor_phone_otp_expires_at',
+            'vendor_phone_otp_attempts',
+        );
+
+        $sent = $this->sendSmsVerificationCode($user, $code);
+
+        if (! $sent && app()->environment('production')) {
             $this->clearCode(
                 $user,
                 'vendor_phone_otp_hash',
@@ -40,17 +51,21 @@ class VendorVerificationService
             return null;
         }
 
-        return $this->issueCode(
-            $user,
-            'vendor_phone_otp_hash',
-            'vendor_phone_otp_expires_at',
-            'vendor_phone_otp_attempts',
-        );
+        return $code;
     }
 
     public function issueTwoFactorCode(User $user): ?string
     {
-        if (! $this->canPreviewSmsCode()) {
+        $code = $this->issueCode(
+            $user,
+            'two_factor_otp_hash',
+            'two_factor_otp_expires_at',
+            'two_factor_otp_attempts',
+        );
+
+        $sent = $this->sendSmsVerificationCode($user, $code, isTwoFactor: true);
+
+        if (! $sent && app()->environment('production')) {
             $this->clearCode(
                 $user,
                 'two_factor_otp_hash',
@@ -61,23 +76,26 @@ class VendorVerificationService
             return null;
         }
 
-        return $this->issueCode(
-            $user,
-            'two_factor_otp_hash',
-            'two_factor_otp_expires_at',
-            'two_factor_otp_attempts',
+        return $code;
+    }
+
+    private function sendSmsVerificationCode(User $user, string $code, bool $isTwoFactor = false): bool
+    {
+        $phone = (string) ($user->vendor_phone_number ?? '');
+
+        if ($phone === '') {
+            return false;
+        }
+
+        $message = $isTwoFactor
+            ? "Your HabeshaCart 2-Step Verification code is: {$code}. It expires in 10 minutes."
+            : "Your HabeshaCart verification code is: {$code}. It expires in 10 minutes.";
+
+        return $this->smsService->send(
+            $phone,
+            $message,
+            $user->vendor_phone_country_code,
         );
-    }
-
-    public function canPreviewEmailCode(): bool
-    {
-        return ! app()->environment('production')
-            && (app()->environment(['local', 'testing']) || config('mail.default') === 'log');
-    }
-
-    public function canPreviewSmsCode(): bool
-    {
-        return app()->environment(['local', 'testing']);
     }
 
     public function verifyEmailCode(User $user, string $code): bool

@@ -8,6 +8,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Cache;
@@ -35,6 +36,11 @@ class User extends Authenticatable implements MustVerifyEmail
     public function wishlists()
     {
         return $this->hasMany(Wishlist::class);
+    }
+
+    public function vendor(): HasOne
+    {
+        return $this->hasOne(Vendor::class);
     }
 
     public function isAdmin(): bool
@@ -116,6 +122,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'vendor_onboarding_product_types' => 'array',
             'vendor_onboarding_step' => 'integer',
             'vendor_onboarding_completed_at' => 'datetime',
+            'onboarding_reminder_sent_at' => 'datetime',
             'vendor_license_shows_registered_address' => 'boolean',
             'vendor_business_information_completed_at' => 'datetime',
             'vendor_primary_contact_completed_at' => 'datetime',

@@ -14,9 +14,7 @@
                 <h1 class="mt-1 text-2xl font-black text-slate-950">{{ __('Manage orders') }}</h1>
                 <p class="mt-1 text-sm text-slate-600">{{ __('Update shipment status and location for orders containing your products.') }}</p>
             </div>
-            <a href="{{ route('vendor.dashboard') }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700 transition hover:bg-slate-50">
-                {{ __('Back to dashboard') }}
-            </a>
+            <x-back-button :fallback="route('vendor.dashboard')" :label="__('Back to dashboard')" />
         </header>
 
         @if (session('success'))

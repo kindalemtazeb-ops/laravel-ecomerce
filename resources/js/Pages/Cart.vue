@@ -45,6 +45,7 @@ const processingItemId = ref(null);
 const cartError = ref('');
 const cartSuccess = ref('');
 const quantityError = computed(() => page.props.errors?.quantity ?? '');
+
 const currencyFormatter = computed(() => new Intl.NumberFormat(page.props.locale ?? 'en-ET', {
     style: 'currency',
     currency: 'ETB',
@@ -52,19 +53,22 @@ const currencyFormatter = computed(() => new Intl.NumberFormat(page.props.locale
 }));
 
 function formatPrice(price) {
-    return currencyFormatter.value.format(Number(price));
+    return currencyFormatter.value.format(Number(price) || 0);
 }
 
-function updateQuantity(item, quantity) {
+function updateQuantity(item, nextQuantity) {
     if (processingItemId.value !== null || !item.canUpdate) {
         return;
     }
 
-    const newQuantity = Number(quantity);
+    const targetQty = Math.max(1, Math.min(Number(item.stock), Number(nextQuantity)));
 
-    if (!Number.isInteger(newQuantity) || newQuantity < 1 || newQuantity > item.stock) {
+    if (!Number.isInteger(targetQty) || targetQty < 1 || targetQty > Number(item.stock)) {
         cartError.value = quantityError.value || props.labels.unavailable;
+        return;
+    }
 
+    if (targetQty === Number(item.quantity)) {
         return;
     }
 
@@ -72,20 +76,26 @@ function updateQuantity(item, quantity) {
     cartError.value = '';
     cartSuccess.value = '';
 
-    router.patch(item.updateUrl, { quantity: newQuantity }, {
-        preserveScroll: true,
-        onSuccess: () => {
-            cartSuccess.value = page.props.flash?.success ?? props.labels.cartUpdated;
-        },
-        onError: (errors) => {
-            cartError.value = typeof errors.quantity === 'string'
-                ? errors.quantity
-                : '';
-        },
-        onFinish: () => {
-            processingItemId.value = null;
-        },
-    });
+    router.patch(
+        item.updateUrl,
+        { quantity: targetQty },
+        {
+            preserveScroll: true,
+            preserveState: true,
+            only: ['items', 'subtotal', 'shipping', 'total', 'cartIsAvailable', 'errors', 'flash'],
+            onSuccess: () => {
+                cartSuccess.value = page.props.flash?.success ?? props.labels.cartUpdated;
+            },
+            onError: (errors) => {
+                cartError.value = typeof errors?.quantity === 'string'
+                    ? errors.quantity
+                    : props.labels.unavailable;
+            },
+            onFinish: () => {
+                processingItemId.value = null;
+            },
+        }
+    );
 }
 
 function removeItem(item) {
@@ -99,8 +109,13 @@ function removeItem(item) {
 
     router.delete(item.removeUrl, {
         preserveScroll: true,
+        preserveState: true,
+        only: ['items', 'subtotal', 'shipping', 'total', 'cartIsAvailable', 'errors', 'flash'],
         onSuccess: () => {
             cartSuccess.value = page.props.flash?.success ?? props.labels.productRemoved;
+        },
+        onError: () => {
+            cartError.value = props.labels.unavailable;
         },
         onFinish: () => {
             processingItemId.value = null;
@@ -175,9 +190,9 @@ function removeItem(item) {
                                 <button
                                     type="button"
                                     class="flex h-9 w-9 items-center justify-center rounded-s-full text-lg font-bold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
-                                    :disabled="processingItemId !== null || item.quantity <= 1"
+                                    :disabled="processingItemId !== null || Number(item.quantity) <= 1"
                                     :aria-label="`${labels.quantity} −`"
-                                    @click="updateQuantity(item, item.quantity - 1)"
+                                    @click="updateQuantity(item, Number(item.quantity) - 1)"
                                 >
                                     &minus;
                                 </button>
@@ -187,9 +202,9 @@ function removeItem(item) {
                                 <button
                                     type="button"
                                     class="flex h-9 w-9 items-center justify-center rounded-e-full text-lg font-bold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
-                                    :disabled="processingItemId !== null || item.quantity >= item.stock"
+                                    :disabled="processingItemId !== null || Number(item.quantity) >= Number(item.stock)"
                                     :aria-label="`${labels.quantity} +`"
-                                    @click="updateQuantity(item, item.quantity + 1)"
+                                    @click="updateQuantity(item, Number(item.quantity) + 1)"
                                 >
                                     +
                                 </button>

@@ -4,7 +4,11 @@ namespace Tests\Feature;
 
 use App\Mail\VendorEmailVerificationCode;
 use App\Models\User;
+use App\Services\SmsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -73,7 +77,7 @@ class VendorVerificationFlowTest extends TestCase
         $this->assertNull($user->fresh()->email_verified_at);
     }
 
-    public function test_vendor_sees_the_local_email_code_preview(): void
+    public function test_vendor_email_verification_page_does_not_display_the_otp_code(): void
     {
         $user = $this->createVendorAccount('preview-code@example.com');
         $code = $this->sentEmailCode();
@@ -81,8 +85,79 @@ class VendorVerificationFlowTest extends TestCase
         $this->actingAs($user)
             ->get(route('vendor.verification.email'))
             ->assertOk()
-            ->assertSee('Local verification code:')
-            ->assertSee($code);
+            ->assertSessionMissing('vendor_otp_preview')
+            ->assertDontSee('Local verification code:')
+            ->assertDontSee($code);
+    }
+
+    public function test_sms_service_normalizes_ethiopian_phone_numbers_and_logs_when_token_is_missing(): void
+    {
+        $sms = app(SmsService::class);
+
+        $this->assertSame('+251911223344', $sms->normalizePhoneNumber('0911223344'));
+        $this->assertSame('+251911223344', $sms->normalizePhoneNumber('911223344'));
+        $this->assertSame('+251911223344', $sms->normalizePhoneNumber('0911223344', '+251'));
+        $this->assertSame('+251911223344', $sms->normalizePhoneNumber('911223344', '+251'));
+        $this->assertSame('+251911223344', $sms->normalizePhoneNumber('+251911223344'));
+
+        config()->set('services.afromessage.token', null);
+        Log::spy();
+        Http::fake();
+
+        $this->assertFalse($sms->send('0911223344', 'Test OTP 123456'));
+
+        Http::assertNothingSent();
+        Log::shouldHaveReceived('error')->once();
+    }
+
+    public function test_vendor_phone_and_two_factor_mobile_send_sms_via_afromessage_without_exposing_otp_on_page(): void
+    {
+        config()->set('services.afromessage.token', 'test-afromessage-token');
+        config()->set('services.afromessage.sender_id', 'HabeshaCart');
+
+        Http::fake([
+            'https://api.afromessage.com/api/send' => Http::response(['acknowledge' => 'success'], 200),
+        ]);
+
+        $user = User::factory()->create([
+            'role' => 'vendor',
+            'email_verified_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('vendor.verification.phone.send'), [
+                'country_code' => '+251',
+                'phone' => '0911223344',
+            ])
+            ->assertRedirect(route('vendor.verification.phone-code', absolute: false))
+            ->assertSessionMissing('vendor_otp_preview');
+
+        $phoneCode = $this->extractLatestSentSmsCode('+251911223344');
+
+        $this->get(route('vendor.verification.phone-code'))
+            ->assertOk()
+            ->assertDontSee('Local SMS test code:')
+            ->assertDontSee($phoneCode);
+
+        $this->post(route('vendor.verification.phone-code.verify'), ['code' => $phoneCode])
+            ->assertRedirect(route('vendor.verification.two-factor', absolute: false));
+
+        $this->post(route('vendor.verification.two-factor.choose'), ['method' => 'mobile'])
+            ->assertRedirect(route('vendor.verification.two-factor-mobile', absolute: false))
+            ->assertSessionMissing('vendor_otp_preview');
+
+        $twoFactorCode = $this->extractLatestSentSmsCode('+251911223344');
+
+        $this->get(route('vendor.verification.two-factor-mobile'))
+            ->assertOk()
+            ->assertDontSee('Local SMS test code:')
+            ->assertDontSee($twoFactorCode);
+
+        $this->post(route('vendor.verification.two-factor-mobile.verify'), ['code' => $twoFactorCode])
+            ->assertRedirect(route('vendor.onboarding.welcome', absolute: false));
+
+        $this->assertTrue($user->fresh()->two_factor_verified);
+        Http::assertSentCount(2);
     }
 
     public function test_phone_verification_lists_and_accepts_all_configured_country_codes_with_ethiopia_default(): void
@@ -297,5 +372,24 @@ class VendorVerificationFlowTest extends TestCase
         $this->assertIsString($code);
 
         return $code;
+    }
+
+    private function extractLatestSentSmsCode(string $expectedRecipient): string
+    {
+        $recorded = Http::recorded(
+            fn (Request $request): bool => $request->url() === 'https://api.afromessage.com/api/send'
+                && $request['to'] === $expectedRecipient
+                && $request['sender'] === 'HabeshaCart'
+                && $request->hasHeader('Authorization', 'Bearer test-afromessage-token'),
+        );
+
+        $this->assertNotEmpty($recorded);
+
+        /** @var Request $lastRequest */
+        $lastRequest = $recorded->last()[0];
+        $matched = preg_match('/\b(\d{6})\b/', (string) $lastRequest['message'], $matches);
+        $this->assertSame(1, $matched);
+
+        return $matches[1];
     }
 }

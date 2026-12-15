@@ -11,7 +11,10 @@
     @include('layouts.storefront-header')
 
     <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
-        
+        <div class="mb-4">
+            <x-back-button :fallback="route('cart.index')" />
+        </div>
+
         <!-- Page Title -->
         <div class="mb-6 text-center">
             <p class="text-xs font-bold uppercase tracking-[0.18em] text-indigo-700">{{ __('HabeshaCart') }}</p>

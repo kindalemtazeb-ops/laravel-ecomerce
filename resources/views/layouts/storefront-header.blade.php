@@ -124,6 +124,7 @@
                 <a href="{{ route('products.index') }}" class="shrink-0 transition hover:text-amber-300">{{ __('All products') }}</a>
                 <a href="{{ route('home') }}#products-section" class="shrink-0 transition hover:text-amber-300">{{ __('Popular products') }}</a>
                 <a href="{{ route('contact') }}" class="shrink-0 transition hover:text-amber-300">{{ __('Contact us') }}</a>
+                <a href="{{ route('help.index') }}" class="shrink-0 transition hover:text-amber-300">{{ __('Help') }}</a>
                 <a href="{{ route('vendor.register') }}" class="shrink-0 transition hover:text-amber-300">{{ __('Sell on HabeshaCart') }}</a>
                 <a href="{{ route('about') }}" class="shrink-0 transition hover:text-amber-300">{{ __('About us') }}</a>
                 @auth
@@ -212,6 +213,7 @@
                             @include('layouts.language-switcher', ['onDark' => false, 'compactOnMobile' => false])
                         </div>
                         <a href="{{ route('contact') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Contact us') }}</a>
+                        <a href="{{ route('help.index') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Help') }}</a>
                         <a href="{{ route('about') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('About us') }}</a>
                         @auth
                             <form method="POST" action="{{ route('logout') }}">

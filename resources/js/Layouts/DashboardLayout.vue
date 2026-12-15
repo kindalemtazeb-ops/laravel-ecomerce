@@ -19,9 +19,15 @@ const user = computed(() => page.props.auth?.user ?? null);
                         v-for="item in dashboard.links"
                         :key="item.url"
                         :href="item.url"
-                        class="shrink-0 rounded-xl px-4 py-3 text-sm font-semibold text-slate-200 transition hover:bg-slate-800 hover:text-white"
+                        class="flex shrink-0 items-center justify-between gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-slate-200 transition hover:bg-slate-800 hover:text-white"
                     >
-                        {{ item.label }}
+                        <span>{{ item.label }}</span>
+                        <span
+                            v-if="item.badge > 0"
+                            class="inline-flex min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 py-0.5 text-[11px] font-black text-slate-950"
+                        >
+                            {{ item.badge }}
+                        </span>
                     </Link>
                 </nav>
                 <div class="hidden border-t border-slate-800 p-4 md:grid md:gap-3">

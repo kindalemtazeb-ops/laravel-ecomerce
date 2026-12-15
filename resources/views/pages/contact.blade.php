@@ -10,12 +10,15 @@
     @include('layouts.storefront-header')
 
     <main class="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 lg:py-12">
+        <div class="mb-4">
+            <x-back-button :fallback="route('home')" />
+        </div>
         <h1 class="text-3xl font-black">{{ __('Contact us') }}</h1>
         <p class="mt-4 leading-7 text-slate-600">{{ __('Questions or feedback? Reach us using the contact details below.') }}</p>
         <ul class="mt-5 grid gap-3 text-slate-700">
             <li>📍 <strong>{{ __('Address') }}:</strong> Addis Ababa, Ethiopia (Debark University)</li>
-            <li>📧 <strong>{{ __('Email') }}:</strong> <a class="text-indigo-700 hover:underline" href="mailto:support@habeshacart.com">support@habeshacart.com</a></li>
-            <li>📞 <strong>{{ __('Phone') }}:</strong> <a class="text-indigo-700 hover:underline" href="tel:+251900000000">+251 900 000 000</a></li>
+            <li>📧 <strong>{{ __('Email') }}:</strong> <a class="text-indigo-700 hover:underline" href="mailto:support@habeshacart.com">kindalemtazeb@gmail.com</a></li>
+            <li>📞 <strong>{{ __('Phone') }}:</strong> <a class="text-indigo-700 hover:underline" href="tel:+251900000000">+251 919967772</a></li>
         </ul>
     </main>
 

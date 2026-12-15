@@ -327,4 +327,36 @@ class AdminDashboardAccessTest extends TestCase
             ->get(route('dashboard'))
             ->assertRedirect(route('vendor.dashboard', absolute: false));
     }
+
+    public function test_local_environment_renders_admin_login_and_allows_sign_in_even_when_signed_in_as_customer(): void
+    {
+        $this->app->detectEnvironment(static fn (): string => 'local');
+
+        $customer = User::factory()->create([
+            'email' => 'local-customer@example.com',
+            'role' => 'customer',
+        ]);
+
+        $admin = User::factory()->create([
+            'email' => 'local-admin@example.com',
+            'password' => self::STRONG_ADMIN_PASSWORD,
+            'role' => 'admin',
+        ]);
+
+        $this->actingAs($customer)
+            ->get(route('admin.login'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Auth/AdminLogin')
+                ->where('urls.login', route('admin.login.store'))
+                ->etc());
+
+        $this->post(route('admin.login.store'), [
+            '_token' => csrf_token(),
+            'email' => 'local-admin@example.com',
+            'password' => self::STRONG_ADMIN_PASSWORD,
+        ])->assertRedirect(route('admin.dashboard', absolute: false));
+
+        $this->assertAuthenticatedAs($admin);
+    }
 }

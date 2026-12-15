@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Category;
+use App\Models\SupportMessage;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -90,6 +91,7 @@ class HandleInertiaRequests extends Middleware
                 'vendorRegister' => route('vendor.register'),
                 'about' => route('about'),
                 'contact' => route('contact'),
+                'help' => route('help.index'),
                 'privacy' => route('privacy'),
                 'terms' => route('terms'),
             ],
@@ -112,6 +114,7 @@ class HandleInertiaRequests extends Middleware
                 'cart' => __('Cart'),
                 'popularProducts' => __('Popular products'),
                 'contactUs' => __('Contact us'),
+                'help' => __('Help'),
                 'sellOnHabeshaCart' => __('Sell on HabeshaCart'),
                 'aboutUs' => __('About us'),
                 'wishlist' => __('Wishlist'),
@@ -133,6 +136,7 @@ class HandleInertiaRequests extends Middleware
                 'becomeSeller' => __('Become a seller'),
                 'aboutHabeshaCart' => __('About HabeshaCart'),
                 'contactSupport' => __('Contact support'),
+                'helpSupport' => __('Help & support'),
                 'information' => __('Information'),
                 'privacyPolicy' => __('Privacy policy'),
                 'termsAndConditions' => __('Terms and conditions'),
@@ -167,7 +171,7 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * @return array{title: string, signOut: string, store: string, links: list<array{label: string, url: string}>}
+     * @return array{title: string, signOut: string, store: string, links: list<array{label: string, url: string, badge?: int}>}
      */
     private function dashboardData(Request $request): array
     {
@@ -179,6 +183,11 @@ class HandleInertiaRequests extends Middleware
                 ['label' => __('Categories'), 'url' => route('admin.categories.index')],
                 ['label' => __('Orders'), 'url' => route('admin.orders.index')],
                 ['label' => __('Vendors'), 'url' => route('admin.vendors.index')],
+                [
+                    'label' => __('Support messages'),
+                    'url' => route('admin.support-messages.index'),
+                    'badge' => SupportMessage::query()->where('is_read', false)->count(),
+                ],
                 ['label' => __('Add another admin'), 'url' => route('admin.admins.create')],
             ],
             $user?->role === 'vendor' && $request->routeIs('vendor.*') => [

@@ -2,6 +2,9 @@
     <div class="mb-5">
         <h1 class="text-xl font-extrabold text-slate-950">{{ __('Create your account') }}</h1>
         <p class="mt-1 text-sm text-slate-600">{{ __('Join HabeshaCart to shop and track your orders.') }}</p>
+        <div class="mt-2">
+            <x-back-button :fallback="route('home')" variant="minimal" />
+        </div>
     </div>
 
     @if (session('error'))

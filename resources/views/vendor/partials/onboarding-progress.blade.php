@@ -1,5 +1,11 @@
 @php
-    $progress = $isApproved ? 100 : (($currentStep - 1) * 25);
+    $totalSteps = count($steps ?? []);
+    $currentStep = (int) ($currentStep ?? 1);
+    $isApproved = (bool) ($isApproved ?? false);
+    $progress = $isApproved
+        ? 100
+        : ($totalSteps > 0 ? (int) round((max($currentStep - 1, 0) / $totalSteps) * 100) : 0);
+
     $steps = [
         ['number' => 1, 'label' => __('Create account')],
         ['number' => 2, 'label' => __('Verify security')],
@@ -10,7 +16,9 @@
 
 <nav class="mb-8" aria-label="{{ __('Vendor setup progress') }}">
     <p class="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-slate-500">
-        {{ __('Seller setup') }} <span class="px-1 text-slate-300">/</span> {{ __('Step :current of 4', ['current' => $currentStep]) }}
+        {{ __('Seller setup') }}
+        <span class="px-1 text-slate-300">/</span>
+        {{ __('Step :current of :total', ['current' => $currentStep, 'total' => count($steps)]) }}
     </p>
     <ol class="grid grid-cols-2 gap-3 sm:grid-cols-4">
         @foreach ($steps as $step)
@@ -31,5 +39,7 @@
             </li>
         @endforeach
     </ol>
-    <p class="mt-2 text-right text-xs font-semibold text-slate-600">{{ __(':progress% complete', ['progress' => $progress]) }}</p>
+    <p class="mt-2 text-right text-xs font-semibold text-slate-600">
+        {{ __(':progress% complete', ['progress' => $progress]) }}
+    </p>
 </nav>

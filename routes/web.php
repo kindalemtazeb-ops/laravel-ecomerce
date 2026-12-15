@@ -4,9 +4,11 @@ use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
+use App\Http\Controllers\Admin\SupportMessageController as AdminSupportMessageController;
 use App\Http\Controllers\Admin\VendorController as AdminVendorController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\HelpController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
@@ -194,6 +196,14 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // Direct Admin Account Creation (no OTP / email verification flow)
     Route::get('/admins/create', [AdminUserController::class, 'create'])->name('admins.create');
     Route::post('/admins', [AdminUserController::class, 'store'])->name('admins.store');
+
+    // Support messages from /help
+    Route::get('/support-messages', [AdminSupportMessageController::class, 'index'])
+        ->name('support-messages.index');
+    Route::patch('/support-messages/{supportMessage}/read', [AdminSupportMessageController::class, 'markAsRead'])
+        ->name('support-messages.read');
+    Route::post('/support-messages/{supportMessage}/reply', [AdminSupportMessageController::class, 'reply'])
+        ->name('support-messages.reply');
 });
 
 // ==========================================
@@ -230,6 +240,11 @@ Route::get('/about', function () {
 Route::get('/contact', function () {
     return view('pages.contact');
 })->name('contact');
+
+Route::get('/help', [HelpController::class, 'show'])->name('help.index');
+Route::post('/help', [HelpController::class, 'send'])
+    ->middleware('throttle:5,1')
+    ->name('help.send');
 
 Route::get('/privacy', function () {
     return view('pages.privacy');

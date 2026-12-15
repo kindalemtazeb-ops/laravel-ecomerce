@@ -48,7 +48,7 @@ class VendorRegisterController extends Controller
 
         if (! is_int($expectedAnswer) || (int) $request->input('security_answer') !== $expectedAnswer) {
             return redirect()->route('vendor.register')
-                ->withErrors(['security_answer' => 'The security puzzle answer did not match. Please try again.'])
+                ->withErrors(['security_answer' => __('The security puzzle answer did not match. Please try again.')])
                 ->withInput($request->except(['password', 'password_confirmation']));
         }
 
@@ -64,14 +64,10 @@ class VendorRegisterController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
-        $code = $verification->issueEmailCode($user);
+        $verification->issueEmailCode($user);
 
-        $response = redirect()->route('vendor.verification.email')
-            ->with('success', 'Your account was created. Verify your email to continue.');
-
-        return $verification->canPreviewEmailCode()
-            ? $response->with('vendor_otp_preview', $code)
-            : $response;
+        return redirect()->route('vendor.verification.email')
+            ->with('success', __('Your account was created. Verify your email to continue.'));
     }
 
     // የክፍያ ገጽ ማሳያ
@@ -81,7 +77,7 @@ class VendorRegisterController extends Controller
 
         if (! $user || $user->role !== 'vendor') {
             return redirect()->route('dashboard')
-                ->with('error', 'Only vendor accounts can submit vendor payment details.');
+                ->with('error', __('Only vendor accounts can submit vendor payment details.'));
         }
 
         $vendor = Vendor::where('user_id', $user->id)->first();
@@ -111,7 +107,7 @@ class VendorRegisterController extends Controller
 
         if ($existingVendor && $existingVendor->status === 'approved') {
             return redirect()->route('vendor.dashboard')
-                ->with('success', 'Your vendor account is already approved.');
+                ->with('success', __('Your vendor account is already approved.'));
         }
 
         DB::transaction(function () use ($user, $validated) {

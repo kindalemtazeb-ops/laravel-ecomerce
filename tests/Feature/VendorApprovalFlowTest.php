@@ -8,8 +8,10 @@ use App\Models\User;
 use App\Models\Vendor;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
@@ -369,40 +371,37 @@ class VendorApprovalFlowTest extends TestCase
             ->post(route('vendor.verification.email.verify'), ['code' => $emailCode])
             ->assertRedirect(route('vendor.verification.phone', absolute: false));
 
-        $phoneResponse = $this->post(route('vendor.verification.phone.send'), [
+        config()->set('services.afromessage.token', 'test-afromessage-token');
+        config()->set('services.afromessage.sender_id', 'HabeshaCart');
+
+        Http::fake([
+            'https://api.afromessage.com/api/send' => Http::response(['acknowledge' => 'success'], 200),
+        ]);
+
+        $this->post(route('vendor.verification.phone.send'), [
             'country_code' => '+251',
             'phone' => '911000000',
-        ])->assertRedirect(route('vendor.verification.phone-code', absolute: false));
+        ])->assertRedirect(route('vendor.verification.phone-code', absolute: false))
+            ->assertSessionMissing('vendor_otp_preview');
 
-        $phoneCode = null;
-        $phoneResponse->assertSessionHas('vendor_otp_preview', function (mixed $value) use (&$phoneCode): bool {
-            $phoneCode = $value;
-
-            return is_string($value);
-        });
-        $this->assertIsString($phoneCode);
+        $phoneCode = $this->latestSmsOtp('+251911000000');
         $this->get(route('vendor.verification.phone-code'))
             ->assertOk()
-            ->assertSee('Local SMS test code:')
-            ->assertSee($phoneCode);
+            ->assertDontSee('Local SMS test code:')
+            ->assertDontSee($phoneCode);
 
         $this->post(route('vendor.verification.phone-code.verify'), ['code' => $phoneCode])
             ->assertRedirect(route('vendor.verification.two-factor', absolute: false));
 
-        $twoFactorResponse = $this->post(route('vendor.verification.two-factor.choose'), ['method' => 'mobile'])
-            ->assertRedirect(route('vendor.verification.two-factor-mobile', absolute: false));
+        $this->post(route('vendor.verification.two-factor.choose'), ['method' => 'mobile'])
+            ->assertRedirect(route('vendor.verification.two-factor-mobile', absolute: false))
+            ->assertSessionMissing('vendor_otp_preview');
 
-        $twoFactorCode = null;
-        $twoFactorResponse->assertSessionHas('vendor_otp_preview', function (mixed $value) use (&$twoFactorCode): bool {
-            $twoFactorCode = $value;
-
-            return is_string($value);
-        });
-        $this->assertIsString($twoFactorCode);
+        $twoFactorCode = $this->latestSmsOtp('+251911000000');
         $this->get(route('vendor.verification.two-factor-mobile'))
             ->assertOk()
-            ->assertSee('Local SMS test code:')
-            ->assertSee($twoFactorCode);
+            ->assertDontSee('Local SMS test code:')
+            ->assertDontSee($twoFactorCode);
 
         $this->post(route('vendor.verification.two-factor-mobile.verify'), ['code' => $twoFactorCode])
             ->assertRedirect(route('vendor.onboarding.welcome', absolute: false));
@@ -438,5 +437,22 @@ class VendorApprovalFlowTest extends TestCase
 
         $this->post(route('vendor.onboarding.complete'))
             ->assertRedirect(route('vendor.setup.index', ['step' => 'business-information'], false));
+    }
+
+    private function latestSmsOtp(string $expectedRecipient): string
+    {
+        $recorded = Http::recorded(
+            fn (Request $request): bool => $request->url() === 'https://api.afromessage.com/api/send'
+                && $request['to'] === $expectedRecipient,
+        );
+
+        $this->assertNotEmpty($recorded);
+
+        /** @var Request $lastRequest */
+        $lastRequest = $recorded->last()[0];
+        $matched = preg_match('/\b(\d{6})\b/', (string) $lastRequest['message'], $matches);
+        $this->assertSame(1, $matched);
+
+        return $matches[1];
     }
 }

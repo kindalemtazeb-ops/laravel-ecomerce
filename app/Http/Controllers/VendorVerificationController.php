@@ -22,7 +22,6 @@ class VendorVerificationController extends Controller
 
         return view('vendor.verification.email', [
             'email' => $user->email,
-            'showCodePreview' => app(VendorVerificationService::class)->canPreviewEmailCode(),
             'codeAvailable' => $user->vendor_email_otp_hash !== null
                 && $user->vendor_email_otp_expires_at?->isFuture(),
         ]);
@@ -58,13 +57,10 @@ class VendorVerificationController extends Controller
             return $this->nextStep($user);
         }
 
-        $code = $verification->issueEmailCode($user);
-        $response = redirect()->route('vendor.verification.email')
-            ->with('success', __('A new verification code has been sent to your email.'));
+        $verification->issueEmailCode($user);
 
-        return $verification->canPreviewEmailCode()
-            ? $response->with('vendor_otp_preview', $code)
-            : $response;
+        return redirect()->route('vendor.verification.email')
+            ->with('success', __('A new verification code has been sent to your email.'));
     }
 
     public function showChangeEmailForm(Request $request): View|RedirectResponse
@@ -110,13 +106,10 @@ class VendorVerificationController extends Controller
             'two_factor_otp_attempts' => 0,
         ])->save();
 
-        $code = $verification->issueEmailCode($user);
-        $response = redirect()->route('vendor.verification.email')
-            ->with('success', __('Your email was updated. A new verification code has been sent.'));
+        $verification->issueEmailCode($user);
 
-        return $verification->canPreviewEmailCode()
-            ? $response->with('vendor_otp_preview', $code)
-            : $response;
+        return redirect()->route('vendor.verification.email')
+            ->with('success', __('Your email was updated. A new verification code has been sent.'));
     }
 
     public function showPhone(Request $request): View|RedirectResponse
@@ -135,7 +128,6 @@ class VendorVerificationController extends Controller
             'countryCodes' => config('countries.dial_codes', []),
             'phoneCountryCode' => $user->vendor_phone_country_code ?? '+251',
             'phoneNumber' => $user->vendor_phone_number,
-            'showCodePreview' => app(VendorVerificationService::class)->canPreviewSmsCode(),
         ]);
     }
 
@@ -183,10 +175,8 @@ class VendorVerificationController extends Controller
             ]);
         }
 
-        $response = redirect()->route('vendor.verification.phone-code')
+        return redirect()->route('vendor.verification.phone-code')
             ->with('success', __('A verification code has been sent to your mobile number.'));
-
-        return $response->with('vendor_otp_preview', $code);
     }
 
     public function showPhoneCode(Request $request): View|RedirectResponse
@@ -207,7 +197,6 @@ class VendorVerificationController extends Controller
 
         return view('vendor.verification.phone-code', [
             'phone' => $user->vendor_phone_country_code.' '.$user->vendor_phone_number,
-            'showCodePreview' => app(VendorVerificationService::class)->canPreviewSmsCode(),
         ]);
     }
 
@@ -257,8 +246,7 @@ class VendorVerificationController extends Controller
         }
 
         return redirect()->route('vendor.verification.phone-code')
-            ->with('success', __('A new verification code has been sent.'))
-            ->with('vendor_otp_preview', $code);
+            ->with('success', __('A new verification code has been sent.'));
     }
 
     public function showTwoFactor(Request $request): View|RedirectResponse
@@ -315,8 +303,7 @@ class VendorVerificationController extends Controller
             }
 
             return redirect()->route('vendor.verification.two-factor-mobile')
-                ->with('success', __('A 2-Step Verification code has been sent to your verified mobile number.'))
-                ->with('vendor_otp_preview', $code);
+                ->with('success', __('A 2-Step Verification code has been sent to your verified mobile number.'));
         }
 
         $secret = $verification->createAuthenticatorSecret();
@@ -350,7 +337,6 @@ class VendorVerificationController extends Controller
 
         return view('vendor.verification.two-factor-mobile', [
             'phone' => $user->vendor_phone_country_code.' '.$user->vendor_phone_number,
-            'showCodePreview' => app(VendorVerificationService::class)->canPreviewSmsCode(),
         ]);
     }
 
@@ -379,8 +365,7 @@ class VendorVerificationController extends Controller
         }
 
         return redirect()->route('vendor.verification.two-factor-mobile')
-            ->with('success', __('A new 2-Step Verification code has been sent.'))
-            ->with('vendor_otp_preview', $code);
+            ->with('success', __('A new 2-Step Verification code has been sent.'));
     }
 
     public function verifyTwoFactorCode(Request $request, VendorVerificationService $verification): RedirectResponse

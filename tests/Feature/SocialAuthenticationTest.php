@@ -95,7 +95,7 @@ class SocialAuthenticationTest extends TestCase
             ->assertRedirect(route('social.local', 'google'));
     }
 
-    public function test_local_provider_click_offers_demo_before_external_oauth_when_credentials_are_present(): void
+    public function test_configured_local_provider_uses_real_socialite_oauth_and_disables_local_fallback(): void
     {
         $this->app->detectEnvironment(static fn (): string => 'local');
         $this->configureProvider('google');
@@ -105,38 +105,17 @@ class SocialAuthenticationTest extends TestCase
             'provider' => 'google',
             'intent' => 'vendor',
             'return' => 'vendor.register',
-        ]))
-            ->assertRedirect(route('social.local', 'google'));
-
-        $this->get(route('social.local', 'google'))
-            ->assertOk()
-            ->assertSee(str_replace('&', '&amp;', route('social.redirect', [
-                'provider' => 'google',
-                'intent' => 'vendor',
-                'return' => 'vendor.register',
-                'use_provider' => '1',
-            ])), false)
-            ->assertSee('Local Test Account');
-
-        $this->post(route('social.local.create', 'google'), [
-            '_token' => csrf_token(),
-            'name' => 'Configured Local Seller',
-            'email' => 'configured-local-seller@example.test',
-        ])->assertRedirect(route('vendor.verification.phone'));
-
-        $this->get(route('social.redirect', [
-            'provider' => 'google',
-            'intent' => 'vendor',
-            'return' => 'vendor.register',
-            'use_provider' => '1',
         ]))->assertRedirect('https://socialite.fake/google/authorize');
+
+        $this->get(route('social.local', 'google'))->assertNotFound();
     }
 
-    public function test_facebook_local_provider_click_offers_demo_before_external_oauth(): void
+    public function test_facebook_uses_real_socialite_when_configured_and_local_fallback_only_when_placeholder_or_missing(): void
     {
         $this->app->detectEnvironment(static fn (): string => 'local');
-        $this->configureProvider('facebook');
-        Socialite::fake('facebook', SocialiteUser::fake());
+
+        Config::set('services.facebook.client_id', 'your-facebook-app-id');
+        Config::set('services.facebook.client_secret', 'your-facebook-app-secret');
 
         $this->get(route('social.redirect', [
             'provider' => 'facebook',
@@ -144,12 +123,18 @@ class SocialAuthenticationTest extends TestCase
             'return' => 'login',
         ]))->assertRedirect(route('social.local', 'facebook'));
 
+        $this->get(route('social.local', 'facebook'))->assertOk();
+
+        $this->configureProvider('facebook');
+        Socialite::fake('facebook', SocialiteUser::fake());
+
         $this->get(route('social.redirect', [
             'provider' => 'facebook',
             'intent' => 'customer',
             'return' => 'login',
-            'use_provider' => '1',
         ]))->assertRedirect('https://socialite.fake/facebook/authorize');
+
+        $this->get(route('social.local', 'facebook'))->assertNotFound();
     }
 
     public function test_google_credentials_start_socialite_and_vendor_callback_sets_vendor_role(): void
@@ -215,9 +200,11 @@ class SocialAuthenticationTest extends TestCase
         $this->withSession([
             'social_auth_intent' => 'vendor',
             'social_auth_return_route' => 'vendor.register',
-        ])->get(route('social.callback', 'google'));
+        ])->get(route('social.callback', 'google'))
+            ->assertRedirect(route('vendor.register'))
+            ->assertSessionHas('error');
 
-        $this->assertAuthenticatedAs($admin);
+        $this->assertGuest();
         $this->assertSame('admin', $admin->fresh()->role);
     }
 
@@ -282,8 +269,6 @@ class SocialAuthenticationTest extends TestCase
             ]);
         }
 
-        $this->configureProvider('google');
-
         foreach ($locales as $locale) {
             $response = $this->withSession([
                 'locale' => $locale,
@@ -293,8 +278,7 @@ class SocialAuthenticationTest extends TestCase
             $response->assertOk();
             $this->assertVisibleTranslations($response, $locale, [
                 ...$commonCopy,
-                'Choose a local test account below, or continue to :provider if your OAuth credentials are valid.',
-                'Continue to :provider',
+                'OAuth credentials are not configured. This local-only form creates or signs in to a HabeshaCart test account; it does not contact :provider.',
                 'Seller accounts still need to complete phone verification, 2-step verification, and seller setup.',
             ]);
         }
@@ -303,6 +287,7 @@ class SocialAuthenticationTest extends TestCase
     public function test_local_social_validation_messages_are_translated_for_supported_languages(): void
     {
         $this->app->detectEnvironment(static fn (): string => 'local');
+        $this->clearCredentials('google');
 
         foreach (['en', 'am', 'om', 'ti', 'ar'] as $locale) {
             $response = $this->from(route('social.local', 'google'))
@@ -323,6 +308,7 @@ class SocialAuthenticationTest extends TestCase
     public function test_arabic_local_social_required_messages_are_translated(): void
     {
         $this->app->detectEnvironment(static fn (): string => 'local');
+        $this->clearCredentials('google');
 
         $this->withSession(['locale' => 'ar'])
             ->post(route('social.local.create', 'google'), [

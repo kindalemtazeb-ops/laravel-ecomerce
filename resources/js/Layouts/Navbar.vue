@@ -300,6 +300,7 @@ function closeAccountMenu() {
                     </Link>
           <a :href="links.trackOrder" class="shrink-0 transition hover:text-amber-300">{{ labels.trackOrder }}</a>
 <a :href="links.contact" class="shrink-0 transition hover:text-amber-300">{{ labels.contactUs }}</a>
+<a :href="links.help" class="shrink-0 transition hover:text-amber-300">{{ labels.help }}</a>
 <a :href="links.vendorRegister" class="shrink-0 transition hover:text-amber-300">
     {{ labels.sellOnHabeshaCart }}
 </a>

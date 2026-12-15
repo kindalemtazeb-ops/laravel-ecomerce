@@ -27,15 +27,11 @@ class SocialAuthController extends Controller
 
         $hasCredentials = $this->providerHasCredentials($provider);
 
-        if (
-            app()->environment('local')
-            && $request->query('use_provider') !== '1'
-            && (! $hasCredentials || config('services.social_local_demo'))
-        ) {
-            return redirect()->route('social.local', ['provider' => $provider]);
-        }
-
         if (! $hasCredentials) {
+            if (app()->environment('local')) {
+                return redirect()->route('social.local', ['provider' => $provider]);
+            }
+
             return $this->authenticationFailure(
                 $request,
                 ucfirst($provider).' sign-in is not configured. Please use email and password or contact the site administrator.',
@@ -157,7 +153,7 @@ class SocialAuthController extends Controller
     public function showLocalAccountForm(Request $request, string $provider): View|RedirectResponse
     {
         abort_unless(in_array($provider, self::PROVIDERS, true), 404);
-        abort_unless(app()->environment('local'), 404);
+        abort_unless(app()->environment('local') && ! $this->providerHasCredentials($provider), 404);
 
         $intent = $this->sessionIntent($request);
         $returnRoute = $this->sessionReturnRoute($request, $intent);
@@ -168,14 +164,14 @@ class SocialAuthController extends Controller
             'providerLabel' => ucfirst($provider),
             'intent' => $intent,
             'returnRoute' => $returnRoute,
-            'providerConfigured' => $this->providerHasCredentials($provider),
+            'providerConfigured' => false,
         ]);
     }
 
     public function createLocalAccount(Request $request, string $provider): RedirectResponse
     {
         abort_unless(in_array($provider, self::PROVIDERS, true), 404);
-        abort_unless(app()->environment('local'), 404);
+        abort_unless(app()->environment('local') && ! $this->providerHasCredentials($provider), 404);
 
         $intent = $this->sessionIntent($request);
 

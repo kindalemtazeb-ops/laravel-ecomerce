@@ -10,6 +10,9 @@
     @include('layouts.storefront-header')
 
     <main class="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+        <div class="mb-5">
+            <x-back-button :fallback="route('home')" />
+        </div>
         <div class="mb-8">
             <p class="text-sm font-bold uppercase tracking-[0.18em] text-teal-700">{{ __('HabeshaCart delivery updates') }}</p>
             <h1 class="mt-2 text-3xl font-black tracking-tight text-slate-950">{{ __('Track your order') }}</h1>

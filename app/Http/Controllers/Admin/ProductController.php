@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\SupportMessage;
 use App\Models\User;
 use App\Models\Vendor;
 use Illuminate\Http\RedirectResponse;
@@ -19,6 +20,21 @@ class ProductController extends Controller
 {
     public function dashboard(): InertiaResponse
     {
+        $supportMessages = SupportMessage::query()
+            ->latest()
+            ->paginate(10, ['*'], 'support_page')
+            ->through(static fn (SupportMessage $supportMessage): array => [
+                'id' => $supportMessage->id,
+                'name' => $supportMessage->name,
+                'email' => $supportMessage->email,
+                'accountType' => ucfirst($supportMessage->account_type),
+                'subject' => $supportMessage->subject,
+                'message' => $supportMessage->message,
+                'isRead' => $supportMessage->is_read,
+                'createdAt' => $supportMessage->created_at?->format('M d, Y H:i') ?? '',
+                'markReadUrl' => route('admin.support-messages.read', $supportMessage),
+            ]);
+
         return Inertia::render('Admin/Dashboard', [
             'stats' => [
                 'products' => Product::query()->count(),
@@ -26,12 +42,15 @@ class ProductController extends Controller
                 'pendingVendors' => Vendor::query()->where('status', '!=', 'approved')->count(),
                 'orders' => Order::query()->count(),
                 'users' => User::query()->count(),
+                'unreadSupportMessages' => SupportMessage::query()->where('is_read', false)->count(),
             ],
+            'supportMessages' => $supportMessages,
             'links' => [
                 'products' => route('admin.products.index'),
                 'categories' => route('admin.categories.index'),
                 'orders' => route('admin.orders.index'),
                 'vendors' => route('admin.vendors.index'),
+                'supportMessages' => route('admin.support-messages.index'),
                 'addAdmin' => route('admin.admins.create'),
             ],
             'labels' => [
@@ -42,11 +61,27 @@ class ProductController extends Controller
                 'pendingVendors' => __('Vendor approvals pending'),
                 'orders' => __('Orders'),
                 'users' => __('Users'),
+                'unreadSupportMessages' => __('Unread support messages'),
                 'manageProducts' => __('Manage products'),
                 'manageCategories' => __('Manage categories'),
                 'manageOrders' => __('Manage orders and tracking'),
                 'manageVendors' => __('Review vendors'),
                 'addAdmin' => __('Add another admin'),
+                'supportMessagesTitle' => __('Support messages'),
+                'supportMessagesSubtitle' => __('Recent inquiries submitted by shoppers, vendors, and visitors from the Help page.'),
+                'viewAllSupportMessages' => __('View all messages'),
+                'noSupportMessages' => __('No support messages received yet.'),
+                'sender' => __('Sender'),
+                'accountType' => __('Account'),
+                'subject' => __('Subject & message'),
+                'status' => __('Status'),
+                'received' => __('Received'),
+                'action' => __('Action'),
+                'unread' => __('Unread'),
+                'read' => __('Read'),
+                'markAsRead' => __('Mark as read'),
+                'previous' => __('Previous'),
+                'next' => __('Next'),
             ],
         ]);
     }

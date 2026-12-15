@@ -3,21 +3,16 @@
 
     <div class="relative mb-6">
         <div class="flex items-center justify-between">
-            <h1 class="text-xl font-extrabold text-slate-950">Create your seller account</h1>
-            <a href="{{ route('home') }}" class="group -mr-2 flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-amber-400" aria-label="Close and return to home">
+            <h1 class="text-xl font-extrabold text-slate-950">{{ __('Create your seller account') }}</h1>
+            <a href="{{ route('home') }}" class="group -mr-2 flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-amber-400" aria-label="{{ __('Close and return to home') }}">
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
                 </svg>
             </a>
         </div>
-        <p class="mt-1 text-sm leading-5 text-slate-600">Tell us who you are, then complete a quick security check.</p>
+        <p class="mt-1 text-sm leading-5 text-slate-600">{{ __('Tell us who you are, then complete a quick security check.') }}</p>
         <div class="mt-2">
-            <a href="{{ route('home') }}" class="inline-flex items-center text-xs font-semibold text-indigo-700 hover:underline">
-                <svg class="mr-1 h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7" />
-                </svg>
-                Back to HabeshaCart
-            </a>
+            <x-back-button :fallback="route('home')" variant="minimal" />
         </div>
     </div>
 
@@ -29,7 +24,7 @@
 
     @if ($errors->any())
         <div class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
-            <p class="font-bold">Please review the highlighted fields.</p>
+            <p class="font-bold">{{ __('Please review the highlighted fields.') }}</p>
             <ul class="mt-1 list-inside list-disc">
                 @foreach ($errors->all() as $error)
                     <li>{{ $error }}</li>
@@ -42,7 +37,7 @@
         @csrf
 
         <div>
-            <label for="name" class="block text-sm font-semibold text-slate-800">Your name</label>
+            <label for="name" class="block text-sm font-semibold text-slate-800">{{ __('Your name') }}</label>
             <input id="name" name="name" type="text" value="{{ old('name') }}" autocomplete="name" required
                    class="mt-1 block w-full rounded-lg border-slate-300 shadow-sm focus:border-amber-400 focus:ring-amber-400">
             @error('name')
@@ -51,7 +46,7 @@
         </div>
 
         <div>
-            <label for="email" class="block text-sm font-semibold text-slate-800">Email</label>
+            <label for="email" class="block text-sm font-semibold text-slate-800">{{ __('Email') }}</label>
             <input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="email" required
                    class="mt-1 block w-full rounded-lg border-slate-300 shadow-sm focus:border-amber-400 focus:ring-amber-400">
             @error('email')
@@ -60,43 +55,43 @@
         </div>
 
         <div>
-            <label for="password" class="block text-sm font-semibold text-slate-800">Password</label>
+            <label for="password" class="block text-sm font-semibold text-slate-800">{{ __('Password') }}</label>
             <input id="password" name="password" type="password" minlength="6" autocomplete="new-password" required
                    class="mt-1 block w-full rounded-lg border-slate-300 shadow-sm focus:border-amber-400 focus:ring-amber-400">
-            <p class="mt-1 text-xs text-slate-500">Passwords must be at least 6 characters.</p>
+            <p class="mt-1 text-xs text-slate-500">{{ __('Passwords must be at least 6 characters.') }}</p>
             @error('password')
                 <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
             @enderror
         </div>
 
         <div>
-            <label for="password_confirmation" class="block text-sm font-semibold text-slate-800">Re-enter password</label>
+            <label for="password_confirmation" class="block text-sm font-semibold text-slate-800">{{ __('Re-enter password') }}</label>
             <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required
                    class="mt-1 block w-full rounded-lg border-slate-300 shadow-sm focus:border-amber-400 focus:ring-amber-400">
         </div>
 
         <section class="rounded-xl border border-amber-200 bg-amber-50 p-4" aria-labelledby="security-puzzle-title">
             <div class="mb-3">
-                <p class="text-xs font-bold uppercase tracking-[0.14em] text-amber-800">Security verification</p>
-                <h2 id="security-puzzle-title" class="mt-1 font-bold text-slate-950">Solve this puzzle to protect your account</h2>
+                <p class="text-xs font-bold uppercase tracking-[0.14em] text-amber-800">{{ __('Security verification') }}</p>
+                <h2 id="security-puzzle-title" class="mt-1 font-bold text-slate-950">{{ __('Solve this puzzle to protect your account') }}</h2>
                 <p id="security-puzzle-instructions" class="mt-1 text-sm text-slate-600">
-                    Use the arrows to match the target number: <strong id="security-puzzle-target" class="text-slate-950">{{ $targetNumber }}</strong>
+                    {{ __('Use the arrows to match the target number:') }} <strong id="security-puzzle-target" class="text-slate-950">{{ $targetNumber }}</strong>
                 </p>
             </div>
 
             <div data-vendor-security-puzzle class="flex items-center justify-center gap-3">
-                <button type="button" data-security-step="-1" aria-label="Decrease selected number"
+                <button type="button" data-security-step="-1" aria-label="{{ __('Decrease selected number') }}"
                         class="flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white text-xl font-bold text-slate-800 shadow-sm transition hover:border-amber-500 hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-500">
                     &larr;
                 </button>
                 <div>
-                    <label for="security_answer" class="sr-only">Selected number</label>
+                    <label for="security_answer" class="sr-only">{{ __('Selected number') }}</label>
                     <input id="security_answer" name="security_answer" type="number" min="1" max="9" step="1" inputmode="numeric"
                            value="{{ old('security_answer', $startingNumber) }}" required
                            aria-describedby="security-puzzle-instructions"
                            class="h-11 w-20 rounded-lg border-slate-300 text-center text-lg font-bold shadow-sm focus:border-amber-400 focus:ring-amber-400">
                 </div>
-                <button type="button" data-security-step="1" aria-label="Increase selected number"
+                <button type="button" data-security-step="1" aria-label="{{ __('Increase selected number') }}"
                         class="flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white text-xl font-bold text-slate-800 shadow-sm transition hover:border-amber-500 hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-500">
                     &rarr;
                 </button>
@@ -108,7 +103,7 @@
 
         <button type="submit"
                 class="mt-1 w-full rounded-full border border-amber-400 bg-amber-300 px-4 py-3 font-extrabold text-slate-950 shadow-sm transition hover:bg-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2">
-            Create account and continue
+            {{ __('Create account and continue') }}
         </button>
     </form>
 
@@ -143,7 +138,7 @@
     </div>
 
     <p class="mt-6 text-center text-sm text-slate-600">
-        Already have an account?
-        <a href="{{ route('login', ['intent' => 'vendor']) }}" class="font-bold text-indigo-700 hover:underline">Sign in</a>
+        {{ __('Already have an account?') }}
+        <a href="{{ route('login', ['intent' => 'vendor']) }}" class="font-bold text-indigo-700 hover:underline">{{ __('Sign in') }}</a>
     </p>
 </x-guest-layout>

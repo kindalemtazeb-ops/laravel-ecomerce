@@ -10,6 +10,9 @@
     @include('layouts.storefront-header')
 
     <main class="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 lg:py-12">
+        <div class="mb-4">
+            <x-back-button :fallback="route('home')" />
+        </div>
         <h1 class="text-3xl font-black">{{ __('About HabeshaCart') }}</h1>
         <p class="mt-4 leading-7 text-slate-600">{{ __('HabeshaCart is a trusted multi-vendor marketplace in Ethiopia. We help sellers reach more people online and help shoppers find quality products with confidence.') }}</p>
     </main>

@@ -112,6 +112,14 @@ defineProps({
                             {{ storefront.labels.contactSupport }}
                         </Link>
                     </li>
+                    <li>
+                        <Link
+                            :href="storefront.links.help"
+                            class="inline-flex rounded-sm transition-colors hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+                        >
+                            {{ storefront.labels.helpSupport }}
+                        </Link>
+                    </li>
                 </ul>
             </nav>
 

@@ -283,6 +283,13 @@ function showMainMenu() {
                                             {{ labels.contactUs }}
                                         </Link>
                                         <Link
+                                            :href="links.help"
+                                            class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
+                                            @click="closeDrawer"
+                                        >
+                                            {{ labels.help }}
+                                        </Link>
+                                        <Link
                                             :href="links.about"
                                             class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
                                             @click="closeDrawer"

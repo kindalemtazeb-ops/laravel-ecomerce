@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\AdminLoginRequest;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -18,11 +19,11 @@ class AdminAuthenticatedSessionController extends Controller
     {
         $user = $request->user()?->fresh();
 
-        if ($user) {
-            if ($user->isAdmin() && $user->hasVerifiedEmail() && ($user->status === null || $user->status === 'approved')) {
-                return redirect()->route('admin.dashboard');
-            }
+        if ($this->isEligibleAdmin($user)) {
+            return redirect()->route('admin.dashboard');
+        }
 
+        if ($user && ! app()->environment('local')) {
             abort(404);
         }
 
@@ -48,11 +49,11 @@ class AdminAuthenticatedSessionController extends Controller
     {
         $existingUser = $request->user()?->fresh();
 
-        if ($existingUser) {
-            if ($existingUser->isAdmin() && $existingUser->hasVerifiedEmail() && ($existingUser->status === null || $existingUser->status === 'approved')) {
-                return redirect()->route('admin.dashboard');
-            }
+        if ($this->isEligibleAdmin($existingUser)) {
+            return redirect()->route('admin.dashboard');
+        }
 
+        if ($existingUser && ! app()->environment('local')) {
             abort(404);
         }
 
@@ -61,5 +62,13 @@ class AdminAuthenticatedSessionController extends Controller
         $request->session()->regenerate();
 
         return redirect()->route('admin.dashboard');
+    }
+
+    private function isEligibleAdmin(?User $user): bool
+    {
+        return $user !== null
+            && $user->isAdmin()
+            && $user->hasVerifiedEmail()
+            && ($user->status === null || $user->status === 'approved');
     }
 }

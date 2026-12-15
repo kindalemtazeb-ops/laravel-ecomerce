@@ -25,6 +25,10 @@ const props = defineProps({
         type: String,
         required: true,
     },
+    backUrl: {
+        type: String,
+        default: '/dashboard',
+    },
     labels: {
         type: Object,
         required: true,
@@ -66,13 +70,32 @@ function deleteAccount() {
 
     deletionForm.delete(props.deleteUrl, { errorBag: 'userDeletion' });
 }
+function goBack() {
+    if (window.history.length > 1 && document.referrer && new URL(document.referrer).host === window.location.host && document.referrer !== window.location.href) {
+        window.history.back();
+
+        return;
+    }
+
+    window.location.href = props.backUrl;
+}
 </script>
 
 <template>
     <Head :title="labels.pageTitle" />
 
     <section class="mx-auto grid max-w-3xl gap-5">
-        <h1 class="text-2xl font-black text-slate-950">{{ labels.pageTitle }}</h1>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-2xl font-black text-slate-950">{{ labels.pageTitle }}</h1>
+            <a
+                :href="backUrl"
+                class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 shadow-sm transition hover:border-slate-400 hover:bg-slate-50 hover:text-slate-950 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                @click.prevent="goBack"
+            >
+                <span aria-hidden="true">&larr;</span>
+                <span>{{ labels.back }}</span>
+            </a>
+        </div>
 
         <form class="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" @submit.prevent="updateProfile">
             <div>

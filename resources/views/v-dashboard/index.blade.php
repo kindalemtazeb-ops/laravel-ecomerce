@@ -3,12 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HabeshaCart | Vendor Dashboard</title>
+    <title>{{ __('Vendor Dashboard') }} | HabeshaCart</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-slate-100 font-sans text-slate-900">
 
     <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <x-back-button :fallback="route('home')" />
+            @include('layouts.language-switcher')
+        </div>
         @include('vendor.partials.onboarding-progress', [
             'currentStep' => 4,
             'isApproved' => $vendor->status === 'approved',
@@ -40,24 +44,24 @@
                 @endif
 
                 <div>
-                    <p class="text-xs font-bold uppercase tracking-[0.18em] text-indigo-700">HABESHACART SELLER CENTER</p>
-                    <h1 class="mt-1 text-2xl font-black text-slate-950">የነጋዴ ዳሽቦርድ (Vendor Dashboard)</h1>
-                    <p class="mt-1 text-sm text-slate-500">እንኳን ደህና መጡ፣ <strong>{{ $vendor->shop_name }}</strong></p>
+                    <p class="text-xs font-bold uppercase tracking-[0.18em] text-indigo-700">{{ __('HabeshaCart Seller Center') }}</p>
+                    <h1 class="mt-1 text-2xl font-black text-slate-950">{{ __('Vendor Dashboard') }}</h1>
+                    <p class="mt-1 text-sm text-slate-500">{{ __('Welcome back,') }} <strong>{{ $vendor->shop_name }}</strong></p>
                 </div>
             </div>
             <div class="flex items-center gap-4">
                 @if ($vendor->status === 'approved')
-                    <span class="rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-800">Approved</span>
+                    <span class="rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-800">{{ __('Approved') }}</span>
                     <a href="{{ route('vendor.orders.index') }}" class="rounded-lg bg-indigo-700 px-4 py-2 text-sm font-bold text-white transition hover:bg-indigo-800">
                         {{ __('Manage orders') }}
                     </a>
                 @else
-                    <span class="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900">Pending Approval</span>
+                    <span class="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900">{{ __('Pending approval') }}</span>
                 @endif
                 <form action="{{ route('logout') }}" method="POST">
                     @csrf
                     <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 text-sm transition">
-                        ውጣ (Logout)
+                        {{ __('Log Out') }}
                     </button>
                 </form>
             </div>

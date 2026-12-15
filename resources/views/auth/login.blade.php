@@ -2,7 +2,7 @@
     <div class="relative mb-5">
         <div class="flex items-center justify-between">
             <h1 class="text-xl font-extrabold text-slate-950">{{ __('Sign in') }}</h1>
-            <a href="{{ route('home') }}" class="group -mr-2 flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-amber-400" aria-label="Close and return to home">
+            <a href="{{ route('home') }}" class="group -mr-2 flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-amber-400" aria-label="{{ __('Close and return to home') }}">
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
                 </svg>
@@ -10,12 +10,7 @@
         </div>
         <p class="mt-1 text-sm text-slate-600">{{ __('Welcome back to HabeshaCart.') }}</p>
         <div class="mt-2">
-            <a href="{{ route('home') }}" class="inline-flex items-center text-xs font-semibold text-indigo-700 hover:underline">
-                <svg class="mr-1 h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7" />
-                </svg>
-                Back to HabeshaCart
-            </a>
+            <x-back-button :fallback="route('home')" variant="minimal" />
         </div>
     </div>
 

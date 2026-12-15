@@ -12,12 +12,6 @@
         </div>
     @endif
 
-    @if ($showCodePreview && session('vendor_otp_preview'))
-        <div class="mb-4 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900" role="status">
-            {{ __('Local SMS test code:') }} <strong class="font-mono tracking-widest">{{ session('vendor_otp_preview') }}</strong>
-        </div>
-    @endif
-
     <form method="POST" action="{{ route('vendor.verification.two-factor-mobile.verify') }}" class="grid gap-4">
         @csrf
         <div>

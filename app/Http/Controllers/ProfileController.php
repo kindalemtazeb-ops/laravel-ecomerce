@@ -23,8 +23,10 @@ class ProfileController extends Controller
             'passwordUrl' => route('password.update'),
             'deleteUrl' => route('profile.destroy'),
             'verificationUrl' => route('verification.send'),
+            'backUrl' => route('dashboard'),
             'labels' => [
                 'pageTitle' => __('Profile'),
+                'back' => __('Back'),
                 'profileInformation' => __('Profile Information'),
                 'profileDescription' => __("Update your account's profile information and email address."),
                 'name' => __('Name'),

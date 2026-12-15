@@ -53,7 +53,7 @@ class HandleInertiaRequestsTest extends TestCase
             ->where('flash.success', 'Saved successfully.')
             ->where('flash.error', 'The action failed.')
             ->where('flash.status', 'verification-code-sent')
-            ->where('dashboard.title', 'HabeshaCart workspace')
+            ->where('dashboard.title', 'የሀበሻካርት የሥራ ቦታ')
             ->where('dashboard.links.0.url', route('dashboard'))
             ->etc());
     }
