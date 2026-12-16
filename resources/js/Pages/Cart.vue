@@ -1,6 +1,6 @@
 <script setup>
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import AppLayout from '../Layouts/AppLayout.vue';
 
 defineOptions({ layout: AppLayout });
@@ -44,7 +44,27 @@ const page = usePage();
 const processingItemId = ref(null);
 const cartError = ref('');
 const cartSuccess = ref('');
+const localItems = ref(props.items.map((item) => ({ ...item })));
+let successTimer = null;
+
+watch(
+    () => props.items,
+    (nextItems) => {
+        localItems.value = nextItems.map((item) => ({ ...item }));
+    },
+    { deep: true }
+);
+
 const quantityError = computed(() => page.props.errors?.quantity ?? '');
+
+const displaySubtotal = computed(() =>
+    localItems.value.reduce(
+        (sum, item) => sum + (item.isAvailable ? Number(item.unitPrice) * Number(item.quantity) : 0),
+        0
+    )
+);
+
+const displayTotal = computed(() => displaySubtotal.value + Number(props.shipping || 0));
 
 const currencyFormatter = computed(() => new Intl.NumberFormat(page.props.locale ?? 'en-ET', {
     style: 'currency',
@@ -56,46 +76,70 @@ function formatPrice(price) {
     return currencyFormatter.value.format(Number(price) || 0);
 }
 
-function updateQuantity(item, nextQuantity) {
-    if (processingItemId.value !== null || !item.canUpdate) {
+function showSuccessMessage(message) {
+    cartSuccess.value = message;
+    if (successTimer) {
+        clearTimeout(successTimer);
+    }
+    successTimer = setTimeout(() => {
+        cartSuccess.value = '';
+    }, 2500);
+}
+
+async function updateQuantity(item, nextQuantity) {
+    if (!item.canUpdate) {
         return;
     }
 
-    const targetQty = Math.max(1, Math.min(Number(item.stock), Number(nextQuantity)));
+    const maxStock = Number(item.stock ?? 0);
+    const currentQty = Number(item.quantity ?? 1);
+    const targetQty = Math.max(1, Math.min(maxStock, Number(nextQuantity)));
 
-    if (!Number.isInteger(targetQty) || targetQty < 1 || targetQty > Number(item.stock)) {
-        cartError.value = quantityError.value || props.labels.unavailable;
+    if (!Number.isInteger(targetQty) || targetQty < 1 || targetQty > maxStock || targetQty === currentQty) {
         return;
     }
 
-    if (targetQty === Number(item.quantity)) {
-        return;
+    const previousQty = currentQty;
+    const localTarget = localItems.value.find((i) => i.id === item.id);
+    if (localTarget) {
+        localTarget.quantity = targetQty;
+        localTarget.lineTotal = localTarget.isAvailable ? Number(localTarget.unitPrice) * targetQty : 0;
     }
 
-    processingItemId.value = item.id;
     cartError.value = '';
-    cartSuccess.value = '';
 
-    router.patch(
-        item.updateUrl,
-        { quantity: targetQty },
-        {
-            preserveScroll: true,
-            preserveState: true,
-            only: ['items', 'subtotal', 'shipping', 'total', 'cartIsAvailable', 'errors', 'flash'],
-            onSuccess: () => {
-                cartSuccess.value = page.props.flash?.success ?? props.labels.cartUpdated;
+    try {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const response = await fetch(item.updateUrl, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
             },
-            onError: (errors) => {
-                cartError.value = typeof errors?.quantity === 'string'
-                    ? errors.quantity
-                    : props.labels.unavailable;
-            },
-            onFinish: () => {
-                processingItemId.value = null;
-            },
+            body: JSON.stringify({ quantity: targetQty }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            if (localTarget) {
+                localTarget.quantity = previousQty;
+                localTarget.lineTotal = localTarget.isAvailable ? Number(localTarget.unitPrice) * previousQty : 0;
+            }
+            cartError.value = data.message || props.labels.unavailable;
+            return;
         }
-    );
+
+        showSuccessMessage(data.message || props.labels.cartUpdated);
+    } catch {
+        if (localTarget) {
+            localTarget.quantity = previousQty;
+            localTarget.lineTotal = localTarget.isAvailable ? Number(localTarget.unitPrice) * previousQty : 0;
+        }
+        cartError.value = props.labels.unavailable;
+    }
 }
 
 function removeItem(item) {
@@ -105,14 +149,13 @@ function removeItem(item) {
 
     processingItemId.value = item.id;
     cartError.value = '';
-    cartSuccess.value = '';
 
     router.delete(item.removeUrl, {
         preserveScroll: true,
         preserveState: true,
         only: ['items', 'subtotal', 'shipping', 'total', 'cartIsAvailable', 'errors', 'flash'],
         onSuccess: () => {
-            cartSuccess.value = page.props.flash?.success ?? props.labels.productRemoved;
+            showSuccessMessage(page.props.flash?.success ?? props.labels.productRemoved);
         },
         onError: () => {
             cartError.value = props.labels.unavailable;
@@ -144,11 +187,11 @@ function removeItem(item) {
             {{ cartError || quantityError }}
         </p>
 
-        <div v-if="items.length" class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div v-if="localItems.length" class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" :aria-label="labels.pageTitle">
                 <ul class="divide-y divide-slate-200">
                     <li
-                        v-for="item in items"
+                        v-for="item in localItems"
                         :key="item.id"
                         class="grid gap-4 p-4 sm:grid-cols-[6rem_minmax(0,1fr)_auto] sm:items-center sm:p-6"
                     >
@@ -190,7 +233,7 @@ function removeItem(item) {
                                 <button
                                     type="button"
                                     class="flex h-9 w-9 items-center justify-center rounded-s-full text-lg font-bold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
-                                    :disabled="processingItemId !== null || Number(item.quantity) <= 1"
+                                    :disabled="Number(item.quantity) <= 1"
                                     :aria-label="`${labels.quantity} −`"
                                     @click="updateQuantity(item, Number(item.quantity) - 1)"
                                 >
@@ -202,7 +245,7 @@ function removeItem(item) {
                                 <button
                                     type="button"
                                     class="flex h-9 w-9 items-center justify-center rounded-e-full text-lg font-bold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
-                                    :disabled="processingItemId !== null || Number(item.quantity) >= Number(item.stock)"
+                                    :disabled="Number(item.quantity) >= Number(item.stock)"
                                     :aria-label="`${labels.quantity} +`"
                                     @click="updateQuantity(item, Number(item.quantity) + 1)"
                                 >
@@ -221,7 +264,7 @@ function removeItem(item) {
                 <dl class="grid gap-3 border-t border-slate-200 pt-4 text-sm">
                     <div class="flex items-center justify-between gap-4">
                         <dt class="text-slate-600">{{ labels.subtotal }}</dt>
-                        <dd class="font-semibold text-slate-900">{{ formatPrice(subtotal) }}</dd>
+                        <dd class="font-semibold text-slate-900">{{ formatPrice(displaySubtotal) }}</dd>
                     </div>
                     <div class="flex items-center justify-between gap-4">
                         <dt class="text-slate-600">{{ labels.shipping }}</dt>
@@ -231,7 +274,7 @@ function removeItem(item) {
                     </div>
                     <div class="flex items-center justify-between gap-4 border-t border-slate-200 pt-3 text-base font-black">
                         <dt>{{ labels.total }}</dt>
-                        <dd>{{ formatPrice(total) }}</dd>
+                        <dd>{{ formatPrice(displayTotal) }}</dd>
                     </div>
                 </dl>
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -121,7 +122,7 @@ class CartController extends Controller
         return back()->with('success', __('Product added to cart.'));
     }
 
-    public function update(Request $request, int $id): RedirectResponse
+    public function update(Request $request, int $id): JsonResponse|RedirectResponse
     {
         $validated = $request->validate([
             'quantity' => ['required', 'integer', 'min:1'],
@@ -134,6 +135,12 @@ class CartController extends Controller
         $cart = session('cart', []);
 
         if (! isset($cart[$id])) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => __('This product is no longer available.'),
+                ], 404);
+            }
+
             return back()->with('error', __('This product is no longer available.'));
         }
 
@@ -142,12 +149,27 @@ class CartController extends Controller
             ->find($id);
 
         if (! $product || $product->status !== 'approved') {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => __('This product is no longer available.'),
+                ], 404);
+            }
+
             return back()->with('error', __('This product is no longer available.'));
         }
 
         if ((int) $validated['quantity'] > $product->stock) {
+            $message = __('Only :count available in stock.', ['count' => $product->stock]);
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => $message,
+                    'errors' => ['quantity' => [$message]],
+                ], 422);
+            }
+
             return back()->withErrors([
-                'quantity' => __('Only :count available in stock.', ['count' => $product->stock]),
+                'quantity' => $message,
             ]);
         }
 
@@ -158,6 +180,13 @@ class CartController extends Controller
             'image' => $product->image,
         ];
         session()->put('cart', $cart);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => __('Cart updated.'),
+                'quantity' => (int) $validated['quantity'],
+            ]);
+        }
 
         return back()->with('success', __('Cart updated.'));
     }
