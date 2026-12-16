@@ -1,390 +1,390 @@
 <script setup>
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import AppLayout from '../Layouts/AppLayout.vue';
 
 defineOptions({ layout: AppLayout });
 
 const props = defineProps({
-    heroSlides: {
-        type: Array,
-        required: true,
-    },
-    showcaseCards: {
-        type: Array,
-        required: true,
-    },
     featuredProducts: {
         type: Array,
-        required: true,
+        default: () => [],
+    },
+    categories: {
+        type: Array,
+        default: () => [],
+    },
+    shopUrl: {
+        type: String,
+        default: '/shop',
+    },
+    cartUrl: {
+        type: String,
+        default: '/cart',
     },
     labels: {
         type: Object,
-        required: true,
+        default: () => ({}),
     },
 });
 
 const page = usePage();
-const activeSlideIndex = ref(0);
-const autoplayPaused = ref(false);
+const heroSlideIndex = ref(0);
 const addingProductId = ref(null);
-const cartError = ref('');
-const cartSuccess = ref('');
-const activeSlide = computed(() => props.heroSlides[activeSlideIndex.value] ?? null);
-const shopUrl = computed(() => page.props.storefront.links.shop);
 
-// ባዶ ካርዶችን አጣርቶ ያላቸውን ብቻ እንዲያሳይ ያደርጋል (ባዶ ነጭ ሳጥን እንዳይፈጠር)
-const visibleShowcaseCards = computed(() =>
-    props.showcaseCards.filter((card) => Array.isArray(card.items) && card.items.length > 0),
-);
+const heroCardStyles = [
+    {
+        wrapper: 'bg-gradient-to-b from-[#6C88A6] via-[#89A5C2] to-[#D4E0EC] text-white',
+        subtext: 'text-white/90',
+        footerText: 'text-slate-900',
+    },
+    {
+        wrapper: 'bg-gradient-to-b from-[#3B2E8C] via-[#5A47B8] to-[#9888EC] text-white',
+        subtext: 'text-white/90',
+        footerText: 'text-slate-950',
+    },
+    {
+        wrapper: 'bg-gradient-to-b from-[#ECE9FF] via-[#D8D1FF] to-[#9C89FA] text-slate-950',
+        subtext: 'text-slate-700',
+        footerText: 'text-slate-950',
+    },
+    {
+        wrapper: 'bg-gradient-to-b from-[#F538C8] via-[#FA6BE0] to-[#FCDCF5] text-white',
+        subtext: 'text-white/95',
+        footerText: 'text-slate-950',
+    },
+];
 
-const currencyFormatter = computed(() => new Intl.NumberFormat(page.props.locale ?? 'en-ET', {
-    style: 'currency',
-    currency: 'ETB',
-    currencyDisplay: 'code',
-}));
+const tileAccentBg = [
+    'bg-[#FFE8F0]',
+    'bg-[#E4F7EA]',
+    'bg-[#E8F1FF]',
+    'bg-[#F3E8FF]',
+];
 
-let autoplayTimer = null;
+const heroBanners = computed(() => {
+    const cats = props.categories.length
+        ? props.categories
+        : [
+            { name: 'Tech must-haves', slug: 'electronics' },
+            { name: 'Kitchen needs', slug: 'home-kitchen' },
+            { name: 'Top deals', slug: 'fashion' },
+            { name: 'Beauty & care', slug: 'computers' },
+        ];
+    const prods = props.featuredProducts;
 
-function showSlide(index) {
-    if (props.heroSlides.length === 0) {
-        return;
-    }
+    return cats.map((cat, i) => {
+        const distinctProd = prods.length ? prods[i % prods.length] : null;
+        const style = heroCardStyles[i % heroCardStyles.length];
 
-    activeSlideIndex.value = (index + props.heroSlides.length) % props.heroSlides.length;
+        return {
+            id: `${cat.slug || 'banner'}-${i}`,
+            title: cat.name,
+            subtitle: `${props.labels.shopCategory || 'Shop'} ${cat.name.toLowerCase()}`,
+            badgeLabel: cat.name,
+            href: cat.slug
+                ? `${props.shopUrl}?category=${encodeURIComponent(cat.slug)}`
+                : props.shopUrl,
+            image: distinctProd?.image || '/images/products/electronics.jpg',
+            style,
+        };
+    });
+});
+
+const visibleHeroBanners = computed(() => {
+    const all = heroBanners.value;
+    if (all.length <= 4) return all;
+    return Array.from({ length: 4 }, (_, idx) => all[(heroSlideIndex.value + idx) % all.length]);
+});
+
+function nextHero() {
+    if (!heroBanners.value.length) return;
+    heroSlideIndex.value = (heroSlideIndex.value + 1) % heroBanners.value.length;
 }
 
-function formatPrice(price) {
-    return currencyFormatter.value.format(Number(price));
+function prevHero() {
+    if (!heroBanners.value.length) return;
+    heroSlideIndex.value = (heroSlideIndex.value - 1 + heroBanners.value.length) % heroBanners.value.length;
+}
+
+const quadCards = computed(() => {
+    const cats = props.categories.length
+        ? props.categories
+        : [
+            { name: 'Electronics', slug: 'electronics', children: [] },
+            { name: 'Fashion', slug: 'fashion', children: [] },
+            { name: 'Home & Kitchen', slug: 'home-kitchen', children: [] },
+            { name: 'Computers', slug: 'computers', children: [] },
+        ];
+    const prods = props.featuredProducts;
+
+    return cats.map((cat, cIdx) => {
+        const matched = prods.filter(
+            (p) => p.category_slug === cat.slug || p.category === cat.name
+        );
+        const pool = matched.length ? matched : prods;
+
+        const tiles = Array.from({ length: 4 }, (_, tIdx) => {
+            const subCat = cat.children?.[tIdx];
+            const prod = pool.length
+                ? pool[(cIdx + tIdx) % pool.length]
+                : null;
+
+            return {
+                key: `${cat.slug}-${tIdx}`,
+                label: subCat?.name || prod?.name || cat.name,
+                image: prod?.image || '/images/products/electronics.jpg',
+                href: subCat?.slug && cat.children?.length
+                    ? `${props.shopUrl}?category=${encodeURIComponent(cat.slug)}&subcategory=${encodeURIComponent(subCat.slug)}`
+                    : (prod?.href || `${props.shopUrl}?category=${encodeURIComponent(cat.slug)}`),
+                accentClass: tileAccentBg[(cIdx + tIdx) % tileAccentBg.length],
+            };
+        });
+
+        return {
+            slug: cat.slug,
+            title: cat.name,
+            href: `${props.shopUrl}?category=${encodeURIComponent(cat.slug)}`,
+            tiles,
+        };
+    });
+});
+
+function splitPrice(price) {
+    const num = Number(price) || 0;
+    const [whole, fraction] = num.toFixed(2).split('.');
+    return {
+        whole: Number(whole).toLocaleString('en-US'),
+        fraction,
+    };
 }
 
 function addToCart(product) {
-    if (addingProductId.value !== null) {
-        return;
-    }
-
+    if (!product?.addToCartUrl || addingProductId.value !== null) return;
     addingProductId.value = product.id;
-    cartError.value = '';
-    cartSuccess.value = '';
 
     router.post(product.addToCartUrl, { quantity: 1 }, {
-        preserveScroll: true,
+        preserveScroll: false,
         onSuccess: () => {
-            cartSuccess.value = page.props.flash?.success ?? props.labels.productAdded;
-        },
-        onError: (errors) => {
-            if (typeof errors.quantity === 'string') {
-                cartError.value = errors.quantity;
-            }
+            router.visit(props.cartUrl || '/cart');
         },
         onFinish: () => {
             addingProductId.value = null;
         },
     });
 }
-
-onMounted(() => {
-    if (
-        props.heroSlides.length > 1
-        && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-        autoplayTimer = window.setInterval(() => {
-            if (!autoplayPaused.value) {
-                showSlide(activeSlideIndex.value + 1);
-            }
-        }, 6500);
-    }
-});
-
-onBeforeUnmount(() => {
-    if (autoplayTimer !== null) {
-        window.clearInterval(autoplayTimer);
-    }
-});
 </script>
 
 <template>
-    <Head :title="labels.pageTitle" />
+    <Head :title="labels.pageTitle || 'HabeshaCart'" />
 
-    <!-- Hero Banner -->
-    <section class="bg-[#e3e6e6]">
-        <div class="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
-            <div class="grid overflow-hidden rounded-2xl bg-[#131921] shadow-xl lg:grid-cols-2">
-                <div class="flex flex-col items-start justify-center p-6 text-white sm:p-10">
-                    <p class="text-xs font-black uppercase tracking-[0.2em] text-amber-300">
-                        {{ activeSlide?.eyebrow }}
-                    </p>
-                    <Transition name="hero-copy" mode="out-in">
-                        <div v-if="activeSlide" :key="activeSlide.id">
-                            <h1 class="mt-3 max-w-xl text-3xl font-black leading-tight sm:text-5xl">
-                                {{ activeSlide.title }}
-                            </h1>
-                            <p class="mt-4 max-w-lg text-sm leading-6 text-slate-200 sm:text-base">
-                                {{ activeSlide.description }}
-                            </p>
-                            <Link
-                                :href="activeSlide.href"
-                                class="mt-6 inline-flex items-center gap-2 rounded-lg bg-amber-400 px-5 py-3 text-sm font-extrabold text-slate-950 transition hover:bg-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
-                            >
-                                {{ activeSlide.cta }}
-                                <span aria-hidden="true">&rarr;</span>
-                            </Link>
-                        </div>
-                    </Transition>
-                    <span class="mt-5 rounded-lg border border-white/20 px-3 py-2 text-xs font-bold text-slate-100">ETB</span>
-                </div>
-
-                <div
-                    class="relative flex min-h-72 min-w-0 flex-col bg-[#d8dfdf] p-4 sm:min-h-96 sm:p-6"
-                    role="region"
-                    aria-roledescription="carousel"
-                    :aria-label="labels.slideNavigation"
-                    @mouseenter="autoplayPaused = true"
-                    @mouseleave="autoplayPaused = false"
+    <div class="min-h-screen bg-[#E3E6E6] pb-10">
+        <!-- 1. Top 4-Column Tall Promo Banners + Working Prev/Next -->
+        <section class="relative mx-auto max-w-[1500px]" aria-label="Featured highlights">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+                <Link
+                    v-for="banner in visibleHeroBanners"
+                    :key="banner.id"
+                    :href="banner.href"
+                    class="group relative flex min-h-[22rem] flex-col justify-between overflow-hidden p-5 pb-10 transition sm:min-h-[26rem]"
+                    :class="banner.style.wrapper"
                 >
-                    <div class="relative min-h-0 flex-1 overflow-hidden rounded-xl bg-white">
-                        <Transition name="hero-image" mode="out-in">
-                            <div v-if="activeSlide" :key="activeSlide.id" class="absolute inset-0 flex items-center justify-center p-5 sm:p-8">
-                                <img
-                                    v-if="activeSlide.image"
-                                    :src="activeSlide.image"
-                                    :alt="activeSlide.title"
-                                    class="h-full w-full object-contain"
-                                >
-                                <div v-else class="text-6xl font-black tracking-tight text-teal-800" aria-hidden="true">
-                                    H<span class="text-amber-500">C</span>
-                                </div>
-                            </div>
-                        </Transition>
+                    <div class="z-10">
+                        <h1 class="text-2xl font-black leading-tight tracking-tight sm:text-3xl">
+                            {{ banner.title }}
+                        </h1>
+                        <p class="mt-1 text-xs font-medium sm:text-sm" :class="banner.style.subtext">
+                            {{ banner.subtitle }}
+                        </p>
+                    </div>
 
-                        <template v-if="heroSlides.length > 1">
-                            <button
-                                type="button"
-                                class="absolute left-2 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-3xl leading-none text-slate-800 shadow-md transition hover:bg-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-                                :aria-label="labels.previousSlide"
-                                @click="showSlide(activeSlideIndex - 1)"
-                            >
-                                <span aria-hidden="true">‹</span>
-                            </button>
-                            <button
-                                type="button"
-                                class="absolute right-2 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-3xl leading-none text-slate-800 shadow-md transition hover:bg-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-                                :aria-label="labels.nextSlide"
-                                @click="showSlide(activeSlideIndex + 1)"
-                            >
-                                <span aria-hidden="true">›</span>
-                            </button>
-                        </template>
+                    <div class="z-10 my-3 flex flex-1 items-center justify-center">
+                        <img
+                            :src="banner.image"
+                            :alt="banner.title"
+                            class="max-h-40 w-auto object-contain drop-shadow-lg transition duration-300 group-hover:scale-105 sm:max-h-44"
+                        >
                     </div>
 
                     <div
-                        v-if="heroSlides.length > 1"
-                        class="mt-4 flex items-center justify-center gap-2"
-                        role="group"
-                        :aria-label="labels.slideNavigation"
+                        class="z-10 flex items-center justify-between border-t border-black/10 pt-2 text-xs font-extrabold"
+                        :class="banner.style.footerText"
                     >
-                        <button
-                            v-for="(slide, index) in heroSlides"
-                            :key="slide.id"
-                            type="button"
-                            class="h-2.5 w-2.5 rounded-full transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-                            :class="activeSlideIndex === index ? 'scale-110 bg-teal-800' : 'bg-slate-400 hover:bg-slate-600'"
-                            :aria-label="labels.goToSlide.replace(':number', String(index + 1))"
-                            :aria-current="activeSlideIndex === index ? 'true' : undefined"
-                            @click="showSlide(index)"
-                        />
+                        <span>{{ banner.badgeLabel }}</span>
+                        <span class="text-base leading-none transition group-hover:translate-x-1">&rsaquo;</span>
                     </div>
-                </div>
+                </Link>
             </div>
-        </div>
-    </section>
 
-    <!-- Amazon-style Showcase Cards -->
-    <section
-        v-if="visibleShowcaseCards.length"
-        class="bg-[#eaeded] pb-8 pt-2"
-        :aria-label="labels.shopByCategory"
-    >
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div
-                class="grid grid-cols-1 gap-5 sm:grid-cols-2"
-                :class="visibleShowcaseCards.length >= 3 ? 'lg:grid-cols-4' : 'lg:grid-cols-2'"
+            <button
+                type="button"
+                aria-label="Previous"
+                class="absolute start-2 top-1/2 z-20 flex h-11 w-9 -translate-y-1/2 items-center justify-center rounded-md border border-slate-300 bg-white/95 text-xl font-bold text-slate-900 shadow-md transition hover:bg-white active:scale-95"
+                @click="prevHero"
             >
-                <article
-                    v-for="card in visibleShowcaseCards"
-                    :key="card.title"
-                    class="flex h-full min-w-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+                &lsaquo;
+            </button>
+
+            <button
+                type="button"
+                aria-label="Next"
+                class="absolute end-2 top-1/2 z-20 flex h-11 w-9 -translate-y-1/2 items-center justify-center rounded-md border border-slate-300 bg-white/95 text-xl font-bold text-slate-900 shadow-md transition hover:bg-white active:scale-95"
+                @click="nextHero"
+            >
+                &rsaquo;
+            </button>
+        </section>
+
+        <!-- 2. Overlapping 2x2 Sub-Item Cards -->
+        <main class="relative z-10 mx-auto -mt-6 max-w-[1500px] px-4 sm:px-6">
+            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <section
+                    v-for="card in quadCards.slice(0, 4)"
+                    :key="card.slug"
+                    class="flex flex-col justify-between bg-white p-4 shadow-xs"
                 >
                     <div>
-                        <h2 class="mb-4 text-lg font-extrabold leading-tight text-slate-900">
-                            {{ card.title }}
-                        </h2>
-
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="mb-2.5 flex items-start justify-between gap-2">
+                            <h2 class="text-lg font-extrabold leading-snug text-slate-950">
+                                {{ card.title }}
+                            </h2>
                             <Link
-                                v-for="item in card.items"
-                                :key="item.href"
-                                :href="item.href"
-                                class="group min-w-0 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                                :href="card.href"
+                                class="text-base font-bold text-slate-500 hover:text-slate-900"
+                                :aria-label="card.title"
                             >
-                                <div class="flex h-32 items-center justify-center overflow-hidden rounded-lg bg-slate-50 p-2 sm:h-36">
+                                &rsaquo;
+                            </Link>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <Link
+                                v-for="tile in card.tiles"
+                                :key="tile.key"
+                                :href="tile.href"
+                                class="group block"
+                            >
+                                <div
+                                    class="aspect-[4/3] overflow-hidden rounded-xs p-2"
+                                    :class="tile.accentClass"
+                                >
                                     <img
-                                        v-if="item.image"
-                                        :src="item.image"
-                                        :alt="item.title"
-                                        loading="lazy"
-                                        class="h-full w-full object-contain transition duration-300 group-hover:scale-105"
+                                        :src="tile.image"
+                                        :alt="tile.label"
+                                        class="h-full w-full object-contain transition duration-200 group-hover:scale-105"
                                     >
-                                    <span v-else class="text-3xl font-black text-teal-800" aria-hidden="true">
-                                        H<span class="text-amber-500">C</span>
-                                    </span>
                                 </div>
-                                <p class="mt-2 line-clamp-2 text-xs font-semibold leading-4 text-slate-700 group-hover:text-teal-800">
-                                    {{ item.title }}
+                                <p class="mt-1 truncate text-xs font-medium text-slate-800 group-hover:text-[#C45500]">
+                                    {{ tile.label }}
                                 </p>
                             </Link>
                         </div>
                     </div>
 
                     <Link
-                        :href="shopUrl"
-                        class="mt-4 inline-block text-xs font-bold text-teal-800 hover:text-amber-600 hover:underline"
+                        :href="card.href"
+                        class="mt-3 inline-block text-xs font-semibold text-[#007185] hover:text-[#C7511F] hover:underline"
                     >
-                        {{ labels.browseAll }} &rarr;
+                        {{ labels.shopNow || 'Shop now' }}
                     </Link>
-                </article>
+                </section>
             </div>
-        </div>
-    </section>
 
-    <!-- Popular Products Grid -->
-    <section id="products-section" class="mx-auto max-w-7xl px-4 pb-14 pt-6 sm:px-6 lg:px-8" aria-labelledby="featured-products-heading">
-        <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <p class="text-xs font-black uppercase tracking-[0.18em] text-teal-800">
-                    {{ labels.featuredProducts }}
-                </p>
-                <h2 id="featured-products-heading" class="mt-1 text-2xl font-extrabold text-slate-900">
-                    {{ labels.featuredProducts }}
-                </h2>
-            </div>
-            <Link :href="shopUrl" class="text-sm font-bold text-teal-800 hover:underline">
-                {{ labels.browseAll }}
-            </Link>
-        </div>
-
-        <div v-if="featuredProducts.length" class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 lg:gap-5">
-            <article
-                v-for="product in featuredProducts"
-                :key="product.id"
-                class="group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
-            >
-                <Link
-                    :href="product.href"
-                    class="relative flex h-48 w-full items-center justify-center overflow-hidden border-b border-slate-100 bg-slate-50 p-3 sm:h-52 sm:p-4"
-                    :aria-label="labels.viewProduct.replace(':product', product.name)"
-                >
-                    <img
-                        :src="product.image"
-                        :alt="product.name"
-                        loading="lazy"
-                        class="h-full w-full object-contain transition duration-300 group-hover:scale-105"
-                    >
-                    <span
-                        v-if="product.isSponsored"
-                        class="absolute right-2 top-2 rounded-full bg-amber-300 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-slate-950 shadow-sm"
-                    >
-                        {{ labels.sponsored }}
-                    </span>
-                </Link>
-
-                <div class="flex flex-1 flex-col p-4">
-                    <Link :href="product.href" class="line-clamp-2 min-h-[2.75rem] break-words text-sm font-bold leading-snug text-slate-800 transition hover:text-teal-800 sm:text-base">
-                        {{ product.name }}
-                    </Link>
-                    <p class="mt-1 truncate text-xs text-slate-500">{{ product.vendor }}</p>
-
-                    <div class="mt-2.5 flex items-baseline justify-between gap-2">
-                        <p class="text-base font-black text-slate-900 sm:text-lg">
-                            {{ formatPrice(product.price) }}
+            <!-- 3. Compact Amazon-style Results Grid (Aligned with top cards + goes to Cart on click) -->
+            <section v-if="featuredProducts.length" class="mt-5 bg-white p-4 shadow-xs sm:p-5" aria-label="Results">
+                <div class="mb-3.5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-slate-950">
+                            {{ labels.results || 'Results' }}
+                        </h2>
+                        <p class="text-xs text-slate-600">
+                            {{ labels.featuredSubtitle || 'Check each product page for details, stock, and availability.' }}
                         </p>
-                        <span
-                            class="text-xs font-semibold"
-                            :class="product.stock > 0 ? 'text-emerald-700' : 'text-rose-600'"
-                        >
-                            {{ product.stockLabel }}
-                        </span>
                     </div>
-
-                    <div class="mt-auto flex flex-col gap-2 pt-4">
-                        <Link
-                            :href="product.href"
-                            class="text-center text-xs font-bold text-teal-800 hover:underline"
-                        >
-                            {{ labels.viewDetails }}
-                        </Link>
-
-                        <button
-                            type="button"
-                            class="inline-flex w-full items-center justify-center gap-2 rounded-full border border-amber-400 bg-amber-300 px-3 py-2 text-xs font-extrabold text-slate-900 transition hover:bg-amber-400 disabled:cursor-wait disabled:opacity-70 sm:text-sm"
-                            :disabled="addingProductId !== null || product.stock < 1"
-                            :aria-busy="addingProductId === product.id"
-                            @click="addToCart(product)"
-                        >
-                            <svg
-                                v-if="addingProductId === product.id"
-                                class="h-4 w-4 animate-spin"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                aria-hidden="true"
-                            >
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
-                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4z" />
-                            </svg>
-                            {{ labels.addToCart }}
-                        </button>
-                    </div>
+                    <Link :href="shopUrl" class="text-xs font-semibold text-[#007185] hover:text-[#C7511F] hover:underline">
+                        {{ labels.seeAll || 'See all products' }} &rsaquo;
+                    </Link>
                 </div>
-            </article>
-        </div>
 
-        <div v-else class="rounded-xl border border-slate-200 bg-white px-6 py-14 text-center shadow-sm">
-            <h3 class="text-lg font-extrabold">{{ labels.noProductsFound }}</h3>
-            <Link :href="shopUrl" class="mt-5 inline-flex rounded-lg bg-teal-800 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-teal-900">
-                {{ labels.browseAll }}
-            </Link>
-        </div>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+                    <article
+                        v-for="(product, idx) in featuredProducts"
+                        :key="product.id"
+                        class="flex flex-col justify-between rounded-md border border-slate-200 bg-white transition hover:shadow-md"
+                    >
+                        <div>
+                            <Link
+                                :href="product.href"
+                                class="relative flex h-40 w-full items-center justify-center bg-[#F7F7F7] p-3"
+                            >
+                                <span
+                                    v-if="idx === 0"
+                                    class="absolute start-2 top-2 rounded-xs bg-[#232F3E] px-2 py-0.5 text-[10px] font-bold text-white"
+                                >
+                                    {{ labels.overallPick || 'Overall Pick' }}
+                                </span>
+                                <span
+                                    v-else-if="idx === 1"
+                                    class="absolute start-2 top-2 rounded-xs bg-[#C45500] px-2 py-0.5 text-[10px] font-bold text-white"
+                                >
+                                    {{ labels.bestSeller || 'Best Seller' }}
+                                </span>
 
-        <p v-if="cartSuccess" class="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status" aria-live="polite">
-            {{ cartSuccess }}
-        </p>
-        <p v-if="cartError" class="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800" role="alert">
-            {{ cartError }}
-        </p>
-    </section>
+                                <img
+                                    :src="product.image"
+                                    :alt="product.name"
+                                    loading="lazy"
+                                    class="max-h-full max-w-full object-contain transition duration-300 hover:scale-105"
+                                >
+                            </Link>
+
+                            <div class="p-3 pb-2">
+                                <Link
+                                    :href="product.href"
+                                    class="line-clamp-1 text-sm font-semibold text-slate-900 hover:text-[#C45500]"
+                                >
+                                    {{ product.name }}
+                                </Link>
+
+                                <div class="mt-1 flex items-center gap-1 text-xs">
+                                    <span class="font-bold text-slate-800">4.6</span>
+                                    <span class="tracking-tighter text-[#FFA41C]" aria-hidden="true">★★★★★</span>
+                                    <span class="text-[11px] text-[#007185]">(120)</span>
+                                </div>
+
+                                <div class="mt-1.5 flex items-baseline text-slate-950">
+                                    <span class="text-[11px] font-bold text-slate-700">ETB</span>
+                                    <span class="ms-1 text-base font-black leading-none tracking-tight">
+                                        {{ splitPrice(product.price).whole }}
+                                    </span>
+                                    <span class="text-[11px] font-bold text-slate-700">
+                                        .{{ splitPrice(product.price).fraction }}
+                                    </span>
+                                </div>
+
+                                <p
+                                    class="mt-1 text-[11px] font-semibold"
+                                    :class="product.stock > 0 ? 'text-[#007600]' : 'text-[#B12704]'"
+                                >
+                                    {{ product.stock > 0 ? (labels.inStock || 'In stock') : (labels.outOfStock || 'Out of stock') }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="px-3 pb-3 pt-1">
+                            <button
+                                v-if="product.addToCartUrl"
+                                type="button"
+                                class="w-full rounded-full bg-[#FFD814] px-3 py-1.5 text-xs font-bold text-slate-950 shadow-2xs transition hover:bg-[#F7CA00] disabled:bg-slate-200 disabled:text-slate-500"
+                                :disabled="addingProductId === product.id || product.stock < 1"
+                                @click="addToCart(product)"
+                            >
+                                {{ labels.addToCart || 'Add to cart' }}
+                            </button>
+                        </div>
+                    </article>
+                </div>
+            </section>
+        </main>
+    </div>
 </template>
-
-<style scoped>
-.hero-copy-enter-active,
-.hero-copy-leave-active,
-.hero-image-enter-active,
-.hero-image-leave-active {
-    transition: opacity 180ms ease;
-}
-
-.hero-copy-enter-from,
-.hero-copy-leave-to,
-.hero-image-enter-from,
-.hero-image-leave-to {
-    opacity: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .hero-copy-enter-active,
-    .hero-copy-leave-active,
-    .hero-image-enter-active,
-    .hero-image-leave-active {
-        transition-duration: 0.01ms;
-    }
-}
-</style>
