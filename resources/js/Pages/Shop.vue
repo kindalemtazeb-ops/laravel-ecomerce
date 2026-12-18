@@ -48,7 +48,32 @@ const mobileFiltersOpen = ref(false);
 const addingProductId = ref(null);
 const cartError = ref('');
 const cartSuccess = ref('');
+const brokenUrls = ref(new Set());
 let feedbackTimer = null;
+
+const transparentBlank =
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='180' viewBox='0 0 240 180'%3E%3C/svg%3E";
+
+function ownImageSrc(src) {
+    if (
+        typeof src === 'string' &&
+        src.trim() !== '' &&
+        !brokenUrls.value.has(src)
+    ) {
+        return src;
+    }
+    return transparentBlank;
+}
+
+function handleBrokenImg(event, src) {
+    if (typeof src === 'string' && src.trim() !== '') {
+        brokenUrls.value.add(src);
+    }
+    if (event?.target && event.target.dataset.brokenHandled !== '1') {
+        event.target.dataset.brokenHandled = '1';
+        event.target.src = transparentBlank;
+    }
+}
 
 const errors = computed(() => page.props.errors ?? {});
 
@@ -67,7 +92,7 @@ const selectedCategory = computed(() => {
     const categorySlug = filterValues.value.category;
 
     return props.categories.find((category) => category.slug === categorySlug)
-        ?? props.categories.flatMap((category) => category.children).find((category) => category.slug === categorySlug);
+        ?? props.categories.flatMap((category) => category.children ?? []).find((category) => category.slug === categorySlug);
 });
 
 const featuredCategoryCards = computed(() =>
@@ -78,11 +103,10 @@ const featuredCategoryCards = computed(() =>
                 p.category === category.name ||
                 category.children?.some((c) => c.slug === p.category_slug || c.name === p.category)
         );
-        const previews = (categoryProducts.length ? categoryProducts : props.products.data).slice(0, 4);
 
         return {
             ...category,
-            previews,
+            previews: categoryProducts.slice(0, 4),
         };
     })
 );
@@ -151,14 +175,6 @@ function selectCategoryCard(categorySlug, subcategorySlug = '') {
     visitFilters({
         category: categorySlug,
         subcategory: subcategorySlug,
-    });
-}
-
-function changeCategory() {
-    filterValues.value.subcategory = '';
-    visitFilters({
-        category: filterValues.value.category,
-        subcategory: '',
     });
 }
 
@@ -327,10 +343,10 @@ function addToCart(product) {
                             </button>
                         </div>
 
-                        <!-- 2x2 Subcategory or Product Preview Grid -->
+                        <!-- 2x2 Subcategory or Product Preview Grid (No cross-category fallback) -->
                         <div v-if="cat.children?.length" class="grid grid-cols-2 gap-3">
                             <button
-                                v-for="sub in cat.children.slice(0, 4)"
+                                v-for="(sub, sIdx) in cat.children.slice(0, 4)"
                                 :key="sub.slug"
                                 type="button"
                                 class="group text-left"
@@ -338,9 +354,10 @@ function addToCart(product) {
                             >
                                 <div class="aspect-square overflow-hidden rounded-md bg-slate-100 p-2">
                                     <img
-                                        :src="cat.previews[0]?.image || '/images/products/electronics.jpg'"
+                                        :src="ownImageSrc(cat.previews[sIdx]?.image)"
                                         :alt="sub.name"
                                         class="h-full w-full object-contain transition duration-200 group-hover:scale-105"
+                                        @error="handleBrokenImg($event, cat.previews[sIdx]?.image)"
                                     >
                                 </div>
                                 <span class="mt-1.5 block truncate text-xs font-medium text-slate-800 group-hover:text-[#C45500]">
@@ -349,7 +366,7 @@ function addToCart(product) {
                             </button>
                         </div>
 
-                        <div v-else class="grid grid-cols-2 gap-3">
+                        <div v-else-if="cat.previews.length" class="grid grid-cols-2 gap-3">
                             <Link
                                 v-for="item in cat.previews"
                                 :key="item.id"
@@ -358,9 +375,10 @@ function addToCart(product) {
                             >
                                 <div class="aspect-square overflow-hidden rounded-md bg-slate-100 p-2">
                                     <img
-                                        :src="item.image"
+                                        :src="ownImageSrc(item.image)"
                                         :alt="item.name"
                                         class="h-full w-full object-contain transition duration-200 group-hover:scale-105"
+                                        @error="handleBrokenImg($event, item.image)"
                                     >
                                 </div>
                                 <span class="mt-1.5 block truncate text-xs font-medium text-slate-800 group-hover:text-[#C45500]">
@@ -370,6 +388,14 @@ function addToCart(product) {
                                     {{ formatPrice(item.price) }}
                                 </span>
                             </Link>
+                        </div>
+
+                        <div v-else class="grid grid-cols-2 gap-3">
+                            <div
+                                v-for="n in 4"
+                                :key="n"
+                                class="aspect-square rounded-md bg-slate-100"
+                            />
                         </div>
                     </div>
 
@@ -539,10 +565,11 @@ function addToCart(product) {
                                         {{ labels.sponsored }}
                                     </span>
                                     <img
-                                        :src="product.image"
+                                        :src="ownImageSrc(product.image)"
                                         :alt="product.name"
                                         loading="lazy"
                                         class="h-full w-full object-contain transition duration-300 hover:scale-105"
+                                        @error="handleBrokenImg($event, product.image)"
                                     >
                                 </Link>
 
