@@ -390,13 +390,15 @@ function addToCart(product) {
                             </Link>
                         </div>
 
-                        <div v-else class="grid grid-cols-2 gap-3">
-                            <div
-                                v-for="n in 4"
-                                :key="n"
-                                class="aspect-square rounded-md bg-slate-100"
-                            />
-                        </div>
+                        <button
+                            v-else
+                            type="button"
+                            class="flex aspect-[4/3] w-full flex-col items-center justify-center rounded-md bg-slate-100 px-3 text-center transition hover:bg-slate-200/70"
+                            @click="selectCategoryCard(cat.slug)"
+                        >
+                            <span class="text-xs font-bold text-slate-700">{{ cat.name }}</span>
+                            <span class="mt-1 text-[11px] font-semibold text-[#007185]">Browse category &rsaquo;</span>
+                        </button>
                     </div>
 
                     <button
