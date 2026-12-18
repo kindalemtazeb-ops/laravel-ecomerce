@@ -428,8 +428,8 @@ const quadCards = computed(() => {
         </section>
 
         <!-- 2. Overlapping 2x2 Category Cards (Amazon style) -->
-        <main class="relative z-10 mx-auto -mt-9 max-w-[1500px] px-4 sm:px-6">
-            <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <main class="relative z-10 mx-auto max-w-[1500px] px-4 sm:px-6" :class="visibleHeroBanners.length ? '-mt-9' : 'pt-8'">
+            <div v-if="quadCards.length" class="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
                 <section
                     v-for="card in quadCards"
                     :key="card.slug"
@@ -494,6 +494,23 @@ const quadCards = computed(() => {
                     </Link>
                 </section>
             </div>
+
+            <!-- Empty Search Results State -->
+            <section
+                v-else
+                class="mx-auto mt-6 max-w-2xl rounded-md border border-slate-200 bg-white p-8 text-center shadow-sm"
+            >
+                <h2 class="text-lg font-extrabold text-slate-900">No products found</h2>
+                <p class="mt-1 text-sm text-slate-600">
+                    Try another keyword or clear your search filter.
+                </p>
+                <Link
+                    :href="shopUrl"
+                    class="mt-4 inline-flex rounded-full bg-[#FFD814] px-5 py-2 text-xs font-bold text-slate-950 hover:bg-[#F7CA00]"
+                >
+                    View all products
+                </Link>
+            </section>
         </main>
     </div>
 </template>

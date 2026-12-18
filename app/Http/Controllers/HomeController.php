@@ -20,15 +20,25 @@ class HomeController extends Controller
     {
         $baseQuery = Product::query()
             ->select(['id', 'category_id', 'vendor_id', 'name', 'slug', 'price', 'stock', 'is_ad', 'image', 'created_at'])
-            ->with('vendor:id,shop_name')
+            ->with([
+                'vendor:id,shop_name',
+                'category:id,parent_id,name,slug',
+            ])
             ->where('status', 'approved')
             ->where('stock', '>', 0)
             ->when($request->filled('search'), function (Builder $query) use ($request): void {
                 $search = $request->string('search')->trim()->toString();
+                $normalizedSlug = Str::slug($search);
 
-                $query->where(function (Builder $query) use ($search): void {
+                $query->where(function (Builder $query) use ($search, $normalizedSlug): void {
                     $query->where('name', 'like', "%{$search}%")
-                        ->orWhere('description', 'like', "%{$search}%");
+                        ->orWhere('description', 'like', "%{$search}%")
+                        ->orWhereHas('category', function (Builder $categoryQuery) use ($search, $normalizedSlug): void {
+                            $categoryQuery->where('name', 'like', "%{$search}%")
+                                ->when($normalizedSlug !== '', function (Builder $slugQuery) use ($normalizedSlug): void {
+                                    $slugQuery->orWhere('slug', 'like', "%{$normalizedSlug}%");
+                                });
+                        });
                 });
             })
             ->when($request->filled('subcategory'), function (Builder $query) use ($request): void {
@@ -101,6 +111,8 @@ class HomeController extends Controller
                     'description' => $product->description ?: __('No description available'),
                     'image' => $product->imageUrl(),
                     'vendor' => $product->vendor?->shop_name ?? __('HabeshaCart store'),
+                    'category' => $product->category?->name,
+                    'category_slug' => $product->category?->slug,
                     'price' => $product->price,
                     'stock' => $product->stock,
                     'isSponsored' => $product->is_ad,
@@ -351,6 +363,8 @@ class HomeController extends Controller
                 'slug' => $product->slug,
                 'image' => $product->imageUrl(),
                 'vendor' => $product->vendor?->shop_name ?? __('HabeshaCart store'),
+                'category' => $product->category?->name,
+                'category_slug' => $product->category?->slug,
                 'price' => $product->price,
                 'stock' => $product->stock,
                 'stockLabel' => $product->stock > 0 ? __('In stock') : __('Out of stock'),
@@ -370,6 +384,7 @@ class HomeController extends Controller
                 'heroSlides' => $heroSlides,
                 'showcaseCards' => $showcaseCards,
                 'featuredProducts' => $featuredProducts,
+                'shopUrl' => route('products.index'),
                 'labels' => [
                     'pageTitle' => $request->filled('search')
                         ? __('Search results')

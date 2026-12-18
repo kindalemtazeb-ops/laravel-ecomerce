@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import CategorySidebar from './CategorySidebar.vue';
 
@@ -26,6 +26,10 @@ const page = usePage();
 const accountMenuOpen = ref(false);
 const categoryDrawerOpen = ref(false);
 const categoryButton = ref(null);
+const searchContainerRef = ref(null);
+const searchDropdownOpen = ref(false);
+const activeSuggestionIndex = ref(-1);
+
 const labels = computed(() => props.storefront.labels);
 const links = computed(() => props.storefront.links);
 const categories = computed(() => props.storefront.categories);
@@ -33,7 +37,109 @@ const locales = computed(() => props.storefront.locales);
 const languageUrls = computed(() => props.storefront.languageUrls);
 const selectedCategory = ref('');
 const searchTerm = ref('');
+const recentSearches = ref([]);
 const liveCartCount = computed(() => Math.max(0, Number(props.cartCount) || 0));
+
+const RECENT_SEARCH_KEY = 'habeshacart_recent_searches_v1';
+
+const defaultSuggestions = [
+    { label: 'good books', category: '', query: 'book' },
+    { label: 'electronic', category: 'electronics', query: '' },
+    { label: 'home in Home and Kitchen', category: 'home-kitchen', query: '' },
+    { label: 'makeup', category: 'beauty-personal-care', query: 'makeup' },
+    { label: 'fashion', category: 'fashion', query: '' },
+    { label: 'beauty needs', category: 'beauty-personal-care', query: '' },
+    { label: 'best sellers in computers', category: 'computers', query: '' },
+    { label: 'kitchen', category: 'home-kitchen', query: 'kitchen' },
+];
+
+function loadRecentSearches() {
+    try {
+        const raw = localStorage.getItem(RECENT_SEARCH_KEY);
+        const parsed = JSON.parse(raw || '[]');
+        recentSearches.value = Array.isArray(parsed) ? parsed.slice(0, 6) : [];
+    } catch {
+        recentSearches.value = [];
+    }
+}
+
+function saveRecentSearch(term) {
+    const clean = String(term || '').trim();
+    if (!clean) return;
+    const next = [clean, ...recentSearches.value.filter((item) => item.toLowerCase() !== clean.toLowerCase())].slice(0, 6);
+    recentSearches.value = next;
+    try {
+        localStorage.setItem(RECENT_SEARCH_KEY, JSON.stringify(next));
+    } catch {
+        // Ignore storage errors
+    }
+}
+
+function removeRecentSearch(term) {
+    recentSearches.value = recentSearches.value.filter((item) => item !== term);
+    try {
+        localStorage.setItem(RECENT_SEARCH_KEY, JSON.stringify(recentSearches.value));
+    } catch {
+        // Ignore storage errors
+    }
+}
+
+const searchSuggestions = computed(() => {
+    const q = searchTerm.value.trim().toLowerCase();
+    const items = [];
+
+    for (const term of recentSearches.value) {
+        if (!q || term.toLowerCase().includes(q)) {
+            items.push({
+                id: `recent-${term}`,
+                label: term,
+                sublabel: null,
+                category: selectedCategory.value || '',
+                query: term,
+                isRecent: true,
+            });
+        }
+    }
+
+    for (const cat of categories.value || []) {
+        const name = String(cat?.name || '');
+        const slug = String(cat?.slug || '');
+        if (!name || !slug) continue;
+        if (!q || name.toLowerCase().includes(q) || slug.includes(q)) {
+            items.push({
+                id: `cat-${slug}`,
+                label: q ? `${searchTerm.value.trim()} in ${name}` : name,
+                sublabel: q ? null : 'Category',
+                category: slug,
+                query: q ? searchTerm.value.trim() : '',
+                isRecent: false,
+            });
+        }
+    }
+
+    for (const sug of defaultSuggestions) {
+        if (!q || sug.label.toLowerCase().includes(q)) {
+            items.push({
+                id: `def-${sug.label}`,
+                label: sug.label,
+                sublabel: null,
+                category: sug.category,
+                query: sug.query,
+                isRecent: false,
+            });
+        }
+    }
+
+    const seen = new Set();
+    return items
+        .filter((item) => {
+            const key = item.label.toLowerCase();
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+        })
+        .slice(0, 9);
+});
 
 const updateSearchFields = (url) => {
     const query = new URL(url, 'https://habeshacart.invalid').searchParams;
@@ -44,23 +150,73 @@ const updateSearchFields = (url) => {
 
 watch(() => page.url, updateSearchFields, { immediate: true });
 
-function submitSearch() {
+function navigateSearch(categorySlug, term) {
     const filters = {};
-    const trimmedSearch = searchTerm.value.trim();
+    const trimmedSearch = String(term || '').trim();
 
-    if (selectedCategory.value) {
-        filters.category = selectedCategory.value;
+    if (categorySlug) {
+        filters.category = categorySlug;
     }
 
     if (trimmedSearch) {
         filters.search = trimmedSearch;
+        saveRecentSearch(trimmedSearch);
     }
+
+    searchDropdownOpen.value = false;
+    activeSuggestionIndex.value = -1;
 
     router.get(links.value.home, filters, {
         preserveScroll: false,
         preserveState: false,
     });
 }
+
+function submitSearch() {
+    navigateSearch(selectedCategory.value, searchTerm.value);
+}
+
+function selectSuggestion(item) {
+    selectedCategory.value = item.category || '';
+    searchTerm.value = item.query || item.label || '';
+    navigateSearch(item.category || '', item.query || item.label || '');
+}
+
+function onSearchKeydown(event) {
+    if (!searchDropdownOpen.value && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+        searchDropdownOpen.value = true;
+    }
+
+    const list = searchSuggestions.value;
+    if (!list.length) return;
+
+    if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        activeSuggestionIndex.value = (activeSuggestionIndex.value + 1) % list.length;
+    } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        activeSuggestionIndex.value = (activeSuggestionIndex.value - 1 + list.length) % list.length;
+    } else if (event.key === 'Escape') {
+        searchDropdownOpen.value = false;
+        activeSuggestionIndex.value = -1;
+    }
+}
+
+function handleDocumentClick(event) {
+    if (searchContainerRef.value && !searchContainerRef.value.contains(event.target)) {
+        searchDropdownOpen.value = false;
+        activeSuggestionIndex.value = -1;
+    }
+}
+
+onMounted(() => {
+    loadRecentSearches();
+    document.addEventListener('click', handleDocumentClick);
+});
+
+onBeforeUnmount(() => {
+    document.removeEventListener('click', handleDocumentClick);
+});
 
 function openCategoryDrawer() {
     categoryDrawerOpen.value = true;
@@ -99,47 +255,99 @@ function closeAccountMenu() {
                     {{ labels.deliveringAcross }} <span class="font-bold text-white">{{ labels.ethiopia }}</span>
                 </div>
 
-                <form
+                <div
+                    ref="searchContainerRef"
                     class="order-4 relative w-full min-w-0 basis-full flex-1 lg:order-none lg:basis-0"
-                    role="search"
-                    dir="ltr"
-                    @submit.prevent="submitSearch"
                 >
-                    <label for="storefront-category-search" class="sr-only">{{ labels.shopByCategory }}</label>
-                    <div class="flex w-full min-w-0 overflow-hidden rounded-lg border-2 border-transparent bg-white focus-within:border-amber-400">
-                        <select
-                            id="storefront-category-search"
-                            v-model="selectedCategory"
-                            dir="auto"
-                            class="w-32 shrink-0 border-0 border-r border-slate-200 bg-slate-100 px-2 text-xs text-slate-700 focus:ring-0 sm:w-48 sm:px-3"
-                        >
-                            <option value="">{{ labels.allProducts }}</option>
-                            <option v-for="category in categories" :key="category.slug" :value="category.slug">
-                                {{ category.name }}
-                            </option>
-                        </select>
-                        <label for="storefront-search" class="sr-only">{{ labels.searchProducts }}</label>
-                        <input
-                            id="storefront-search"
-                            v-model="searchTerm"
-                            type="search"
-                            autocomplete="off"
-                            dir="auto"
-                            :placeholder="labels.searchPlaceholder"
-                            class="min-w-0 flex-1 border-0 px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:ring-0 sm:px-4"
-                        >
-                        <button
-                            type="submit"
-                            class="flex shrink-0 items-center justify-center bg-amber-400 px-4 text-slate-950 transition hover:bg-amber-300"
-                            :aria-label="labels.search"
-                        >
-                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <circle cx="11" cy="11" r="7" stroke-width="2" />
-                                <path d="m20 20-4-4" stroke-linecap="round" stroke-width="2" />
-                            </svg>
-                        </button>
+                    <form
+                        role="search"
+                        dir="ltr"
+                        @submit.prevent="submitSearch"
+                    >
+                        <label for="storefront-category-search" class="sr-only">{{ labels.shopByCategory }}</label>
+                        <div class="flex w-full min-w-0 overflow-hidden rounded-lg border-2 border-transparent bg-white focus-within:border-amber-400">
+                            <select
+                                id="storefront-category-search"
+                                v-model="selectedCategory"
+                                dir="auto"
+                                class="w-32 shrink-0 border-0 border-r border-slate-200 bg-slate-100 px-2 text-xs text-slate-700 focus:ring-0 sm:w-48 sm:px-3"
+                            >
+                                <option value="">{{ labels.allProducts }}</option>
+                                <option v-for="category in categories" :key="category.slug" :value="category.slug">
+                                    {{ category.name }}
+                                </option>
+                            </select>
+                            <label for="storefront-search" class="sr-only">{{ labels.searchProducts }}</label>
+                            <input
+                                id="storefront-search"
+                                v-model="searchTerm"
+                                type="search"
+                                autocomplete="off"
+                                dir="auto"
+                                :placeholder="labels.searchPlaceholder"
+                                class="min-w-0 flex-1 border-0 px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:ring-0 sm:px-4"
+                                @focus="searchDropdownOpen = true"
+                                @input="searchDropdownOpen = true; activeSuggestionIndex = -1"
+                                @keydown="onSearchKeydown"
+                            >
+                            <button
+                                type="submit"
+                                class="flex shrink-0 items-center justify-center bg-amber-400 px-4 text-slate-950 transition hover:bg-amber-300"
+                                :aria-label="labels.search"
+                            >
+                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <circle cx="11" cy="11" r="7" stroke-width="2" />
+                                    <path d="m20 20-4-4" stroke-linecap="round" stroke-width="2" />
+                                </svg>
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Amazon-style Search Suggestions Dropdown -->
+                    <div
+                        v-if="searchDropdownOpen && searchSuggestions.length"
+                        role="listbox"
+                        aria-label="Search suggestions"
+                        class="absolute inset-x-0 top-full z-50 mt-0.5 overflow-hidden rounded-b-md border border-slate-300 bg-white text-slate-900 shadow-2xl"
+                    >
+                        <ul class="divide-y divide-slate-100 py-1">
+                            <li
+                                v-for="(item, idx) in searchSuggestions"
+                                :key="item.id"
+                                role="option"
+                                :aria-selected="idx === activeSuggestionIndex"
+                                class="flex items-center justify-between gap-2 px-3.5 py-2 text-sm transition"
+                                :class="idx === activeSuggestionIndex ? 'bg-slate-100' : 'hover:bg-slate-50'"
+                            >
+                                <button
+                                    type="button"
+                                    class="flex min-w-0 flex-1 items-center gap-2 text-left"
+                                    @mousedown.prevent="selectSuggestion(item)"
+                                >
+                                    <span
+                                        class="truncate font-semibold"
+                                        :class="item.isRecent ? 'text-[#1155CC]' : 'text-slate-900'"
+                                    >
+                                        {{ item.label }}
+                                    </span>
+                                    <span v-if="item.sublabel" class="shrink-0 text-xs text-slate-500">
+                                        in {{ item.sublabel }}
+                                    </span>
+                                </button>
+
+                                <button
+                                    v-if="item.isRecent"
+                                    type="button"
+                                    aria-label="Remove search"
+                                    class="rounded px-1.5 py-0.5 text-xs font-bold text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+                                    @mousedown.stop.prevent="removeRecentSearch(item.label)"
+                                >
+                                    &times;
+                                </button>
+                            </li>
+                        </ul>
                     </div>
-                </form>
+                </div>
 
                 <nav
                     class="order-2 ml-auto flex shrink-0 items-center gap-1 text-[10px] sm:gap-3 sm:text-xs lg:order-none lg:ml-0"
@@ -298,13 +506,13 @@ function closeAccountMenu() {
                     <Link :href="`${links.home}#products-section`" class="shrink-0 transition hover:text-amber-300">
                         {{ labels.popularProducts }}
                     </Link>
-          <a :href="links.trackOrder" class="shrink-0 transition hover:text-amber-300">{{ labels.trackOrder }}</a>
-<a :href="links.contact" class="shrink-0 transition hover:text-amber-300">{{ labels.contactUs }}</a>
-<a :href="links.help" class="shrink-0 transition hover:text-amber-300">{{ labels.help }}</a>
-<a :href="links.vendorRegister" class="shrink-0 transition hover:text-amber-300">
-    {{ labels.sellOnHabeshaCart }}
-</a>
-<a :href="links.about" class="shrink-0 transition hover:text-amber-300">{{ labels.aboutUs }}</a>
+                    <a :href="links.trackOrder" class="shrink-0 transition hover:text-amber-300">{{ labels.trackOrder }}</a>
+                    <a :href="links.contact" class="shrink-0 transition hover:text-amber-300">{{ labels.contactUs }}</a>
+                    <a :href="links.help" class="shrink-0 transition hover:text-amber-300">{{ labels.help }}</a>
+                    <a :href="links.vendorRegister" class="shrink-0 transition hover:text-amber-300">
+                        {{ labels.sellOnHabeshaCart }}
+                    </a>
+                    <a :href="links.about" class="shrink-0 transition hover:text-amber-300">{{ labels.aboutUs }}</a>
                     <Link v-if="user" :href="links.wishlist" class="shrink-0 transition hover:text-amber-300">
                         {{ labels.wishlist }}
                     </Link>
