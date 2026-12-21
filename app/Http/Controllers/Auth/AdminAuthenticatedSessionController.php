@@ -69,6 +69,6 @@ class AdminAuthenticatedSessionController extends Controller
         return $user !== null
             && $user->isAdmin()
             && $user->hasVerifiedEmail()
-            && ($user->status === null || $user->status === 'approved');
+            && in_array($user->status, [null, '', 'approved', 'active'], true);
     }
 }

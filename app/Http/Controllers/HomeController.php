@@ -23,6 +23,7 @@ class HomeController extends Controller
             ->with([
                 'vendor:id,shop_name',
                 'category:id,parent_id,name,slug',
+                'category.parent:id,name,slug',
             ])
             ->where('status', 'approved')
             ->where('stock', '>', 0)
@@ -357,14 +358,22 @@ class HomeController extends Controller
                 static fn (array $showcaseCard): bool => $showcaseCard['items'] !== [],
             ));
 
-            $featuredProducts = $spotlightProducts->map(static fn (Product $product): array => [
+            $allHomeProducts = (clone $baseQuery)
+                ->orderByDesc('is_ad')
+                ->latest()
+                ->get();
+
+            $featuredProducts = $allHomeProducts->map(static fn (Product $product): array => [
                 'id' => $product->id,
                 'name' => $product->name,
                 'slug' => $product->slug,
                 'image' => $product->imageUrl(),
                 'vendor' => $product->vendor?->shop_name ?? __('HabeshaCart store'),
+                'category_id' => $product->category_id,
                 'category' => $product->category?->name,
                 'category_slug' => $product->category?->slug,
+                'parent_category' => $product->category?->parent?->name,
+                'parent_category_slug' => $product->category?->parent?->slug,
                 'price' => $product->price,
                 'stock' => $product->stock,
                 'stockLabel' => $product->stock > 0 ? __('In stock') : __('Out of stock'),
@@ -372,6 +381,21 @@ class HomeController extends Controller
                 'href' => route('product.show', ['product' => $product->slug]),
                 'addToCartUrl' => route('cart.add', ['id' => $product->id]),
             ])->values()->all();
+
+            $homeCategories = $categories
+                ->whereNull('parent_id')
+                ->values()
+                ->map(static fn (Category $category): array => [
+                    'id' => $category->id,
+                    'name' => $category->name,
+                    'slug' => $category->slug,
+                    'children' => $category->children->map(static fn (Category $subcategory): array => [
+                        'id' => $subcategory->id,
+                        'name' => $subcategory->name,
+                        'slug' => $subcategory->slug,
+                    ])->values()->all(),
+                ])
+                ->all();
 
             $selectedCategory = $request->filled('category')
                 ? $categories->firstWhere('slug', $request->string('category')->toString())
@@ -384,6 +408,7 @@ class HomeController extends Controller
                 'heroSlides' => $heroSlides,
                 'showcaseCards' => $showcaseCards,
                 'featuredProducts' => $featuredProducts,
+                'categories' => $homeCategories,
                 'shopUrl' => route('products.index'),
                 'labels' => [
                     'pageTitle' => $request->filled('search')

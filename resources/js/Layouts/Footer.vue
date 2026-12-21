@@ -89,36 +89,36 @@ defineProps({
                 </h2>
                 <ul class="mt-3 flex flex-col gap-2 text-sm">
                     <li>
-                        <Link
+                        <a
                             :href="storefront.links.vendorRegister"
                             class="inline-flex rounded-sm transition-colors hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
                         >
                             {{ storefront.labels.becomeSeller }}
-                        </Link>
+                        </a>
                     </li>
                     <li>
-                        <Link
+                        <a
                             :href="storefront.links.about"
                             class="inline-flex rounded-sm transition-colors hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
                         >
                             {{ storefront.labels.aboutHabeshaCart }}
-                        </Link>
+                        </a>
                     </li>
                     <li>
-                        <Link
+                        <a
                             :href="storefront.links.contact"
                             class="inline-flex rounded-sm transition-colors hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
                         >
                             {{ storefront.labels.contactSupport }}
-                        </Link>
+                        </a>
                     </li>
                     <li>
-                        <Link
+                        <a
                             :href="storefront.links.help"
                             class="inline-flex rounded-sm transition-colors hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
                         >
                             {{ storefront.labels.helpSupport }}
-                        </Link>
+                        </a>
                     </li>
                 </ul>
             </nav>
@@ -129,20 +129,20 @@ defineProps({
                 </h2>
                 <ul class="mt-3 flex flex-col gap-2 text-sm">
                     <li>
-                        <Link
+                        <a
                             :href="storefront.links.privacy"
                             class="inline-flex rounded-sm transition-colors hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
                         >
                             {{ storefront.labels.privacyPolicy }}
-                        </Link>
+                        </a>
                     </li>
                     <li>
-                        <Link
+                        <a
                             :href="storefront.links.terms"
                             class="inline-flex rounded-sm transition-colors hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
                         >
                             {{ storefront.labels.termsAndConditions }}
-                        </Link>
+                        </a>
                     </li>
                 </ul>
             </nav>

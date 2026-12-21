@@ -264,6 +264,7 @@ class ProductController extends Controller
     {
         return [
             'pageTitle' => $isEditing ? __('Edit product') : __('Add product'),
+            'back' => __('Back'),
             'name' => __('Product name'),
             'category' => __('Category'),
             'chooseCategory' => __('Choose a category'),

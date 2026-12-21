@@ -697,5 +697,11 @@
     "Previous reply sent": "ቅድሚ ሕጂ ዝተላእከ መልሲ",
     "Replied on": "ዝተመለሰሉ ዕለት",
     "Reply sent to :email.": "መልሲ ናብ :email ተላኢኹ ኣሎ።",
-    "We could not send the email right now. Please verify your mail settings and try again.": "ነቲ ኢመይል ሕጂ ክንልእኾ ኣይከኣልናን። በጃኻ ምድላው ኢመይልካ ኣረጋጊጽካ ከም ብሓድሽ ፈትን።"
+    "We could not send the email right now. Please verify your mail settings and try again.": "ነቲ ኢመይል ሕጂ ክንልእኾ ኣይከኣልናን። በጃኻ ምድላው ኢመይልካ ኣረጋጊጽካ ከም ብሓድሽ ፈትን።",
+    "Please register your shop first.": "በጃኻ ቅድም ድኳንካ መዝግብ።",
+    "Your vendor account is waiting for admin approval before adding products.": "ፍርያት ቅድሚ ምውሳኽካ ሕሳብ ሸያጢኻ ፍቓድ ኣመሓዳሪ ይጽበ ኣሎ።",
+    "Product updated successfully.": "ፍርያት ብዓወት ተሓዲሱ ኣሎ።",
+    "Product deleted successfully.": "ፍርያት ብዓወት ተሰሪዙ ኣሎ።",
+    "Product approved successfully.": "ፍርያት ብዓወት ጸዲቑ ኣሎ።",
+    "Profile photo updated successfully.": "ስእሊ መግለጺ ብዓወት ተሓዲሱ ኣሎ።"
 }

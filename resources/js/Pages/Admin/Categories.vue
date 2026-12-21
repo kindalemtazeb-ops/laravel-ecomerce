@@ -59,7 +59,7 @@ function saveCategory() {
 }
 
 function deleteCategory(category) {
-    if (window.confirm(`${labels.delete}: ${category.name}?`)) {
+    if (window.confirm(`${props.labels.delete}: ${category.name}?`)) {
         router.delete(category.deleteUrl, { preserveScroll: true });
     }
 }

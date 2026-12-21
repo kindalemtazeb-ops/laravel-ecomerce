@@ -697,5 +697,11 @@
     "Previous reply sent": "Deebii duraan ergame",
     "Replied on": "Guyyaa deebiin kenname",
     "Reply sent to :email.": "Deebiin gara :email ergameera.",
-    "We could not send the email right now. Please verify your mail settings and try again.": "Yeroo ammaa imeelii erguu hin dandeenye. Maaloo qindaa'ina imeelii mirkaneessiitii irra deebi'ii yaali."
+    "We could not send the email right now. Please verify your mail settings and try again.": "Yeroo ammaa imeelii erguu hin dandeenye. Maaloo qindaa'ina imeelii mirkaneessiitii irra deebi'ii yaali.",
+    "Please register your shop first.": "Maaloo dura suuqii kee galmeessi.",
+    "Your vendor account is waiting for admin approval before adding products.": "Oomisha dabaluu dura herregni gurguraa kee mirkaneessa bulchaa eegaa jira.",
+    "Product updated successfully.": "Oomishni milkaa'inaan haaromfameera.",
+    "Product deleted successfully.": "Oomishni milkaa'inaan haqameera.",
+    "Product approved successfully.": "Oomishni milkaa'inaan mirkanaa'eera.",
+    "Profile photo updated successfully.": "Suuraan profaayilii milkaa'inaan haaromfameera."
 }

@@ -134,4 +134,42 @@ class AdminProductManagementTest extends TestCase
         $this->assertDatabaseCount('products', 2);
         $this->assertDatabaseHas('products', ['slug' => 'wireless-headphones-1']);
     }
+
+    public function test_authenticated_admin_stays_signed_in_after_inertia_form_update(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin',
+            'status' => 'active',
+        ]);
+        $admin->forceFill(['is_admin' => true])->save();
+
+        $category = Category::query()->firstOrCreate(
+            ['slug' => 'electronics'],
+            ['name' => 'Electronics'],
+        );
+        $product = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Phone Case',
+            'slug' => 'phone-case',
+            'price' => 300,
+            'stock' => 10,
+            'status' => 'approved',
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('admin.products.edit', $product->id))
+            ->post(route('admin.products.update', $product->id), [
+                '_method' => 'put',
+                'name' => 'Phone Case Pro',
+                'category_id' => $category->id,
+                'description' => 'Updated case',
+                'price' => 350,
+                'stock' => 12,
+            ])
+            ->assertRedirect(route('admin.products.index', absolute: false))
+            ->assertSessionHas('success');
+
+        $this->assertAuthenticatedAs($admin);
+        $this->get(route('admin.products.index'))->assertOk();
+    }
 }

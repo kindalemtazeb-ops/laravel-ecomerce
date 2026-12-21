@@ -697,5 +697,11 @@
     "Previous reply sent": "الرد السابق المرسل",
     "Replied on": "تم الرد في",
     "Reply sent to :email.": "تم إرسال الرد إلى :email.",
-    "We could not send the email right now. Please verify your mail settings and try again.": "تعذر إرسال البريد الإلكتروني الآن. يرجى التحقق من إعدادات البريد والمحاولة مرة أخرى."
+    "We could not send the email right now. Please verify your mail settings and try again.": "تعذر إرسال البريد الإلكتروني الآن. يرجى التحقق من إعدادات البريد والمحاولة مرة أخرى.",
+    "Please register your shop first.": "يرجى تسجيل متجرك أولاً.",
+    "Your vendor account is waiting for admin approval before adding products.": "حساب البائع الخاص بك بانتظار موافقة المدير قبل إضافة المنتجات.",
+    "Product updated successfully.": "تم تحديث المنتج بنجاح.",
+    "Product deleted successfully.": "تم حذف المنتج بنجاح.",
+    "Product approved successfully.": "تمت الموافقة على المنتج بنجاح.",
+    "Profile photo updated successfully.": "تم تحديث صورة الملف الشخصي بنجاح."
 }

@@ -74,7 +74,7 @@ class AdminLoginRequest extends FormRequest
         $isEligibleAdmin = $user !== null
             && $user->isAdmin()
             && $user->hasVerifiedEmail()
-            && ($user->status === null || $user->status === 'approved');
+            && in_array($user->status, [null, '', 'approved', 'active'], true);
 
         if (! $passwordMatches) {
             RateLimiter::hit($this->throttleKey(), self::DECAY_SECONDS);
@@ -90,7 +90,7 @@ class AdminLoginRequest extends FormRequest
             abort(404);
         }
 
-        Auth::guard('web')->login($user, false);
+        Auth::guard('web')->login($user, true);
 
         RateLimiter::clear($this->throttleKey());
     }

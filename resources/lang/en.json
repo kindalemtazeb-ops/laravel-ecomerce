@@ -697,5 +697,11 @@
     "Previous reply sent": "Previous reply sent",
     "Replied on": "Replied on",
     "Reply sent to :email.": "Reply sent to :email.",
-    "We could not send the email right now. Please verify your mail settings and try again.": "We could not send the email right now. Please verify your mail settings and try again."
+    "We could not send the email right now. Please verify your mail settings and try again.": "We could not send the email right now. Please verify your mail settings and try again.",
+    "Please register your shop first.": "Please register your shop first.",
+    "Your vendor account is waiting for admin approval before adding products.": "Your vendor account is waiting for admin approval before adding products.",
+    "Product updated successfully.": "Product updated successfully.",
+    "Product deleted successfully.": "Product deleted successfully.",
+    "Product approved successfully.": "Product approved successfully.",
+    "Profile photo updated successfully.": "Profile photo updated successfully."
 }

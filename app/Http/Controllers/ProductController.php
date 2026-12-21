@@ -247,12 +247,12 @@ class ProductController extends Controller
         $vendor = Vendor::where('user_id', $user->id)->first();
 
         if (! $vendor) {
-            return redirect()->route('vendor.register')->with('error', 'Ã¡Å Â¥Ã¡â€°Â£Ã¡Å Â­Ã¡â€¹Å½ Ã¡â€°Â Ã¡Ë†ËœÃ¡Å’â‚¬Ã¡Ë†ËœÃ¡Ë†ÂªÃ¡â€¹Â« Ã¡Ë†Â±Ã¡â€°â€¦Ã¡â€¹Å½Ã¡Å â€¢ Ã¡â€¹Â­Ã¡Ë†ËœÃ¡â€¹ÂÃ¡Å’Ë†Ã¡â€°Â¡!');
+            return redirect()->route('vendor.register')->with('error', __('Please register your shop first.'));
         }
 
         if ($vendor->status !== 'approved') {
             return redirect()->route('vendor.dashboard')
-                ->with('error', 'Ã¡Å Â Ã¡â€¹ÂµÃ¡Ë†Å¡Ã¡Å â€˜ Ã¡Å Â Ã¡Å Â«Ã¡â€¹ÂÃ¡Å â€¢Ã¡â€°ÂµÃ¡â€¹Å½Ã¡Å â€¢ Ã¡Å Â¥Ã¡Ë†ÂµÃ¡Å ÂªÃ¡â€¹Â«Ã¡Å’Â¸Ã¡â€¹ÂµÃ¡â€°â€¦ Ã¡â€¹ÂµÃ¡Ë†Â¨Ã¡Ë†Âµ Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Âµ Ã¡Ë†ËœÃ¡Å’Â«Ã¡Å â€¢ Ã¡Å Â Ã¡â€¹Â­Ã¡â€°Â½Ã¡Ë†â€°Ã¡Ë†ÂÃ¡ÂÂ¢');
+                ->with('error', __('Your vendor account is waiting for admin approval before adding products.'));
         }
 
         return Inertia::render('Vendor/Products/Form', [
@@ -279,12 +279,12 @@ class ProductController extends Controller
         $vendor = Vendor::where('user_id', $user->id)->first();
 
         if (! $vendor) {
-            return redirect()->route('vendor.register')->with('error', 'Ã¡Å Â¥Ã¡â€°Â£Ã¡Å Â­Ã¡â€¹Å½ Ã¡â€°Â Ã¡Ë†ËœÃ¡Å’â‚¬Ã¡Ë†ËœÃ¡Ë†ÂªÃ¡â€¹Â« Ã¡Ë†Â±Ã¡â€°â€¦Ã¡â€¹Å½Ã¡Å â€¢ Ã¡â€¹Â­Ã¡Ë†ËœÃ¡â€¹ÂÃ¡Å’Ë†Ã¡â€°Â¡!');
+            return redirect()->route('vendor.register')->with('error', __('Please register your shop first.'));
         }
 
         if ($vendor->status !== 'approved') {
             return redirect()->route('vendor.dashboard')
-                ->with('error', 'Ã¡Å Â Ã¡â€¹ÂµÃ¡Ë†Å¡Ã¡Å â€˜ Ã¡Å Â Ã¡Å Â«Ã¡â€¹ÂÃ¡Å â€¢Ã¡â€°ÂµÃ¡â€¹Å½Ã¡Å â€¢ Ã¡Ë†ÂµÃ¡Ë†â€¹Ã¡Ë†â€¹Ã¡Å’Â¸Ã¡â€¹Â°Ã¡â€°â‚¬Ã¡â€¹Â Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Âµ Ã¡Ë†ËœÃ¡Ë†Ë†Ã¡Å’Â Ã¡ÂÂ Ã¡Å Â Ã¡â€¹Â­Ã¡â€°Â½Ã¡Ë†â€°Ã¡Ë†ÂÃ¡ÂÂ¢');
+                ->with('error', __('Your vendor account is waiting for admin approval before adding products.'));
         }
 
         $validated = $request->validate([
@@ -381,7 +381,7 @@ class ProductController extends Controller
             'gallery_images' => $galleryImages,
         ]);
 
-        return redirect()->route('admin.products.index')->with('success', 'Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Â± Ã¡â€°Â Ã¡â€°Â°Ã¡Ë†Â³Ã¡Å Â« Ã¡Ë†ÂÃ¡Å â€Ã¡â€°Â³ Ã¡â€°Â°Ã¡Ë†ÂµÃ¡â€°Â°Ã¡Å Â«Ã¡Å Â­Ã¡Ë†ÂÃ¡Ë†Â!');
+        return redirect()->route('admin.products.index')->with('success', __('Product updated successfully.'));
     }
 
     // ==========================================
@@ -399,7 +399,7 @@ class ProductController extends Controller
         $vendor = Vendor::where('user_id', $user->id)->first();
 
         if (! $vendor) {
-            return redirect()->route('vendor.register')->with('error', 'Ã¡Å Â¥Ã¡â€°Â£Ã¡Å Â­Ã¡â€¹Å½ Ã¡â€°Â Ã¡Ë†ËœÃ¡Å’â‚¬Ã¡Ë†ËœÃ¡Ë†ÂªÃ¡â€¹Â« Ã¡Ë†Â±Ã¡â€°â€¦Ã¡â€¹Å½Ã¡Å â€¢ Ã¡â€¹Â­Ã¡Ë†ËœÃ¡â€¹ÂÃ¡Å’Ë†Ã¡â€°Â¡!');
+            return redirect()->route('vendor.register')->with('error', __('Please register your shop first.'));
         }
 
         $product = Product::where('id', $id)->where('vendor_id', $vendor->id)->firstOrFail();
@@ -455,7 +455,7 @@ class ProductController extends Controller
         $vendor = Vendor::where('user_id', $user->id)->first();
 
         if (! $vendor) {
-            return redirect()->route('vendor.register')->with('error', 'Ã¡Å Â¥Ã¡â€°Â£Ã¡Å Â­Ã¡â€¹Å½ Ã¡â€°Â Ã¡Ë†ËœÃ¡Å’â‚¬Ã¡Ë†ËœÃ¡Ë†ÂªÃ¡â€¹Â« Ã¡Ë†Â±Ã¡â€°â€¦Ã¡â€¹Å½Ã¡Å â€¢ Ã¡â€¹Â­Ã¡Ë†ËœÃ¡â€¹ÂÃ¡Å’Ë†Ã¡â€°Â¡!');
+            return redirect()->route('vendor.register')->with('error', __('Please register your shop first.'));
         }
 
         $product = Product::where('id', $id)->where('vendor_id', $vendor->id)->firstOrFail();
@@ -525,7 +525,7 @@ class ProductController extends Controller
             $vendor = Vendor::where('user_id', $user->id)->first();
 
             if (! $vendor) {
-                return redirect()->route('vendor.register')->with('error', 'Ã¡Å Â¥Ã¡â€°Â£Ã¡Å Â­Ã¡â€¹Å½ Ã¡â€°Â Ã¡Ë†ËœÃ¡Å’â‚¬Ã¡Ë†ËœÃ¡Ë†ÂªÃ¡â€¹Â« Ã¡Ë†Â±Ã¡â€°â€¦Ã¡â€¹Å½Ã¡Å â€¢ Ã¡â€¹Â­Ã¡Ë†ËœÃ¡â€¹ÂÃ¡Å’Ë†Ã¡â€°Â¡!');
+                return redirect()->route('vendor.register')->with('error', __('Please register your shop first.'));
             }
 
             $product = Product::where('id', $id)->where('vendor_id', $vendor->id)->firstOrFail();
@@ -541,10 +541,10 @@ class ProductController extends Controller
         $product->delete();
 
         if ($user->isAdmin()) {
-            return redirect()->route('admin.products.index')->with('success', 'Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Â± Ã¡â€°Â Ã¡Å Â Ã¡â€¹ÂµÃ¡Ë†Å¡Ã¡Å â€¢ Ã¡â€°Â Ã¡â€°Â°Ã¡Ë†Â³Ã¡Å Â« Ã¡Ë†ÂÃ¡Å â€Ã¡â€°Â³ Ã¡Å’Â Ã¡ÂÂÃ¡â€°Â·Ã¡Ë†Â! Ã°Å¸â€”â€˜Ã¯Â¸Â');
+            return redirect()->route('admin.products.index')->with('success', __('Product deleted successfully.'));
         }
 
-        return redirect()->route('vendor.products')->with('success', 'Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Â± Ã¡â€°Â Ã¡â€°Â°Ã¡Ë†Â³Ã¡Å Â« Ã¡Ë†ÂÃ¡Å â€Ã¡â€°Â³ Ã¡Å’Â Ã¡ÂÂÃ¡â€°Â·Ã¡Ë†Â! Ã°Å¸â€”â€˜Ã¯Â¸Â');
+        return redirect()->route('vendor.products')->with('success', __('Product deleted successfully.'));
     }
 
     // Ã°Å¸â€”â€˜Ã¯Â¸Â Ã¡â€¹Â¨Ã¡Å Â Ã¡â€¹ÂµÃ¡Ë†Å¡Ã¡Å â€¢ Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Âµ Ã¡Ë†â€ºÃ¡Å’Â¥Ã¡ÂÅ Ã¡â€¹Â« (Destroy) Ã¡ÂË†Ã¡Å â€¢Ã¡Å Â­Ã¡Ë†Â½Ã¡Å â€¢
@@ -558,7 +558,7 @@ class ProductController extends Controller
 
         $product->delete();
 
-        return redirect()->route('admin.products.index')->with('success', 'Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Â± Ã¡â€°Â Ã¡Å Â Ã¡â€¹ÂµÃ¡Ë†Å¡Ã¡Å â€˜ Ã¡â€°Â Ã¡â€°Â°Ã¡Ë†Â³Ã¡Å Â« Ã¡Ë†ÂÃ¡Å â€Ã¡â€°Â³ Ã¡Å’Â Ã¡ÂÂÃ¡â€°Â·Ã¡Ë†Â! Ã°Å¸â€”â€˜Ã¯Â¸Â');
+        return redirect()->route('admin.products.index')->with('success', __('Product deleted successfully.'));
     }
 
     // Ã¢Å“â€¦ Ã¡â€¹Â¨Ã¡Å Â Ã¡â€¹ÂµÃ¡Ë†Å¡Ã¡Å â€¢ Ã¡â€¹Â¨Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Âµ Ã¡Ë†â€ºÃ¡Å’Â½Ã¡â€¹Â°Ã¡â€°â€šÃ¡â€¹Â« (Approve) Ã¡ÂË†Ã¡Å â€¢Ã¡Å Â­Ã¡Ë†Â½Ã¡Å â€¢
@@ -568,7 +568,7 @@ class ProductController extends Controller
         $product->status = 'approved';
         $product->save();
 
-        return redirect()->back()->with('success', 'Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Â± Ã¡â€°Â Ã¡â€°Â°Ã¡Ë†Â³Ã¡Å Â« Ã¡Ë†ÂÃ¡Å â€Ã¡â€°Â³ Ã¡Å’Â¸Ã¡â€¹ÂµÃ¡â€°â€¹Ã¡Ë†Â! Ã¢Å“â€¦');
+        return redirect()->back()->with('success', __('Product approved successfully.'));
     }
 
     // Ã°Å¸â€“Â¼Ã¯Â¸Â Ã¡â€¹Â¨Ã¡Å ÂÃ¡Å’â€¹Ã¡â€¹Â´ (Vendor) Profile Photo Ã¡Ë†â€ºÃ¡Ë†ÂµÃ¡Å’Ë†Ã¡â€°Â¢Ã¡â€¹Â« Ã¡Å Â¥Ã¡Å â€œ Ã¡Ë†ËœÃ¡â€°â‚¬Ã¡â€¹Â¨Ã¡Ë†ÂªÃ¡â€¹Â« Ã¡ÂË†Ã¡Å â€¢Ã¡Å Â­Ã¡Ë†Â½Ã¡Å â€¢
@@ -599,6 +599,6 @@ class ProductController extends Controller
         $vendor->profile_photo = $path;
         $vendor->save();
 
-        return back()->with('success', 'Ã¡â€¹Â¨Ã¡Ââ€¢Ã¡Ë†Â®Ã¡Ââ€¹Ã¡â€¹Â­Ã¡Ë†Â Ã¡ÂÅ½Ã¡â€°Â¶ Ã¡â€°Â Ã¡â€°Â°Ã¡Ë†Â³Ã¡Å Â« Ã¡Ë†ÂÃ¡Å â€Ã¡â€°Â³ Ã¡â€°Â°Ã¡â€°â‚¬Ã¡â€¹Â­Ã¡Ë†Â¯Ã¡Ë†Â! Ã¢Å“â€¦');
+        return back()->with('success', __('Profile photo updated successfully.'));
     }
 }

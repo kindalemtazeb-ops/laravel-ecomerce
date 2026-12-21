@@ -697,5 +697,11 @@
     "Previous reply sent": "ቀደም የተላከ መልስ",
     "Replied on": "መልስ የተሰጠው በ",
     "Reply sent to :email.": "መልስ ወደ :email ተልኳል።",
-    "We could not send the email right now. Please verify your mail settings and try again.": "ኢሜይሉን አሁን መላክ አልቻልንም። እባክዎ የኢሜይል ቅንብርዎን ያረጋግጡና እንደገና ይሞክሩ።"
+    "We could not send the email right now. Please verify your mail settings and try again.": "ኢሜይሉን አሁን መላክ አልቻልንም። እባክዎ የኢሜይል ቅንብርዎን ያረጋግጡና እንደገና ይሞክሩ።",
+    "Please register your shop first.": "እባክዎ መጀመሪያ መደብርዎን ይመዝግቡ።",
+    "Your vendor account is waiting for admin approval before adding products.": "ምርት ከማከልዎ በፊት የሻጭ መለያዎ የአስተዳዳሪ ማጽደቅን በመጠበቅ ላይ ነው።",
+    "Product updated successfully.": "ምርቱ በተሳካ ሁኔታ ተዘምኗል።",
+    "Product deleted successfully.": "ምርቱ በተሳካ ሁኔታ ተሰርዟል።",
+    "Product approved successfully.": "ምርቱ በተሳካ ሁኔታ ጸድቋል።",
+    "Profile photo updated successfully.": "የመገለጫ ፎቶ በተሳካ ሁኔታ ተዘምኗል።"
 }

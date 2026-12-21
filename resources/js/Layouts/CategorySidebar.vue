@@ -210,13 +210,13 @@ function showMainMenu() {
                                         >
                                             {{ labels.todaysDeals }}
                                         </Link>
-                                        <Link
+                                        <a
                                             :href="links.vendorRegister"
                                             class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
                                             @click="closeDrawer"
                                         >
                                             {{ labels.sellOnHabeshaCart }}
-                                        </Link>
+                                        </a>
                                         <Link
                                             :href="links.cart"
                                             class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
@@ -260,7 +260,7 @@ function showMainMenu() {
                                                     {{ labels.language }}: {{ locales[locale] ?? locale }}
                                                 </summary>
                                                 <div class="absolute right-0 z-50 mt-2 grid min-w-44 gap-1 rounded-xl border border-slate-200 bg-white p-2 text-sm text-slate-900 shadow-xl">
-                                                    <Link
+                                                    <a
                                                         v-for="(language, languageCode) in locales"
                                                         :key="languageCode"
                                                         :href="languageUrls[languageCode]"
@@ -271,31 +271,31 @@ function showMainMenu() {
                                                         :class="locale === languageCode ? 'font-bold text-indigo-700' : ''"
                                                     >
                                                         {{ language }}
-                                                    </Link>
+                                                    </a>
                                                 </div>
                                             </details>
                                         </div>
-                                        <Link
+                                        <a
                                             :href="links.contact"
                                             class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
                                             @click="closeDrawer"
                                         >
                                             {{ labels.contactUs }}
-                                        </Link>
-                                        <Link
+                                        </a>
+                                        <a
                                             :href="links.help"
                                             class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
                                             @click="closeDrawer"
                                         >
                                             {{ labels.help }}
-                                        </Link>
-                                        <Link
+                                        </a>
+                                        <a
                                             :href="links.about"
                                             class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
                                             @click="closeDrawer"
                                         >
                                             {{ labels.aboutUs }}
-                                        </Link>
+                                        </a>
                                         <Link
                                             v-if="user"
                                             :href="links.logout"

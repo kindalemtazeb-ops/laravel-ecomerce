@@ -17,7 +17,7 @@ class AdminMiddleware
             $user
             && $user->isAdmin()
             && $user->hasVerifiedEmail()
-            && ($user->status === null || $user->status === 'approved')
+            && in_array($user->status, [null, '', 'approved', 'active'], true)
         ) {
             return $next($request);
         }
