@@ -22,6 +22,10 @@ const props = defineProps({
         type: String,
         required: true,
     },
+    renewUrl: {
+        type: String,
+        required: true,
+    },
     profilePhotoUrl: {
         type: String,
         required: true,
@@ -39,9 +43,22 @@ const currencyFormatter = computed(() => new Intl.NumberFormat(page.props.locale
     currencyDisplay: 'code',
 }));
 const photoForm = useForm({ profile_photo: null });
+const renewForm = useForm({
+    payment_method: 'telebirr',
+    payment_reference: '',
+    screenshot: null,
+});
 
 function uploadPhoto() {
     photoForm.post(props.profilePhotoUrl, { forceFormData: true, preserveScroll: true });
+}
+
+function submitRenewal() {
+    renewForm.post(props.renewUrl, {
+        forceFormData: true,
+        preserveScroll: true,
+        onSuccess: () => renewForm.reset('payment_reference', 'screenshot'),
+    });
 }
 </script>
 
@@ -73,7 +90,7 @@ function uploadPhoto() {
                 <h1 class="mt-1 text-2xl font-black text-slate-950">{{ vendor.shopName }}</h1>
                 <p class="mt-1 text-sm text-slate-600">{{ labels.welcome }}</p>
             </div>
-            <Link v-if="vendor.isApproved" :href="links.createProduct" class="rounded-full bg-amber-300 px-5 py-3 text-sm font-extrabold text-slate-950 transition hover:bg-amber-400">
+            <Link v-if="vendor.isApproved && vendor.subscription?.canAutoPublish" :href="links.createProduct" class="rounded-full bg-amber-300 px-5 py-3 text-sm font-extrabold text-slate-950 transition hover:bg-amber-400">
                 {{ labels.addProduct }}
             </Link>
         </header>
@@ -112,6 +129,46 @@ function uploadPhoto() {
                 </p>
             </div>
         </div>
+
+        <section
+            v-if="vendor.isApproved && (vendor.subscription?.isExpired || vendor.subscription?.isPendingRenewal || (vendor.subscription?.remainingDays ?? 30) <= 7)"
+            class="grid gap-4 rounded-2xl border border-amber-300 bg-amber-50 p-5 shadow-sm"
+        >
+            <div>
+                <h2 class="text-base font-black text-amber-950">{{ labels.renewTitle }}</h2>
+                <p class="mt-1 text-xs text-amber-900">{{ labels.renewHint }}</p>
+            </div>
+            <div v-if="vendor.latestRenewal" class="rounded-xl border border-amber-200 bg-white px-3 py-2 text-xs text-slate-700">
+                <strong>{{ labels.latestRenewal }}:</strong> {{ vendor.latestRenewal.status }} ({{ vendor.latestRenewal.createdAt }})
+                <span v-if="vendor.latestRenewal.rejectionReason" class="block font-semibold text-rose-700">
+                    {{ vendor.latestRenewal.rejectionReason }}
+                </span>
+            </div>
+            <form class="grid gap-3 sm:grid-cols-3" enctype="multipart/form-data" @submit.prevent="submitRenewal">
+                <label class="grid gap-1 text-xs font-bold text-slate-700">
+                    {{ labels.renewPaymentMethod }}
+                    <select v-model="renewForm.payment_method" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
+                        <option value="telebirr">Telebirr</option>
+                        <option value="cbe_birr">CBE Birr</option>
+                        <option value="bank_transfer">Bank transfer</option>
+                    </select>
+                </label>
+                <label class="grid gap-1 text-xs font-bold text-slate-700">
+                    {{ labels.renewReference }}
+                    <input v-model="renewForm.payment_reference" type="text" maxlength="120" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
+                </label>
+                <label class="grid gap-1 text-xs font-bold text-slate-700">
+                    {{ labels.renewScreenshot }}
+                    <input type="file" accept="image/jpeg,image/png,image/webp" required class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs" @change="renewForm.screenshot = $event.target.files?.[0] ?? null">
+                </label>
+                <div class="sm:col-span-3">
+                    <button type="submit" :disabled="renewForm.processing" class="rounded-full bg-teal-800 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-teal-900 disabled:opacity-60">
+                        {{ labels.renewSubmit }}
+                    </button>
+                    <p v-if="renewForm.errors.screenshot" class="mt-1 text-xs text-rose-700">{{ renewForm.errors.screenshot }}</p>
+                </div>
+            </form>
+        </section>
 
         <section class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex sm:items-center sm:justify-between">
             <div class="flex items-center gap-4">

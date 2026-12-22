@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Mail\OrderStatusNotification;
 use App\Models\Order;
+use App\Models\Vendor;
 use App\Services\OrderTrackingService;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
@@ -20,7 +21,9 @@ class OrderController extends Controller
     {
         $validated = $request->validate([
             'tracking_number' => ['nullable', 'string', 'max:14'],
+            'owner' => ['nullable', 'string', 'max:32'],
         ]);
+        $owner = (string) ($validated['owner'] ?? '');
 
         $orders = Order::query()
             ->with([
@@ -33,6 +36,12 @@ class OrderController extends Controller
                 filled($validated['tracking_number'] ?? null),
                 static fn ($query) => $query->where('tracking_number', 'like', '%'.$validated['tracking_number'].'%'),
             )
+            ->when($owner === 'platform', static function ($query): void {
+                $query->whereHas('items.product', static fn ($q) => $q->whereNull('vendor_id'));
+            })
+            ->when($owner !== '' && $owner !== 'platform' && is_numeric($owner), static function ($query) use ($owner): void {
+                $query->whereHas('items.product', static fn ($q) => $q->where('vendor_id', (int) $owner));
+            })
             ->latest()
             ->paginate(15)
             ->withQueryString()
@@ -61,6 +70,7 @@ class OrderController extends Controller
                     'name' => $item->product?->name ?? __('Item no longer available'),
                     'quantity' => $item->quantity,
                     'price' => (float) $item->price,
+                    'isPlatform' => $item->product?->vendor_id === null,
                     ...$order->itemSourceDetails($item),
                 ])->all(),
                 'events' => $order->trackingEvents->map(static fn ($event): array => [
@@ -72,13 +82,27 @@ class OrderController extends Controller
                 ])->all(),
             ]);
 
+        $owners = Vendor::query()
+            ->orderBy('shop_name')
+            ->get(['id', 'shop_name'])
+            ->map(static fn (Vendor $vendor): array => [
+                'value' => (string) $vendor->id,
+                'label' => $vendor->shop_name,
+            ])
+            ->all();
+
         return Inertia::render('Admin/Orders', [
             'orders' => $orders,
             'searchUrl' => route('admin.orders.index'),
             'deliveryStatuses' => OrderTrackingService::STATUSES,
             'search' => $validated['tracking_number'] ?? '',
+            'owner' => $owner,
+            'owners' => $owners,
             'labels' => [
                 'pageTitle' => __('Manage orders'),
+                'allOrders' => __('All orders'),
+                'platformStore' => __('Platform store'),
+                'vendorLabel' => __('Vendor'),
                 'search' => __('Search tracking number'),
                 'searchAction' => __('Search'),
                 'clear' => __('Clear'),

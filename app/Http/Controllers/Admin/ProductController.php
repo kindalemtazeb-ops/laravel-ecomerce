@@ -87,8 +87,14 @@ class ProductController extends Controller
         ]);
     }
 
-    public function index(): InertiaResponse
+    public function index(Request $request): InertiaResponse
     {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:120'],
+            'owner' => ['nullable', 'string', 'max:32'],
+            'low_stock' => ['nullable', 'boolean'],
+        ]);
+
         $salesByProduct = DB::table('order_items')
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
             ->selectRaw("
@@ -101,10 +107,65 @@ class ProductController extends Controller
             ->get()
             ->keyBy('product_id');
 
+        $allProductsForGroups = Product::query()
+            ->with('vendor:id,shop_name,status,subscription_status,approved_at,subscription_expires_at,subscription_amount_etb,updated_at')
+            ->get(['id', 'vendor_id', 'stock']);
+
+        $storeGroups = $allProductsForGroups
+            ->groupBy(static fn (Product $product): string => $product->vendor_id ? 'vendor-'.$product->vendor_id : 'platform')
+            ->map(static function ($groupProducts, string $key) use ($salesByProduct): array {
+                $first = $groupProducts->first();
+                $isPlatform = $key === 'platform';
+                $vendor = $isPlatform ? null : $first?->vendor;
+                $soldUnits = 0;
+                $revenue = 0.0;
+                $pendingRevenue = 0.0;
+
+                foreach ($groupProducts as $p) {
+                    $m = $salesByProduct->get($p->id);
+                    $soldUnits += (int) ($m->sold_units ?? 0);
+                    $revenue += (float) ($m->earned_revenue ?? 0);
+                    $pendingRevenue += (float) ($m->pending_revenue ?? 0);
+                }
+
+                return [
+                    'key' => $key,
+                    'ownerParam' => $isPlatform ? 'platform' : (string) $vendor?->id,
+                    'name' => $isPlatform ? __('HabeshaCart store') : ($vendor?->shop_name ?? __('HabeshaCart store')),
+                    'isPlatform' => $isPlatform,
+                    'subscription' => $vendor?->subscriptionSummary(),
+                    'productCount' => $groupProducts->count(),
+                    'totalStock' => (int) $groupProducts->sum('stock'),
+                    'soldUnits' => $soldUnits,
+                    'revenue' => $revenue,
+                    'pendingRevenue' => $pendingRevenue,
+                ];
+            })
+            ->sortByDesc('productCount')
+            ->values()
+            ->all();
+
+        $search = trim((string) ($filters['search'] ?? ''));
+        $owner = (string) ($filters['owner'] ?? '');
+        $lowStock = $request->boolean('low_stock');
+
         $products = Product::query()
             ->with(['vendor:id,shop_name', 'category:id,name'])
+            ->when($search !== '', static function ($query) use ($search): void {
+                $query->where('name', 'like', "%{$search}%");
+            })
+            ->when($owner === 'platform', static function ($query): void {
+                $query->whereNull('vendor_id');
+            })
+            ->when($owner !== '' && $owner !== 'platform' && is_numeric($owner), static function ($query) use ($owner): void {
+                $query->where('vendor_id', (int) $owner);
+            })
+            ->when($lowStock, static function ($query): void {
+                $query->where('stock', '<=', 5);
+            })
             ->latest()
             ->paginate(15)
+            ->withQueryString()
             ->through(static function (Product $product) use ($salesByProduct): array {
                 $metrics = $salesByProduct->get($product->id);
                 $isPlatform = $product->vendor_id === null;
@@ -131,10 +192,27 @@ class ProductController extends Controller
 
         return Inertia::render('Admin/Products/Index', [
             'products' => $products,
+            'storeGroups' => $storeGroups,
+            'filters' => [
+                'search' => $search,
+                'owner' => $owner,
+                'low_stock' => $lowStock,
+            ],
+            'indexUrl' => route('admin.products.index'),
             'createUrl' => route('admin.products.create'),
             'labels' => [
                 'pageTitle' => __('Products Management'),
                 'productCount' => __(':count products', ['count' => $products->total()]),
+                'allProductsTab' => __('All products'),
+                'bySellerTab' => __('By seller / store'),
+                'searchPlaceholder' => __('Search product name...'),
+                'allOwners' => __('All sellers & platform'),
+                'lowStockOnly' => __('Low stock only (≤5)'),
+                'clearFilters' => __('Clear'),
+                'totalProducts' => __('Products'),
+                'totalStock' => __('Total stock'),
+                'totalSold' => __('Units sold'),
+                'totalRevenue' => __('ETB revenue'),
                 'name' => __('Product'),
                 'category' => __('Category'),
                 'vendor' => __('Store / Owner'),

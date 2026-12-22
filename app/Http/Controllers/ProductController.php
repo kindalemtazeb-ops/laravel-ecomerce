@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use App\Models\Vendor;
+use App\Models\VendorSubscriptionRenewal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -131,6 +132,14 @@ class ProductController extends Controller
                     ? Storage::disk('public')->url($vendor->profile_photo)
                     : null,
                 'subscription' => $vendor->subscriptionSummary(),
+                'latestRenewal' => ($latestRenewal = $vendor->renewals()->latest()->first()) ? [
+                    'id' => $latestRenewal->id,
+                    'status' => ucfirst($latestRenewal->status),
+                    'paymentMethod' => $latestRenewal->payment_method,
+                    'paymentReference' => $latestRenewal->payment_reference,
+                    'rejectionReason' => $latestRenewal->rejection_reason,
+                    'createdAt' => $latestRenewal->created_at?->format('M d, Y') ?? '',
+                ] : null,
             ],
             'stats' => [
                 'productCount' => Product::query()->where('vendor_id', $vendor->id)->count(),
@@ -143,6 +152,7 @@ class ProductController extends Controller
                 'createProduct' => route('vendor.products.create'),
             ],
             'paymentUrl' => route('vendor.payment'),
+            'renewUrl' => route('vendor.subscription.renew'),
             'profilePhotoUrl' => route('vendor.profile-photo.update'),
             'labels' => [
                 'pageTitle' => __('Vendor dashboard'),
@@ -178,8 +188,52 @@ class ProductController extends Controller
                 'directPublish' => __('Direct publish & edit'),
                 'directPublishEnabled' => __('Active (products go live immediately)'),
                 'directPublishRestricted' => __('Requires admin approval'),
+                'renewTitle' => __('Renew Subscription (500 ETB)'),
+                'renewHint' => __('Send 500 ETB via Telebirr (0919967772 · Kindalem Tazeb Belete) or bank transfer and upload your payment screenshot to extend for 30 days.'),
+                'renewPaymentMethod' => __('Payment method'),
+                'renewReference' => __('Payment reference / transaction ID'),
+                'renewScreenshot' => __('Payment screenshot (JPG, PNG, WEBP, max 4 MB)'),
+                'renewSubmit' => __('Submit renewal proof'),
+                'latestRenewal' => __('Latest renewal'),
             ],
         ]);
+    }
+
+    public function renewSubscription(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        if (! $user || $user->role !== 'vendor') {
+            return redirect()->route('dashboard')->with('error', __('This section is for vendors only.'));
+        }
+
+        $vendor = Vendor::query()->where('user_id', $user->id)->firstOrFail();
+
+        $validated = $request->validate([
+            'payment_method' => ['required', 'string', 'in:telebirr,cbe_birr,bank_transfer'],
+            'payment_reference' => ['nullable', 'string', 'max:120'],
+            'screenshot' => ['required', 'image', 'mimes:jpeg,png,jpg,webp', 'max:4096'],
+        ]);
+
+        $screenshotPath = $request->file('screenshot')->store('vendor-renewals', 'public');
+
+        DB::transaction(function () use ($vendor, $validated, $screenshotPath): void {
+            VendorSubscriptionRenewal::create([
+                'vendor_id' => $vendor->id,
+                'amount_etb' => (int) ($vendor->subscription_amount_etb ?: 500),
+                'payment_method' => $validated['payment_method'],
+                'payment_reference' => $validated['payment_reference'] ?? null,
+                'screenshot_path' => $screenshotPath,
+                'status' => 'pending',
+            ]);
+
+            $vendor->update([
+                'subscription_status' => 'pending_renewal',
+            ]);
+        });
+
+        return redirect()->route('vendor.dashboard')
+            ->with('success', __('Subscription renewal proof submitted. Awaiting admin approval.'));
     }
 
     public function vendorIndex(Request $request): InertiaResponse|RedirectResponse
@@ -242,11 +296,14 @@ class ProductController extends Controller
         return Inertia::render('Vendor/Products/Index', [
             'products' => $products,
             'createUrl' => route('vendor.products.create'),
-            'canManage' => $vendor->status === 'approved',
+            'renewUrl' => route('vendor.dashboard'),
+            'canManage' => $vendor->hasActiveSubscription(),
             'subscription' => $vendor->subscriptionSummary(),
             'labels' => [
                 'pageTitle' => __('My products'),
                 'productCount' => __(':count products', ['count' => $products->total()]),
+                'expiredNotice' => __('Your monthly vendor subscription (500 ETB) has expired. Renew to add or edit products.'),
+                'renewCta' => __('Renew Subscription (500 ETB)'),
                 'name' => __('Product'),
                 'category' => __('Category'),
                 'added' => __('Added'),
@@ -290,6 +347,11 @@ class ProductController extends Controller
                 ->with('error', __('Your vendor account is waiting for admin approval before adding products.'));
         }
 
+        if (! $vendor->hasActiveSubscription()) {
+            return redirect()->route('vendor.dashboard')
+                ->with('error', __('Your monthly vendor subscription (500 ETB) has expired. Please renew to add or edit products.'));
+        }
+
         return Inertia::render('Vendor/Products/Form', [
             'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
             'submitUrl' => route('vendor.products.store'),
@@ -320,6 +382,11 @@ class ProductController extends Controller
         if ($vendor->status !== 'approved') {
             return redirect()->route('vendor.dashboard')
                 ->with('error', __('Your vendor account is waiting for admin approval before adding products.'));
+        }
+
+        if (! $vendor->hasActiveSubscription()) {
+            return redirect()->route('vendor.dashboard')
+                ->with('error', __('Your monthly vendor subscription (500 ETB) has expired. Please renew to add or edit products.'));
         }
 
         $validated = $request->validate([
@@ -445,6 +512,11 @@ class ProductController extends Controller
             return redirect()->route('vendor.register')->with('error', __('Please register your shop first.'));
         }
 
+        if (! $vendor->hasActiveSubscription()) {
+            return redirect()->route('vendor.dashboard')
+                ->with('error', __('Your monthly vendor subscription (500 ETB) has expired. Please renew to add or edit products.'));
+        }
+
         $product = Product::where('id', $id)->where('vendor_id', $vendor->id)->firstOrFail();
 
         return Inertia::render('Vendor/Products/Form', [
@@ -501,6 +573,11 @@ class ProductController extends Controller
 
         if (! $vendor) {
             return redirect()->route('vendor.register')->with('error', __('Please register your shop first.'));
+        }
+
+        if (! $vendor->hasActiveSubscription()) {
+            return redirect()->route('vendor.dashboard')
+                ->with('error', __('Your monthly vendor subscription (500 ETB) has expired. Please renew to add or edit products.'));
         }
 
         $product = Product::where('id', $id)->where('vendor_id', $vendor->id)->firstOrFail();

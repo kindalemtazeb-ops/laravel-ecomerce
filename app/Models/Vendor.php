@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,8 +17,10 @@ class Vendor extends Model
         'shop_name',
         'transaction_id',
         'status',
+        'subscription_status',
         'approved_at',
         'subscription_expires_at',
+        'subscription_amount_etb',
     ];
 
     protected function casts(): array
@@ -25,32 +28,65 @@ class Vendor extends Model
         return [
             'approved_at' => 'datetime',
             'subscription_expires_at' => 'datetime',
+            'subscription_amount_etb' => 'integer',
         ];
     }
 
+    public function effectiveSubscriptionExpiresAt(): CarbonInterface
+    {
+        return $this->subscription_expires_at
+            ?? ($this->approved_at?->copy()->addDays(30))
+            ?? ($this->updated_at?->copy()->addDays(30))
+            ?? now()->addDays(30);
+    }
+
+    public function remainingSubscriptionDays(): int
+    {
+        if ($this->status !== 'approved') {
+            return 0;
+        }
+
+        return (int) now()->startOfDay()->diffInDays($this->effectiveSubscriptionExpiresAt()->copy()->startOfDay(), false);
+    }
+
+    public function hasActiveSubscription(): bool
+    {
+        if ($this->status !== 'approved') {
+            return false;
+        }
+
+        if (in_array($this->subscription_status, ['expired', 'rejected'], true)) {
+            return false;
+        }
+
+        return $this->remainingSubscriptionDays() >= 0;
+    }
+
     /**
-     * @return array{status: string, billingCycle: string, expiresAt: ?string, remainingDays: ?int, remainingLabel: string, canAutoPublish: bool}
+     * @return array{status: string, billingCycle: string, amountEtb: int, expiresAt: ?string, remainingDays: ?int, remainingLabel: string, canAutoPublish: bool, isExpired: bool, isPendingRenewal: bool}
      */
     public function subscriptionSummary(): array
     {
+        $amountEtb = (int) ($this->subscription_amount_etb ?: 500);
+        $isPendingRenewal = $this->subscription_status === 'pending_renewal';
+
         if ($this->status !== 'approved') {
             return [
                 'status' => __('Pending'),
                 'billingCycle' => __('Monthly (30 days)'),
+                'amountEtb' => $amountEtb,
                 'expiresAt' => null,
                 'remainingDays' => null,
                 'remainingLabel' => __('Pending approval'),
                 'canAutoPublish' => false,
+                'isExpired' => false,
+                'isPendingRenewal' => $isPendingRenewal,
             ];
         }
 
-        $expiresAt = $this->subscription_expires_at
-            ?? ($this->approved_at?->copy()->addDays(30))
-            ?? ($this->updated_at?->copy()->addDays(30))
-            ?? now()->addDays(30);
-
-        $remainingDays = (int) now()->startOfDay()->diffInDays($expiresAt->copy()->startOfDay(), false);
-        $isExpired = $remainingDays < 0;
+        $expiresAt = $this->effectiveSubscriptionExpiresAt();
+        $remainingDays = $this->remainingSubscriptionDays();
+        $isExpired = ! $this->hasActiveSubscription();
 
         $remainingLabel = match (true) {
             $isExpired => __('Expired'),
@@ -58,13 +94,22 @@ class Vendor extends Model
             default => __(':days days left', ['days' => $remainingDays]),
         };
 
+        $statusLabel = match (true) {
+            $isPendingRenewal => __('Pending renewal'),
+            $isExpired => __('Expired'),
+            default => __('Active'),
+        };
+
         return [
-            'status' => $isExpired ? __('Expired') : __('Active'),
+            'status' => $statusLabel,
             'billingCycle' => __('Monthly (30 days)'),
+            'amountEtb' => $amountEtb,
             'expiresAt' => $expiresAt->format('M d, Y'),
             'remainingDays' => max(0, $remainingDays),
             'remainingLabel' => $remainingLabel,
             'canAutoPublish' => ! $isExpired,
+            'isExpired' => $isExpired,
+            'isPendingRenewal' => $isPendingRenewal,
         ];
     }
 
@@ -76,5 +121,10 @@ class Vendor extends Model
     public function products(): HasMany
     {
         return $this->hasMany(Product::class);
+    }
+
+    public function renewals(): HasMany
+    {
+        return $this->hasMany(VendorSubscriptionRenewal::class);
     }
 }

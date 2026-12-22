@@ -14,6 +14,14 @@ const props = defineProps({
         type: String,
         default: '',
     },
+    owner: {
+        type: String,
+        default: '',
+    },
+    owners: {
+        type: Array,
+        default: () => [],
+    },
     searchUrl: {
         type: String,
         required: true,
@@ -28,7 +36,10 @@ const props = defineProps({
     },
 });
 
-const searchForm = useForm({ tracking_number: props.search });
+const searchForm = useForm({
+    tracking_number: props.search,
+    owner: props.owner,
+});
 const lightboxUrl = ref(null);
 const statusOptions = ['Pending', 'Paid', 'Completed', 'Cancelled'];
 const verificationBadgeClass = {
@@ -52,7 +63,10 @@ const statusForms = Object.fromEntries(props.orders.data.map((order) => [
     }),
 ]));
 
-function searchOrders() {
+function searchOrders(nextOwner = null) {
+    if (nextOwner !== null) {
+        searchForm.owner = nextOwner;
+    }
     searchForm.get(props.searchUrl, { preserveState: true, preserveScroll: true });
 }
 
@@ -85,11 +99,36 @@ function rejectPayment(order) {
             <Link href="/admin/dashboard" class="text-sm font-bold text-teal-800 hover:underline">{{ labels.adminDashboard }}</Link>
         </header>
 
-        <form class="flex flex-wrap gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm" @submit.prevent="searchOrders">
-            <label class="sr-only" for="tracking-number-search">{{ labels.search }}</label>
-            <input id="tracking-number-search" v-model="searchForm.tracking_number" type="search" maxlength="14" :placeholder="labels.search" class="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm">
-            <button type="submit" :disabled="searchForm.processing" class="rounded-lg bg-teal-800 px-4 py-2 text-sm font-bold text-white disabled:opacity-60">{{ labels.searchAction }}</button>
-            <Link v-if="search" :href="searchUrl" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700">{{ labels.clear }}</Link>
+        <form class="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm" @submit.prevent="searchOrders()">
+            <div class="flex flex-wrap gap-3">
+                <label class="sr-only" for="tracking-number-search">{{ labels.search }}</label>
+                <input id="tracking-number-search" v-model="searchForm.tracking_number" type="search" maxlength="14" :placeholder="labels.search" class="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <select v-model="searchForm.owner" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" @change="searchOrders()">
+                    <option value="">{{ labels.allOrders }}</option>
+                    <option value="platform">{{ labels.platformStore }}</option>
+                    <option v-for="opt in owners" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                </select>
+                <button type="submit" :disabled="searchForm.processing" class="rounded-lg bg-teal-800 px-4 py-2 text-sm font-bold text-white disabled:opacity-60">{{ labels.searchAction }}</button>
+                <Link v-if="search || owner" :href="searchUrl" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700">{{ labels.clear }}</Link>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button
+                    type="button"
+                    class="rounded-full border px-3 py-1 text-xs font-bold"
+                    :class="!searchForm.owner ? 'border-teal-800 bg-teal-800 text-white' : 'border-slate-300 bg-slate-50 text-slate-700'"
+                    @click="searchOrders('')"
+                >
+                    {{ labels.allOrders }}
+                </button>
+                <button
+                    type="button"
+                    class="rounded-full border px-3 py-1 text-xs font-bold"
+                    :class="searchForm.owner === 'platform' ? 'border-teal-800 bg-teal-800 text-white' : 'border-slate-300 bg-slate-50 text-slate-700'"
+                    @click="searchOrders('platform')"
+                >
+                    {{ labels.platformStore }}
+                </button>
+            </div>
         </form>
 
         <article v-for="order in orders.data" :key="order.id" class="grid gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -152,11 +191,16 @@ function rejectPayment(order) {
                         <h2 class="text-xs font-extrabold uppercase tracking-wide text-slate-500">{{ labels.items }}</h2>
                         <ul class="grid gap-1.5">
                             <li v-for="item in order.items" :key="item.id" class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
-                                <div>
+                                <div class="flex flex-wrap items-center gap-1.5">
                                     <span class="font-bold text-slate-900">{{ item.name }} × {{ item.quantity }}</span>
-                                    <span class="ml-2 text-slate-600">Sold by: <strong>{{ item.soldBy }}</strong> ({{ item.sourceType }})</span>
+                                    <span
+                                        class="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                                        :class="item.isPlatform ? 'bg-indigo-50 text-indigo-800' : 'bg-teal-50 text-teal-800'"
+                                    >
+                                        {{ item.soldBy }} ({{ item.sourceType }})
+                                    </span>
                                 </div>
-                                <span class="font-semibold text-slate-700">{{ (item.price * item.quantity).toFixed(2) }} ETB · {{ item.revenueStatus }}</span>
+                                <span class="font-semibold text-slate-700">{{ item.price.toFixed(2) }} × {{ item.quantity }} = {{ (item.price * item.quantity).toFixed(2) }} ETB · {{ item.revenueStatus }}</span>
                             </li>
                         </ul>
                     </div>

@@ -14,6 +14,10 @@ const props = defineProps({
         type: String,
         required: true,
     },
+    renewUrl: {
+        type: String,
+        default: '/vendor/dashboard',
+    },
     canManage: {
         type: Boolean,
         required: true,
@@ -50,7 +54,15 @@ function removeProduct(product) {
             <Link v-if="canManage" :href="createUrl" class="rounded-full bg-amber-300 px-5 py-3 text-sm font-extrabold text-slate-950 hover:bg-amber-400">
                 {{ labels.addProduct }}
             </Link>
+            <Link v-else :href="renewUrl" class="rounded-full bg-rose-700 px-5 py-3 text-sm font-extrabold text-white hover:bg-rose-800">
+                {{ labels.renewCta }}
+            </Link>
         </header>
+
+        <div v-if="!canManage" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
+            <span>{{ labels.expiredNotice }}</span>
+            <Link :href="renewUrl" class="font-bold underline">{{ labels.renewCta }}</Link>
+        </div>
 
         <div v-if="products.data.length" class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
             <table class="w-full min-w-[700px] text-left text-sm">

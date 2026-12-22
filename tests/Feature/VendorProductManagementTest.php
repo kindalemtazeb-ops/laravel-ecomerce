@@ -8,6 +8,7 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
 use App\Models\Vendor;
+use App\Models\VendorSubscriptionRenewal;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -242,6 +243,61 @@ class VendorProductManagementTest extends TestCase
                 ->where('stats.orderCount', 2)
                 ->where('stats.salesTotal', static fn ($value): bool => (float) $value === 250.0)
                 ->etc());
+    }
+
+    public function test_expired_vendor_is_blocked_from_creating_products_until_renewal_is_approved(): void
+    {
+        Storage::fake('public');
+        [$user, $vendor] = $this->approvedVendor('expired@example.com');
+        $vendor->update([
+            'subscription_status' => 'expired',
+            'subscription_expires_at' => now()->subDays(2),
+        ]);
+        $category = $this->category();
+
+        $this->actingAs($user)
+            ->get(route('vendor.products.create'))
+            ->assertRedirect(route('vendor.dashboard', absolute: false));
+
+        $this->actingAs($user)
+            ->post(route('vendor.products.store'), [
+                'name' => 'Blocked Product',
+                'category_id' => $category->id,
+                'price' => 200,
+                'stock' => 4,
+            ])
+            ->assertRedirect(route('vendor.dashboard', absolute: false));
+
+        $this->assertDatabaseCount('products', 0);
+
+        $this->actingAs($user)
+            ->get(route('vendor.orders.index'))
+            ->assertOk();
+
+        $proof = UploadedFile::fake()->create('renewal.jpg', 40, 'image/jpeg');
+        $this->actingAs($user)
+            ->post(route('vendor.subscription.renew'), [
+                'payment_method' => 'telebirr',
+                'payment_reference' => 'TB-RENEW-999',
+                'screenshot' => $proof,
+            ])
+            ->assertRedirect(route('vendor.dashboard', absolute: false));
+
+        $renewal = VendorSubscriptionRenewal::query()->where('vendor_id', $vendor->id)->firstOrFail();
+        $this->assertSame('pending', $renewal->status);
+        Storage::disk('public')->assertExists($renewal->screenshot_path);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)
+            ->patch(route('admin.vendors.renewals.approve', $renewal->id))
+            ->assertRedirect();
+
+        $vendor->refresh();
+        $renewal->refresh();
+        $this->assertSame('approved', $renewal->status);
+        $this->assertSame('active', $vendor->subscription_status);
+        $this->assertTrue($vendor->hasActiveSubscription());
+        $this->assertGreaterThanOrEqual(29, $vendor->remainingSubscriptionDays());
     }
 
     /**

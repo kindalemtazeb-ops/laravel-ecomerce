@@ -192,6 +192,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // Admin Vendors Approval Routes
     Route::get('/vendors', [AdminVendorController::class, 'index'])->name('vendors.index');
     Route::patch('/vendors/{id}/approve', [AdminVendorController::class, 'approve'])->name('vendors.approve');
+    Route::patch('/vendors/renewals/{renewal}/approve', [AdminVendorController::class, 'approveRenewal'])->name('vendors.renewals.approve');
+    Route::patch('/vendors/renewals/{renewal}/reject', [AdminVendorController::class, 'rejectRenewal'])->name('vendors.renewals.reject');
 
     // Direct Admin Account Creation (no OTP / email verification flow)
     Route::get('/admins/create', [AdminUserController::class, 'create'])->name('admins.create');
@@ -211,6 +213,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 // ==========================================
 Route::middleware(['auth', 'vendor.verification.complete', 'vendor.onboarding.complete'])->prefix('vendor')->name('vendor.')->group(function () {
     Route::get('/dashboard', [ProductController::class, 'vendorDashboard'])->name('dashboard');
+    Route::post('/subscription/renew', [ProductController::class, 'renewSubscription'])->name('subscription.renew');
 
     Route::get('/products', function (Request $request) {
         if ($request->user()->role !== 'vendor') {
