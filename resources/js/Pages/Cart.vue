@@ -57,6 +57,16 @@ watch(
 
 const quantityError = computed(() => page.props.errors?.quantity ?? '');
 
+const checkoutHref = computed(() => {
+    if (page.props.auth?.user) {
+        return props.checkoutUrl;
+    }
+
+    const loginUrl = page.props.storefront?.links?.login || '/login';
+
+    return `${loginUrl}?redirect=${encodeURIComponent(props.checkoutUrl)}`;
+});
+
 const displaySubtotal = computed(() =>
     localItems.value.reduce(
         (sum, item) => sum + (item.isAvailable ? Number(item.unitPrice) * Number(item.quantity) : 0),
@@ -283,7 +293,7 @@ function removeItem(item) {
                 </p>
                 <Link
                     v-else
-                    :href="checkoutUrl"
+                    :href="checkoutHref"
                     class="inline-flex w-full items-center justify-center rounded-full border border-amber-400 bg-amber-300 px-5 py-3.5 text-center text-sm font-black text-slate-950 shadow-sm transition hover:bg-amber-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
                 >
                     {{ labels.proceedToCheckout }}

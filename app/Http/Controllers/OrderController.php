@@ -19,7 +19,8 @@ class OrderController extends Controller
         $orders = Order::query()
             ->where('user_id', Auth::id())
             ->with([
-                'items.product:id,name',
+                'items.product:id,vendor_id,name',
+                'items.product.vendor:id,shop_name',
                 'trackingEvents' => static fn (HasMany $query) => $query->oldest('created_at')->oldest('id'),
             ])
             ->latest()
@@ -45,6 +46,8 @@ class OrderController extends Controller
                         default => $order->payment_method,
                     },
                     'paymentDetails' => $manualPaymentMethods[$order->payment_method] ?? null,
+                    'paymentVerificationState' => $order->paymentVerificationState(),
+                    'paymentVerificationLabel' => $order->paymentVerificationLabel(),
                     'total' => (float) $order->total_price,
                     'items' => $order->items->map(static fn ($item): array => [
                         'id' => $item->id,
@@ -52,6 +55,7 @@ class OrderController extends Controller
                         'quantity' => $item->quantity,
                         'unitPrice' => (float) $item->price,
                         'lineTotal' => (float) $item->price * $item->quantity,
+                        ...$order->itemSourceDetails($item),
                     ])->all(),
                     'events' => $order->trackingEvents->map(static fn ($event): array => [
                         'id' => $event->id,

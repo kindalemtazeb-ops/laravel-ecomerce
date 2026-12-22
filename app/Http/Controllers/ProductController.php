@@ -130,6 +130,7 @@ class ProductController extends Controller
                 'profilePhoto' => $vendor->profile_photo
                     ? Storage::disk('public')->url($vendor->profile_photo)
                     : null,
+                'subscription' => $vendor->subscriptionSummary(),
             ],
             'stats' => [
                 'productCount' => Product::query()->where('vendor_id', $vendor->id)->count(),
@@ -167,10 +168,16 @@ class ProductController extends Controller
                 'products' => __('Products'),
                 'orders' => __('Paid and completed orders'),
                 'sales' => __('Sales total'),
-                'salesNote' => __('Read-only total from paid and completed orders; this page does not process payouts.'),
+                'salesNote' => __('Read-only total from paid and completed orders (pending Telebirr/manual payment screenshots are excluded until Admin approves).'),
                 'manageProducts' => __('Manage products'),
                 'manageOrders' => __('Manage orders'),
                 'addProduct' => __('Add product'),
+                'subscriptionStatus' => __('Subscription'),
+                'billingCycle' => __('Billing cycle'),
+                'remainingDays' => __('Remaining days'),
+                'directPublish' => __('Direct publish & edit'),
+                'directPublishEnabled' => __('Active (products go live immediately)'),
+                'directPublishRestricted' => __('Requires admin approval'),
             ],
         ]);
     }
@@ -193,35 +200,63 @@ class ProductController extends Controller
             return redirect()->route('vendor.payment')->with('error', 'Please submit your vendor payment details.');
         }
 
+        $salesByProduct = DB::table('order_items')
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->whereIn('order_items.product_id', Product::query()->where('vendor_id', $vendor->id)->select('id'))
+            ->selectRaw("
+                order_items.product_id,
+                SUM(CASE WHEN LOWER(orders.status) IN ('paid', 'completed') THEN order_items.quantity ELSE 0 END) as sold_units,
+                SUM(CASE WHEN LOWER(orders.status) IN ('paid', 'completed') THEN order_items.price * order_items.quantity ELSE 0 END) as earned_revenue,
+                SUM(CASE WHEN LOWER(orders.status) = 'pending' THEN order_items.price * order_items.quantity ELSE 0 END) as pending_revenue
+            ")
+            ->groupBy('order_items.product_id')
+            ->get()
+            ->keyBy('product_id');
+
         $products = Product::query()
             ->with('category:id,name')
             ->where('vendor_id', $vendor->id)
             ->latest()
             ->latest('id')
             ->paginate(12)
-            ->through(static fn (Product $product): array => [
-                'id' => $product->id,
-                'name' => $product->name,
-                'category' => $product->category?->name,
-                'price' => (float) $product->price,
-                'stock' => $product->stock,
-                'status' => ucfirst($product->status),
-                'image' => $product->imageUrl(),
-                'editUrl' => route('vendor.products.edit', $product->id),
-                'deleteUrl' => route('vendor.products.destroy', $product->id),
-            ]);
+            ->through(static function (Product $product) use ($salesByProduct): array {
+                $metrics = $salesByProduct->get($product->id);
+
+                return [
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'category' => $product->category?->name,
+                    'price' => (float) $product->price,
+                    'stock' => $product->stock,
+                    'soldUnits' => (int) ($metrics->sold_units ?? 0),
+                    'revenue' => (float) ($metrics->earned_revenue ?? 0),
+                    'pendingRevenue' => (float) ($metrics->pending_revenue ?? 0),
+                    'createdAt' => $product->created_at?->format('M d, Y') ?? '',
+                    'status' => ucfirst($product->status),
+                    'image' => $product->imageUrl(),
+                    'editUrl' => route('vendor.products.edit', $product->id),
+                    'deleteUrl' => route('vendor.products.destroy', $product->id),
+                ];
+            });
 
         return Inertia::render('Vendor/Products/Index', [
             'products' => $products,
             'createUrl' => route('vendor.products.create'),
             'canManage' => $vendor->status === 'approved',
+            'subscription' => $vendor->subscriptionSummary(),
             'labels' => [
                 'pageTitle' => __('My products'),
                 'productCount' => __(':count products', ['count' => $products->total()]),
                 'name' => __('Product'),
                 'category' => __('Category'),
+                'added' => __('Added'),
                 'price' => __('Price'),
                 'stock' => __('Stock'),
+                'lowStock' => __('Low stock'),
+                'sold' => __('Sold'),
+                'revenue' => __('Payout / Revenue'),
+                'earned' => __('Earned'),
+                'pendingApproval' => __('Pending approval'),
                 'status' => __('Status'),
                 'actions' => __('Actions'),
                 'edit' => __('Edit'),
@@ -307,6 +342,9 @@ class ProductController extends Controller
             ->map(static fn ($image): string => $image->store('products', 'public'))
             ->all();
 
+        $hasActiveSubscription = $vendor->status === 'approved' && filled($vendor->transaction_id);
+        $status = $hasActiveSubscription ? 'approved' : 'pending';
+
         Product::create([
             'vendor_id' => $vendor->id,
             'category_id' => $validated['category_id'],
@@ -318,10 +356,15 @@ class ProductController extends Controller
             'is_ad' => $request->boolean('is_ad'),
             'image' => $imagePath,
             'gallery_images' => $galleryImages,
-            'status' => 'pending',
+            'status' => $status,
         ]);
 
-        return redirect()->route('vendor.products')->with('success', 'Product submitted for approval.');
+        return redirect()->route('vendor.products')->with(
+            'success',
+            $status === 'approved'
+                ? __('Product published successfully.')
+                : __('Product submitted for approval.'),
+        );
     }
 
     // Ã¢Å“ÂÃ¯Â¸Â 1. Ã¡Å Â Ã¡â€¹ÂµÃ¡Ë†Å¡Ã¡Å â€¢ Ã¡â€¹Â¨Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Âµ Ã¡Ë†â€ºÃ¡Ë†ÂµÃ¡â€°Â°Ã¡Å Â«Ã¡Å Â¨Ã¡â€¹Â« (Edit) Ã¡ÂÅ½Ã¡Ë†Â­Ã¡Ë†Â
@@ -416,7 +459,9 @@ class ProductController extends Controller
                 'description' => $product->description,
                 'price' => (float) $product->price,
                 'stock' => $product->stock,
-                'image' => $product->image ? Storage::disk('public')->url($product->image) : null,
+                'image' => $product->image && Storage::disk('public')->exists($product->image)
+                    ? '/storage/'.ltrim($product->image, '/')
+                    : null,
             ],
             'labels' => $this->productFormLabels(true),
         ]);
@@ -491,6 +536,11 @@ class ProductController extends Controller
                 ->all(),
         );
 
+        $hasActiveSubscription = $vendor->status === 'approved' && filled($vendor->transaction_id);
+        $status = $product->status === 'approved' || $hasActiveSubscription
+            ? 'approved'
+            : $product->status;
+
         $product->update([
             'category_id' => $validated['category_id'],
             'name' => $validated['name'],
@@ -500,14 +550,14 @@ class ProductController extends Controller
             'is_ad' => $request->boolean('is_ad'),
             'image' => $newImagePath ?? $oldImagePath,
             'gallery_images' => $galleryImages,
-            'status' => 'pending',
+            'status' => $status,
         ]);
 
         if ($newImagePath && $oldImagePath) {
             Storage::disk('public')->delete($oldImagePath);
         }
 
-        return redirect()->route('vendor.products')->with('success', 'Product updated and submitted for approval.');
+        return redirect()->route('vendor.products')->with('success', __('Product updated successfully.'));
     }
 
     // Ã°Å¸â€”â€˜Ã¯Â¸Â 3. Ã¡Ë†ÂÃ¡Ë†Â­Ã¡â€°Â±Ã¡Å â€¢ Ã¡Å Â¨Ã¡â€¹Â³Ã¡â€°Â³Ã¡â€°Â¤Ã¡â€¹Â Ã¡Ë†Ë†Ã¡Ë†â€ºÃ¡Å’Â¥Ã¡Ââ€¹Ã¡â€°Âµ (Destroy / Delete)

@@ -1,5 +1,6 @@
 <script setup>
 import { Head, Link, useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
 import DashboardLayout from '../../Layouts/DashboardLayout.vue';
 
 defineOptions({ layout: DashboardLayout });
@@ -28,7 +29,13 @@ const props = defineProps({
 });
 
 const searchForm = useForm({ tracking_number: props.search });
+const lightboxUrl = ref(null);
 const statusOptions = ['Pending', 'Paid', 'Completed', 'Cancelled'];
+const verificationBadgeClass = {
+    approved: 'bg-emerald-100 text-emerald-800',
+    rejected: 'bg-rose-100 text-rose-800',
+    pending: 'bg-amber-100 text-amber-900',
+};
 const trackingForms = Object.fromEntries(props.orders.data.map((order) => [
     order.id,
     useForm({
@@ -39,7 +46,10 @@ const trackingForms = Object.fromEntries(props.orders.data.map((order) => [
 ]));
 const statusForms = Object.fromEntries(props.orders.data.map((order) => [
     order.id,
-    useForm({ status: order.status }),
+    useForm({
+        status: order.status,
+        rejection_reason: order.paymentRejectionReason ?? '',
+    }),
 ]));
 
 function searchOrders() {
@@ -52,6 +62,17 @@ function saveTracking(order) {
 
 function saveStatus(order) {
     statusForms[order.id].put(order.statusUpdateUrl, { preserveScroll: true });
+}
+
+function approvePayment(order) {
+    statusForms[order.id].status = 'Paid';
+    statusForms[order.id].rejection_reason = '';
+    saveStatus(order);
+}
+
+function rejectPayment(order) {
+    statusForms[order.id].status = 'Cancelled';
+    saveStatus(order);
 }
 </script>
 
@@ -83,27 +104,99 @@ function saveStatus(order) {
 
             <div class="grid gap-5 lg:grid-cols-2">
                 <div class="grid content-start gap-3 text-sm">
-                    <p><strong>{{ labels.status }}:</strong> {{ order.status }}</p>
-                    <p><strong>{{ labels.total }}:</strong> {{ order.total }} ETB</p>
-                    <p><strong>{{ labels.shippingAddress }}:</strong> {{ order.shippingAddress }}</p>
-                    <p><strong>{{ labels.phone }}:</strong> {{ order.phone }}</p>
-                    <div class="grid gap-2">
-                        <h2 class="font-extrabold">{{ labels.items }}</h2>
-                        <ul class="grid gap-2">
-                            <li v-for="item in order.items" :key="item.id" class="rounded-lg bg-slate-50 px-3 py-2">
-                                {{ item.name }} × {{ item.quantity }}
+                    <dl class="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+                        <div>
+                            <dt class="font-semibold text-slate-500">{{ labels.status }}</dt>
+                            <dd class="mt-0.5 flex flex-wrap items-center gap-1.5 font-bold text-slate-900">
+                                <span>{{ order.status }}</span>
+                                <span
+                                    class="rounded-full px-2 py-0.5 text-[11px] font-bold"
+                                    :class="verificationBadgeClass[order.paymentVerificationState] || verificationBadgeClass.pending"
+                                >
+                                    {{ order.paymentVerificationLabel }}
+                                </span>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="font-semibold text-slate-500">{{ labels.total }}</dt>
+                            <dd class="mt-0.5 font-extrabold text-teal-800">{{ order.total }} ETB</dd>
+                        </div>
+                        <div>
+                            <dt class="font-semibold text-slate-500">{{ labels.paymentMethod }}</dt>
+                            <dd class="mt-0.5 font-semibold text-slate-800">{{ order.paymentMethod || '—' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="font-semibold text-slate-500">{{ labels.phone }}</dt>
+                            <dd class="mt-0.5 font-semibold text-slate-800">{{ order.phone }}</dd>
+                        </div>
+                        <div class="col-span-2">
+                            <dt class="font-semibold text-slate-500">{{ labels.shippingAddress }}</dt>
+                            <dd class="mt-0.5 text-slate-700">{{ order.shippingAddress }}</dd>
+                        </div>
+                    </dl>
+                    <div v-if="order.paymentScreenshotUrl" class="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
+                        <button type="button" class="shrink-0" @click="lightboxUrl = order.paymentScreenshotUrl">
+                            <img :src="order.paymentScreenshotUrl" :alt="labels.paymentScreenshot" class="h-16 w-16 rounded-lg border border-slate-200 object-cover">
+                        </button>
+                        <div class="grid gap-1 text-xs">
+                            <p class="font-bold text-slate-700">{{ labels.paymentScreenshot }}</p>
+                            <button type="button" class="w-fit font-bold text-teal-800 underline" @click="lightboxUrl = order.paymentScreenshotUrl">
+                                {{ labels.viewScreenshot }}
+                            </button>
+                        </div>
+                    </div>
+                    <p v-if="order.paymentRejectionReason" class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800">
+                        {{ labels.rejectionReason }}: {{ order.paymentRejectionReason }}
+                    </p>
+                    <div class="grid gap-1.5">
+                        <h2 class="text-xs font-extrabold uppercase tracking-wide text-slate-500">{{ labels.items }}</h2>
+                        <ul class="grid gap-1.5">
+                            <li v-for="item in order.items" :key="item.id" class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
+                                <div>
+                                    <span class="font-bold text-slate-900">{{ item.name }} × {{ item.quantity }}</span>
+                                    <span class="ml-2 text-slate-600">Sold by: <strong>{{ item.soldBy }}</strong> ({{ item.sourceType }})</span>
+                                </div>
+                                <span class="font-semibold text-slate-700">{{ (item.price * item.quantity).toFixed(2) }} ETB · {{ item.revenueStatus }}</span>
                             </li>
                         </ul>
                     </div>
 
-                    <form class="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3" @submit.prevent="saveStatus(order)">
-                        <label :for="`payment-status-${order.id}`" class="text-xs font-bold">{{ labels.paymentStatus }}</label>
-                        <select :id="`payment-status-${order.id}`" v-model="statusForms[order.id].status" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm">
-                            <option v-for="status in statusOptions" :key="status" :value="status">{{ status }}</option>
-                        </select>
-                        <button type="submit" :disabled="statusForms[order.id].processing" class="rounded-lg bg-indigo-700 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60">
-                            {{ labels.saveStatus }}
-                        </button>
+                    <form class="grid gap-2 border-t border-slate-100 pt-3" @submit.prevent="saveStatus(order)">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label :for="`payment-status-${order.id}`" class="text-xs font-bold">{{ labels.paymentStatus }}</label>
+                            <select :id="`payment-status-${order.id}`" v-model="statusForms[order.id].status" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm">
+                                <option v-for="status in statusOptions" :key="status" :value="status">{{ status }}</option>
+                            </select>
+                            <button type="submit" :disabled="statusForms[order.id].processing" class="rounded-lg bg-indigo-700 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60">
+                                {{ labels.saveStatus }}
+                            </button>
+                            <button
+                                v-if="order.status !== 'Paid'"
+                                type="button"
+                                :disabled="statusForms[order.id].processing"
+                                class="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60"
+                                @click="approvePayment(order)"
+                            >
+                                {{ labels.approvePayment }}
+                            </button>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input
+                                v-model="statusForms[order.id].rejection_reason"
+                                type="text"
+                                maxlength="500"
+                                :placeholder="labels.rejectionReason"
+                                class="min-w-0 flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                            >
+                            <button
+                                type="button"
+                                :disabled="statusForms[order.id].processing"
+                                class="rounded-lg bg-rose-700 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60"
+                                @click="rejectPayment(order)"
+                            >
+                                {{ labels.rejectPayment }}
+                            </button>
+                        </div>
                         <p v-if="statusForms[order.id].errors.status" class="w-full text-xs text-rose-700">{{ statusForms[order.id].errors.status }}</p>
                     </form>
                 </div>
@@ -149,6 +242,25 @@ function saveStatus(order) {
         <p v-if="!orders.data.length" class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-600">
             {{ labels.empty }}
         </p>
+
+        <div
+            v-if="lightboxUrl"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4"
+            role="dialog"
+            aria-modal="true"
+            @click.self="lightboxUrl = null"
+        >
+            <div class="relative max-h-[90vh] max-w-3xl overflow-hidden rounded-2xl bg-white p-3 shadow-2xl">
+                <button
+                    type="button"
+                    class="mb-2 ml-auto block rounded-lg bg-slate-900 px-3 py-1 text-xs font-bold text-white"
+                    @click="lightboxUrl = null"
+                >
+                    ✕ Close
+                </button>
+                <img :src="lightboxUrl" alt="Payment proof" class="max-h-[78vh] w-auto rounded-lg object-contain">
+            </div>
+        </div>
 
         <nav v-if="orders.links?.length > 3" class="flex flex-wrap justify-center gap-2" aria-label="Pagination">
             <Link

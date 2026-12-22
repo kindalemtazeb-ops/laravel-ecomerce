@@ -1,6 +1,7 @@
 <script setup>
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import ThemeToggle from '../../Components/ThemeToggle.vue';
 
 const props = defineProps({
     labels: {
@@ -11,12 +12,17 @@ const props = defineProps({
         type: Object,
         required: true,
     },
+    redirect: {
+        type: String,
+        default: '',
+    },
 });
 
 const form = useForm({
     email: '',
     password: '',
     remember: false,
+    redirect: props.redirect,
 });
 
 const page = usePage();
@@ -58,17 +64,20 @@ function submit() {
                 {{ labels.returnToStore }}
             </Link>
 
-            <label class="sr-only" for="login-locale">{{ labels.language }}</label>
-            <select
-                id="login-locale"
-                :value="locale"
-                class="rounded-lg border-slate-300 bg-white py-2 text-xs font-bold text-slate-700 focus:border-amber-400 focus:ring-amber-400"
-                @change="changeLocale"
-            >
-                <option v-for="(language, code) in locales" :key="code" :value="code">
-                    {{ language }}
-                </option>
-            </select>
+            <div class="flex items-center gap-2">
+                <ThemeToggle variant="surface" />
+                <label class="sr-only" for="login-locale">{{ labels.language }}</label>
+                <select
+                    id="login-locale"
+                    :value="locale"
+                    class="rounded-lg border-slate-300 bg-white py-2 text-xs font-bold text-slate-700 focus:border-amber-400 focus:ring-amber-400 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+                    @change="changeLocale"
+                >
+                    <option v-for="(language, code) in locales" :key="code" :value="code">
+                        {{ language }}
+                    </option>
+                </select>
+            </div>
         </header>
 
         <main class="flex flex-1 flex-col items-center justify-center px-4 py-10 sm:py-14">

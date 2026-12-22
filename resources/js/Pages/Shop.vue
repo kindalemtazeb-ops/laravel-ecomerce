@@ -84,6 +84,7 @@ const hasActiveFilters = computed(() =>
         filterValues.value.min_price ||
         filterValues.value.max_price ||
         filterValues.value.vendor ||
+        filterValues.value.sort === 'popular' ||
         props.searchSummary
     )
 );
@@ -270,6 +271,12 @@ function addToCart(product) {
         <div class="border-b border-slate-300 bg-white shadow-2xs">
             <div class="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
                 <div class="flex flex-wrap items-center gap-2 text-sm text-slate-700">
+                    <span
+                        v-if="filterValues.sort === 'popular'"
+                        class="rounded-full bg-[#FFD814] px-3 py-0.5 text-xs font-extrabold text-slate-950"
+                    >
+                        {{ labels.popular || 'Popular products' }}
+                    </span>
                     <span class="font-semibold">{{ resultsCount }}</span>
                     <template v-if="selectedCategory">
                         <span>for</span>
@@ -291,6 +298,7 @@ function addToCart(product) {
                         @change="visitFilters({ sort: filterValues.sort })"
                     >
                         <option value="featured">{{ labels.featured }}</option>
+                        <option value="popular">{{ labels.popular || 'Popular products' }}</option>
                         <option value="newest">{{ labels.newest }}</option>
                         <option value="price_asc">{{ labels.priceLowToHigh }}</option>
                         <option value="price_desc">{{ labels.priceHighToLow }}</option>

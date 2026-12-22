@@ -46,18 +46,26 @@ const props = defineProps({
 
 const page = usePage();
 const form = useForm({
+    recipient_name: page.props.auth?.user?.name ?? '',
+    country: 'Ethiopia',
+    city: '',
     shipping_address: '',
     phone: '',
     payment_method: 'telebirr',
+    payment_screenshot: null,
 });
 const currencyFormatter = computed(() => new Intl.NumberFormat(page.props.locale ?? 'en-ET', {
     style: 'currency',
     currency: 'ETB',
     currencyDisplay: 'code',
 }));
-const addressPreview = computed(() => form.shipping_address.trim() || props.labels.notEntered);
+const addressPreview = computed(() => {
+    const parts = [form.shipping_address.trim(), form.city.trim(), form.country.trim()].filter(Boolean);
+    return parts.length ? parts.join(', ') : props.labels.notEntered;
+});
 const phonePreview = computed(() => form.phone.trim() || props.labels.notEntered);
 const selectedManualPayment = computed(() => props.manualPaymentMethods[form.payment_method] ?? null);
+const requiresScreenshot = computed(() => ['telebirr', 'cbe_birr', 'bank_transfer'].includes(form.payment_method));
 
 function formatPrice(price) {
     return currencyFormatter.value.format(Number(price));
@@ -66,6 +74,7 @@ function formatPrice(price) {
 function submitOrder() {
     form.post(props.storeUrl, {
         preserveScroll: true,
+        forceFormData: true,
     });
 }
 </script>
@@ -108,6 +117,76 @@ function submitOrder() {
                             </div>
                         </dl>
 
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            <div>
+                                <label for="recipient_name" class="mb-1 block text-xs font-semibold text-slate-600">
+                                    {{ labels.recipientName }}
+                                </label>
+                                <input
+                                    id="recipient_name"
+                                    v-model="form.recipient_name"
+                                    type="text"
+                                    maxlength="120"
+                                    autocomplete="name"
+                                    :placeholder="labels.recipientNamePlaceholder"
+                                    required
+                                    class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-teal-700 focus:ring-teal-700"
+                                >
+                            </div>
+                            <div>
+                                <label for="phone" class="mb-1 block text-xs font-semibold text-slate-600">
+                                    {{ labels.phone }}
+                                </label>
+                                <input
+                                    id="phone"
+                                    v-model="form.phone"
+                                    type="tel"
+                                    maxlength="20"
+                                    autocomplete="tel"
+                                    :placeholder="labels.phonePlaceholder"
+                                    required
+                                    class="w-full rounded-xl border px-3 py-2 text-sm focus:border-teal-700 focus:ring-teal-700"
+                                    :class="form.errors.phone ? 'border-red-300' : 'border-slate-200'"
+                                    :aria-invalid="Boolean(form.errors.phone)"
+                                >
+                                <p v-if="form.errors.phone" class="mt-1 text-xs text-red-700">
+                                    {{ form.errors.phone }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            <div>
+                                <label for="country" class="mb-1 block text-xs font-semibold text-slate-600">
+                                    {{ labels.country }}
+                                </label>
+                                <input
+                                    id="country"
+                                    v-model="form.country"
+                                    type="text"
+                                    maxlength="80"
+                                    autocomplete="country-name"
+                                    required
+                                    class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-teal-700 focus:ring-teal-700"
+                                >
+                            </div>
+                            <div>
+                                <label for="city" class="mb-1 block text-xs font-semibold text-slate-600">
+                                    {{ labels.city }}
+                                </label>
+                                <input
+                                    id="city"
+                                    v-model="form.city"
+                                    type="text"
+                                    maxlength="100"
+                                    autocomplete="address-level2"
+                                    :placeholder="labels.cityPlaceholder"
+                                    required
+                                    class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-teal-700 focus:ring-teal-700"
+                                >
+                            </div>
+                        </div>
+
                         <div>
                             <label for="shipping_address" class="mb-1 block text-xs font-semibold text-slate-600">
                                 {{ labels.shippingAddress }}
@@ -126,27 +205,6 @@ function submitOrder() {
                             >
                             <p v-if="form.errors.shipping_address" class="mt-1 text-xs text-red-700">
                                 {{ form.errors.shipping_address }}
-                            </p>
-                        </div>
-
-                        <div>
-                            <label for="phone" class="mb-1 block text-xs font-semibold text-slate-600">
-                                {{ labels.phone }}
-                            </label>
-                            <input
-                                id="phone"
-                                v-model="form.phone"
-                                type="tel"
-                                maxlength="20"
-                                autocomplete="tel"
-                                :placeholder="labels.phonePlaceholder"
-                                required
-                                class="w-full rounded-xl border px-3 py-2 text-sm focus:border-teal-700 focus:ring-teal-700"
-                                :class="form.errors.phone ? 'border-red-300' : 'border-slate-200'"
-                                :aria-invalid="Boolean(form.errors.phone)"
-                            >
-                            <p v-if="form.errors.phone" class="mt-1 text-xs text-red-700">
-                                {{ form.errors.phone }}
                             </p>
                         </div>
                     </section>
@@ -202,6 +260,23 @@ function submitOrder() {
                                 </p>
                                 <p class="font-semibold text-teal-800">{{ labels.paymentReference }}</p>
                             </div>
+                        </div>
+                        <div v-if="requiresScreenshot" class="grid gap-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                            <label for="payment_screenshot" class="text-xs font-bold text-slate-800">
+                                {{ labels.paymentScreenshot }} <span class="text-rose-600">*</span>
+                            </label>
+                            <p class="text-xs text-slate-600">{{ labels.paymentScreenshotHint }}</p>
+                            <input
+                                id="payment_screenshot"
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                :required="requiresScreenshot"
+                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-amber-300 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-slate-950 hover:file:bg-amber-400"
+                                @change="form.payment_screenshot = $event.target.files?.[0] ?? null"
+                            >
+                            <p v-if="form.errors.payment_screenshot" class="text-xs font-medium text-red-700">
+                                {{ form.errors.payment_screenshot }}
+                            </p>
                         </div>
                     </section>
                 </div>

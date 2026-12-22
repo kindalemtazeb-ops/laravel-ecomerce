@@ -15,9 +15,16 @@ class AuthenticatedSessionController extends Controller
     /**
      * Display the login page.
      */
-    public function create(): InertiaResponse
+    public function create(Request $request): InertiaResponse
     {
+        $redirect = $this->sanitizeRedirect($request->query('redirect'));
+
+        if ($redirect !== null) {
+            $request->session()->put('url.intended', url($redirect));
+        }
+
         return Inertia::render('Auth/Login', [
+            'redirect' => $redirect ?? '',
             'urls' => [
                 'home' => route('home'),
                 'login' => route('login'),
@@ -76,12 +83,40 @@ class AuthenticatedSessionController extends Controller
             return redirect()->route('login');
         }
 
-        if ($user->role === 'vendor') {
+        $redirect = $this->sanitizeRedirect($request->input('redirect'));
+
+        if ($redirect !== null) {
+            return redirect($redirect);
+        }
+
+        $intendedUrl = (string) $request->session()->get('url.intended', '');
+        $intendedPath = parse_url($intendedUrl, PHP_URL_PATH) ?: '';
+
+        if ($user->role === 'vendor' && ! str_starts_with($intendedPath, '/checkout')) {
             return redirect()->route('vendor.dashboard');
         }
 
         // ተራ ተጠቃሚ (Customer) ከሆነ ወደ መደበኛው ዳሽቦርድ
         return redirect()->intended(route('dashboard', absolute: false));
+    }
+
+    private function sanitizeRedirect(mixed $redirect): ?string
+    {
+        if (! is_string($redirect)) {
+            return null;
+        }
+
+        $trimmed = trim($redirect);
+
+        if ($trimmed === '' || ! str_starts_with($trimmed, '/') || str_starts_with($trimmed, '//')) {
+            return null;
+        }
+
+        if (str_starts_with($trimmed, '/vendor')) {
+            return null;
+        }
+
+        return $trimmed;
     }
 
     /**

@@ -91,13 +91,20 @@ class CheckoutController extends Controller
                 'deliveryDetails' => __('Delivery details'),
                 'deliveryNotice' => __('Your delivery details are used for this order only.'),
                 'change' => __('Change'),
-                'shippingAddress' => __('Shipping address'),
+                'recipientName' => __('Full name'),
+                'recipientNamePlaceholder' => __('e.g. Abebe Kebede'),
+                'country' => __('Country / Region'),
+                'city' => __('City / Sub-city'),
+                'cityPlaceholder' => __('e.g. Addis Ababa / Bole'),
+                'shippingAddress' => __('Street / Delivery notes'),
                 'phone' => __('Phone number'),
                 'notEntered' => __('Not entered yet'),
                 'addressPlaceholder' => __('e.g. Debark, University Road'),
                 'phonePlaceholder' => __('e.g. 0912345678'),
                 'paymentMethod' => __('Payment method'),
                 'choosePaymentMethod' => __('Choose a payment method'),
+                'paymentScreenshot' => __('Payment screenshot proof'),
+                'paymentScreenshotHint' => __('Upload a clear screenshot (JPG, PNG, WEBP up to 4 MB) after sending ETB payment.'),
                 'telebirrInstructions' => __('Telebirr payment instructions'),
                 'cashOnDeliveryInstructions' => __('Pay when your order is delivered.'),
                 'paymentInstructions' => __('Payment instructions'),
@@ -128,12 +135,16 @@ class CheckoutController extends Controller
     {
         $manualPaymentMethods = $this->configuredManualPaymentMethods();
         $validated = $request->validate([
+            'recipient_name' => ['nullable', 'string', 'max:120'],
+            'country' => ['nullable', 'string', 'max:80'],
+            'city' => ['nullable', 'string', 'max:100'],
             'shipping_address' => ['required', 'string', 'max:255'],
             'phone' => ['required', 'string', 'max:20'],
             'payment_method' => [
                 'required',
                 Rule::in(array_merge(['chapa', 'telebirr', 'cash_on_delivery'], array_keys($manualPaymentMethods))),
             ],
+            'payment_screenshot' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:4096'],
         ], [
             'shipping_address.required' => __('Enter a shipping address.'),
             'shipping_address.max' => __('The shipping address may not be greater than :max characters.'),
@@ -141,6 +152,9 @@ class CheckoutController extends Controller
             'phone.max' => __('The phone number may not be greater than :max characters.'),
             'payment_method.required' => __('Choose a payment method.'),
             'payment_method.in' => __('Choose a valid payment method.'),
+            'payment_screenshot.image' => __('The payment screenshot must be a valid image.'),
+            'payment_screenshot.mimes' => __('The payment screenshot must be a JPG, PNG, or WEBP file.'),
+            'payment_screenshot.max' => __('The payment screenshot must not exceed 4 MB.'),
         ]);
 
         $cart = session('cart', []);
@@ -150,8 +164,16 @@ class CheckoutController extends Controller
         }
 
         $user = Auth::user();
+        $screenshotPath = $request->hasFile('payment_screenshot')
+            ? $request->file('payment_screenshot')->store('payments', 'public')
+            : null;
+        $formattedAddress = collect([
+            $validated['shipping_address'],
+            $validated['city'] ?? null,
+            $validated['country'] ?? null,
+        ])->filter(static fn ($part): bool => is_string($part) && trim($part) !== '')->implode(', ');
 
-        $order = DB::transaction(function () use ($cart, $user, $validated): Order {
+        $order = DB::transaction(function () use ($cart, $user, $validated, $screenshotPath, $formattedAddress): Order {
             $products = [];
             $totalAmount = 0;
 
@@ -187,13 +209,20 @@ class CheckoutController extends Controller
                 $totalAmount += (float) $product->price * $quantity;
             }
 
+            $isDirectVerification = in_array($validated['payment_method'], ['telebirr', 'cbe_birr', 'bank_transfer'], true);
+
             $order = Order::create([
                 'user_id' => $user->id,
+                'recipient_name' => $validated['recipient_name'] ?: $user->name,
+                'country' => $validated['country'] ?: 'Ethiopia',
+                'city' => $validated['city'] ?: null,
                 'total_price' => $totalAmount,
                 'status' => 'pending',
+                'delivery_status' => $isDirectVerification ? 'Pending Payment' : 'Order Placed',
                 'phone' => $validated['phone'],
-                'shipping_address' => $validated['shipping_address'],
+                'shipping_address' => $formattedAddress !== '' ? $formattedAddress : $validated['shipping_address'],
                 'payment_method' => $validated['payment_method'],
+                'payment_screenshot' => $screenshotPath,
             ]);
 
             foreach ($products as ['product' => $product, 'quantity' => $quantity]) {

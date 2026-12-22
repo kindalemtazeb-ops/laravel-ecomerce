@@ -5,22 +5,100 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class Order extends Model
 {
     protected $fillable = [
         'user_id',
+        'recipient_name',
+        'country',
+        'city',
         'total_price',
         'shipping_address',
         'phone',
         'status',
         'payment_method',
         'transaction_id',
+        'payment_screenshot',
+        'payment_rejection_reason',
+        'payment_reviewed_at',
+        'payment_reviewed_by',
         'tracking_number',
         'delivery_status',
         'current_location',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'payment_reviewed_at' => 'datetime',
+        ];
+    }
+
+    public function paymentScreenshotUrl(): ?string
+    {
+        $path = trim((string) $this->payment_screenshot);
+        if ($path === '') {
+            return null;
+        }
+
+        if (Str::startsWith($path, ['http://', 'https://', '/'])) {
+            return $path;
+        }
+
+        return Storage::disk('public')->exists($path)
+            ? '/storage/'.ltrim($path, '/')
+            : null;
+    }
+
+    public function paymentVerificationState(): string
+    {
+        return match (strtolower((string) $this->status)) {
+            'paid', 'completed' => 'approved',
+            'cancelled' => 'rejected',
+            default => 'pending',
+        };
+    }
+
+    public function paymentVerificationLabel(): string
+    {
+        return match ($this->paymentVerificationState()) {
+            'approved' => __('Payment approved'),
+            'rejected' => __('Rejected'),
+            default => __('Pending verification'),
+        };
+    }
+
+    /**
+     * @return array{soldBy: string, sourceType: string, revenueStatus: string}
+     */
+    public function itemSourceDetails(OrderItem $item): array
+    {
+        $vendorName = $item->product?->vendor?->shop_name;
+        $isVendorProduct = filled($item->product?->vendor_id) && filled($vendorName);
+
+        if (! $isVendorProduct) {
+            return [
+                'soldBy' => __('HabeshaCart store'),
+                'sourceType' => __('Platform / Store product'),
+                'revenueStatus' => __('Platform-owned (no vendor payout)'),
+            ];
+        }
+
+        $revenueStatus = match ($this->paymentVerificationState()) {
+            'approved' => __('Approved (counted in vendor sales)'),
+            'rejected' => __('Cancelled / rejected'),
+            default => __('Pending admin payment approval'),
+        };
+
+        return [
+            'soldBy' => $vendorName,
+            'sourceType' => __('Vendor product'),
+            'revenueStatus' => $revenueStatus,
+        ];
+    }
 
     protected static function booted(): void
     {

@@ -4,6 +4,33 @@ import { createInertiaApp } from '@inertiajs/vue3';
 import { createApp, h } from 'vue';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import Alpine from 'alpinejs';
+import { useTheme } from './composables/useTheme';
+
+const { isDark, toggleTheme } = useTheme();
+
+function syncThemeToggleButtons() {
+    document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
+        button.setAttribute('aria-pressed', String(isDark.value));
+        const label = button.querySelector('[data-theme-label]');
+        const icon = button.querySelector('[data-theme-icon]');
+        if (label) {
+            label.textContent = isDark.value ? 'Light' : 'Dark';
+        }
+        if (icon) {
+            icon.textContent = isDark.value ? '☀️' : '🌙';
+        }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    syncThemeToggleButtons();
+    document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
+        button.addEventListener('click', () => {
+            toggleTheme();
+            syncThemeToggleButtons();
+        });
+    });
+});
 
 if (document.getElementById('app') && document.querySelector('script[data-page]')) {
     createInertiaApp({

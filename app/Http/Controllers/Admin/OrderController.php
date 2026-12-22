@@ -25,7 +25,8 @@ class OrderController extends Controller
         $orders = Order::query()
             ->with([
                 'user:id,name,email',
-                'items.product:id,name',
+                'items.product:id,vendor_id,name',
+                'items.product.vendor:id,shop_name',
                 'trackingEvents' => static fn (HasMany $query) => $query->oldest('created_at')->oldest('id'),
             ])
             ->when(
@@ -37,9 +38,14 @@ class OrderController extends Controller
             ->withQueryString()
             ->through(static fn (Order $order): array => [
                 'id' => $order->id,
-                'customer' => $order->user?->name ?? $order->user?->email ?? __('Guest'),
+                'customer' => $order->recipient_name ?: ($order->user?->name ?? $order->user?->email ?? __('Guest')),
                 'email' => $order->user?->email,
                 'status' => ucfirst(strtolower($order->status)),
+                'paymentMethod' => $order->payment_method,
+                'paymentScreenshotUrl' => $order->paymentScreenshotUrl(),
+                'paymentVerificationState' => $order->paymentVerificationState(),
+                'paymentVerificationLabel' => $order->paymentVerificationLabel(),
+                'paymentRejectionReason' => $order->payment_rejection_reason,
                 'total' => (float) $order->total_price,
                 'createdAt' => $order->created_at->locale(app()->getLocale())->translatedFormat('M d, Y · H:i'),
                 'trackingNumber' => $order->tracking_number,
@@ -55,6 +61,7 @@ class OrderController extends Controller
                     'name' => $item->product?->name ?? __('Item no longer available'),
                     'quantity' => $item->quantity,
                     'price' => (float) $item->price,
+                    ...$order->itemSourceDetails($item),
                 ])->all(),
                 'events' => $order->trackingEvents->map(static fn ($event): array => [
                     'id' => $event->id,
@@ -88,6 +95,12 @@ class OrderController extends Controller
                 'items' => __('Order items'),
                 'shippingAddress' => __('Shipping address'),
                 'phone' => __('Phone'),
+                'paymentMethod' => __('Payment method'),
+                'paymentScreenshot' => __('Payment screenshot'),
+                'viewScreenshot' => __('View full screenshot'),
+                'approvePayment' => __('Approve payment'),
+                'rejectPayment' => __('Reject payment'),
+                'rejectionReason' => __('Rejection reason'),
                 'paymentStatus' => __('Update payment status'),
                 'saveStatus' => __('Save payment status'),
                 'empty' => __('No orders found.'),
@@ -96,20 +109,43 @@ class OrderController extends Controller
         ]);
     }
 
-    public function updateStatus(Request $request, int $id): RedirectResponse
+    public function updateStatus(Request $request, int $id, OrderTrackingService $trackingService): RedirectResponse
     {
         $order = Order::query()->findOrFail($id);
 
-        $request->validate([
-            'status' => 'required|string|in:Pending,Paid,Completed,Cancelled',
+        $validated = $request->validate([
+            'status' => ['required', 'string', 'in:Pending,Paid,Completed,Cancelled'],
+            'rejection_reason' => ['nullable', 'string', 'max:500'],
         ]);
+
+        $nextStatus = $validated['status'];
+        $rejectionReason = $nextStatus === 'Cancelled'
+            ? (trim((string) ($validated['rejection_reason'] ?? '')) ?: null)
+            : null;
 
         $order->update([
-            'status' => $request->status,
+            'status' => $nextStatus,
+            'payment_rejection_reason' => $rejectionReason,
+            'payment_reviewed_at' => now(),
+            'payment_reviewed_by' => $request->user()?->id,
         ]);
 
+        if ($nextStatus === 'Paid' && in_array($order->delivery_status, ['Pending Payment', 'Order Placed', null, ''], true)) {
+            $trackingService->recordUpdate(
+                $order,
+                'Payment Approved',
+                $order->current_location ?: 'Order Processing Center',
+                __('Payment verified and approved by admin.'),
+                $request->user(),
+            );
+        }
+
         if ($order->user && $order->user->email) {
-            Mail::to($order->user->email)->send(new OrderStatusNotification($order));
+            try {
+                Mail::to($order->user->email)->send(new OrderStatusNotification($order));
+            } catch (\Throwable $e) {
+                report($e);
+            }
         }
 
         return back()->with('success', __('The order payment status was updated.'));

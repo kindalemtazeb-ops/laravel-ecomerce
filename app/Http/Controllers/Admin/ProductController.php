@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Models\Vendor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -88,23 +89,45 @@ class ProductController extends Controller
 
     public function index(): InertiaResponse
     {
+        $salesByProduct = DB::table('order_items')
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->selectRaw("
+                order_items.product_id,
+                SUM(CASE WHEN LOWER(orders.status) IN ('paid', 'completed') THEN order_items.quantity ELSE 0 END) as sold_units,
+                SUM(CASE WHEN LOWER(orders.status) IN ('paid', 'completed') THEN order_items.price * order_items.quantity ELSE 0 END) as earned_revenue,
+                SUM(CASE WHEN LOWER(orders.status) = 'pending' THEN order_items.price * order_items.quantity ELSE 0 END) as pending_revenue
+            ")
+            ->groupBy('order_items.product_id')
+            ->get()
+            ->keyBy('product_id');
+
         $products = Product::query()
             ->with(['vendor:id,shop_name', 'category:id,name'])
             ->latest()
             ->paginate(15)
-            ->through(static fn (Product $product): array => [
-                'id' => $product->id,
-                'name' => $product->name,
-                'category' => $product->category?->name,
-                'vendor' => $product->vendor?->shop_name ?? __('Unknown'),
-                'price' => (float) $product->price,
-                'stock' => $product->stock,
-                'status' => ucfirst($product->status),
-                'image' => $product->imageUrl(),
-                'editUrl' => route('admin.products.edit', $product->id),
-                'approveUrl' => route('admin.products.approve', $product->id),
-                'deleteUrl' => route('admin.products.destroy', $product->id),
-            ]);
+            ->through(static function (Product $product) use ($salesByProduct): array {
+                $metrics = $salesByProduct->get($product->id);
+                $isPlatform = $product->vendor_id === null;
+
+                return [
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'category' => $product->category?->name,
+                    'vendor' => $isPlatform ? __('HabeshaCart store') : ($product->vendor?->shop_name ?? __('HabeshaCart store')),
+                    'isPlatform' => $isPlatform,
+                    'price' => (float) $product->price,
+                    'stock' => $product->stock,
+                    'soldUnits' => (int) ($metrics->sold_units ?? 0),
+                    'revenue' => (float) ($metrics->earned_revenue ?? 0),
+                    'pendingRevenue' => (float) ($metrics->pending_revenue ?? 0),
+                    'createdAt' => $product->created_at?->format('M d, Y') ?? '',
+                    'status' => ucfirst($product->status),
+                    'image' => $product->imageUrl(),
+                    'editUrl' => route('admin.products.edit', $product->id),
+                    'approveUrl' => route('admin.products.approve', $product->id),
+                    'deleteUrl' => route('admin.products.destroy', $product->id),
+                ];
+            });
 
         return Inertia::render('Admin/Products/Index', [
             'products' => $products,
@@ -114,9 +137,17 @@ class ProductController extends Controller
                 'productCount' => __(':count products', ['count' => $products->total()]),
                 'name' => __('Product'),
                 'category' => __('Category'),
-                'vendor' => __('Store'),
+                'vendor' => __('Store / Owner'),
+                'platformStore' => __('Platform store'),
+                'vendorStore' => __('Vendor'),
+                'added' => __('Added'),
                 'price' => __('Price'),
                 'stock' => __('Stock'),
+                'lowStock' => __('Low stock'),
+                'sold' => __('Sold'),
+                'revenue' => __('Revenue'),
+                'pendingApproval' => __('Pending approval'),
+                'earned' => __('Earned'),
                 'status' => __('Status'),
                 'actions' => __('Actions'),
                 'edit' => __('Edit'),
@@ -195,7 +226,9 @@ class ProductController extends Controller
                 'price' => (float) $product->price,
                 'stock' => $product->stock,
                 'isAd' => $product->is_ad,
-                'image' => $product->image ? Storage::disk('public')->url($product->image) : null,
+                'image' => $product->image && Storage::disk('public')->exists($product->image)
+                    ? '/storage/'.ltrim($product->image, '/')
+                    : null,
             ],
             'labels' => $this->productFormLabels(true),
         ]);

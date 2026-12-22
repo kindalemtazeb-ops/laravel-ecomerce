@@ -8,7 +8,9 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
@@ -170,6 +172,52 @@ class CheckoutControllerTest extends TestCase
                 ->where('items.0.name', $product->name)
                 ->where('total', static fn ($total): bool => (float) $total === 100.0)
                 ->etc());
+    }
+
+    public function test_telebirr_checkout_stores_payment_screenshot_and_admin_approval_advances_tracking(): void
+    {
+        Storage::fake('public');
+        $buyer = User::factory()->create();
+        $admin = User::factory()->create(['role' => 'admin']);
+        $product = $this->createProduct(price: 350, stock: 5);
+        $screenshot = UploadedFile::fake()->create('telebirr-proof.jpg', 50, 'image/jpeg');
+
+        $cart = [
+            $product->id => [
+                'name' => $product->name,
+                'quantity' => 1,
+                'price' => $product->price,
+            ],
+        ];
+
+        $this->actingAs($buyer)
+            ->withSession(['cart' => $cart])
+            ->post(route('checkout.store'), [
+                'recipient_name' => 'Abebe Kebede',
+                'country' => 'Ethiopia',
+                'city' => 'Addis Ababa',
+                'shipping_address' => 'Bole Road',
+                'phone' => '0911223344',
+                'payment_method' => 'telebirr',
+                'payment_screenshot' => $screenshot,
+            ])
+            ->assertRedirect(route('orders.index', absolute: false));
+
+        $order = Order::query()->where('user_id', $buyer->id)->firstOrFail();
+
+        $this->assertSame('Pending Payment', $order->delivery_status);
+        $this->assertNotNull($order->payment_screenshot);
+        Storage::disk('public')->assertExists($order->payment_screenshot);
+
+        $this->actingAs($admin)
+            ->put(route('admin.orders.updateStatus', $order->id), [
+                'status' => 'Paid',
+            ])
+            ->assertRedirect();
+
+        $order->refresh();
+        $this->assertSame('Paid', $order->status);
+        $this->assertSame('Payment Approved', $order->delivery_status);
     }
 
     private function createProduct(int|float $price, int $stock): Product

@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\DB;
 class OrderTrackingService
 {
     public const STATUSES = [
+        'Pending Payment',
+        'Payment Approved',
         'Order Placed',
         'Packed',
         'In Transit',

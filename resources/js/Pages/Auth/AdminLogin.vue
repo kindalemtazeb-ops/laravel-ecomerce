@@ -1,6 +1,7 @@
 <script setup>
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import ThemeToggle from '../../Components/ThemeToggle.vue';
 
 const props = defineProps({
     labels: {
@@ -38,6 +39,10 @@ function submit() {
         <Head :title="labels.pageTitle">
             <meta name="robots" content="noindex, nofollow" />
         </Head>
+
+        <div class="absolute right-4 top-4 z-20 sm:right-6 sm:top-6">
+            <ThemeToggle variant="header" />
+        </div>
 
         <div
             aria-hidden="true"

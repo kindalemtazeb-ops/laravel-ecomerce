@@ -26,6 +26,7 @@ class VendorController extends Controller
                 'email' => $vendor->user?->email,
                 'transactionId' => $vendor->transaction_id,
                 'status' => ucfirst($vendor->status),
+                'subscription' => $vendor->subscriptionSummary(),
                 'approveUrl' => route('admin.vendors.approve', $vendor->id),
             ]);
 
@@ -38,6 +39,11 @@ class VendorController extends Controller
                 'email' => __('Email'),
                 'transactionId' => __('Transaction ID'),
                 'status' => __('Status'),
+                'subscription' => __('Subscription'),
+                'remainingDays' => __('Remaining days'),
+                'autoPublish' => __('Direct publish/edit'),
+                'enabled' => __('Enabled'),
+                'restricted' => __('Requires approval'),
                 'action' => __('Action'),
                 'approve' => __('Approve vendor'),
                 'empty' => __('No registered vendors found.'),
@@ -52,13 +58,18 @@ class VendorController extends Controller
         $vendor = Vendor::findOrFail($id);
 
         DB::transaction(function () use ($vendor) {
-            $vendor->update(['status' => 'approved']);
+            $now = now();
+            $vendor->update([
+                'status' => 'approved',
+                'approved_at' => $vendor->approved_at ?? $now,
+                'subscription_expires_at' => $now->copy()->addMonth(),
+            ]);
             $vendor->user?->update([
                 'role' => 'vendor',
                 'status' => 'approved',
             ]);
         });
 
-        return back()->with('success', 'ነጋዴው በተሳካ ሁኔታ ጸድቋል (Approved)!');
+        return back()->with('success', __('Vendor approved successfully.'));
     }
 }

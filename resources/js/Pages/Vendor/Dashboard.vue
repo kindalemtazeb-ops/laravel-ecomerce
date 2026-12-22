@@ -87,6 +87,32 @@ function uploadPhoto() {
             </div>
         </div>
 
+        <div v-if="vendor.subscription" class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-4">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-wide text-slate-500">{{ labels.subscriptionStatus }}</p>
+                <p class="mt-1 text-base font-black text-slate-900">{{ vendor.subscription.status }}</p>
+            </div>
+            <div>
+                <p class="text-xs font-bold uppercase tracking-wide text-slate-500">{{ labels.billingCycle }}</p>
+                <p class="mt-1 text-sm font-semibold text-slate-800">{{ vendor.subscription.billingCycle }}</p>
+            </div>
+            <div>
+                <p class="text-xs font-bold uppercase tracking-wide text-slate-500">{{ labels.remainingDays }}</p>
+                <p class="mt-1 text-sm font-extrabold text-teal-800">
+                    {{ vendor.subscription.remainingLabel }}
+                    <span v-if="vendor.subscription.expiresAt" class="block text-xs font-normal text-slate-500">
+                        {{ vendor.subscription.expiresAt }}
+                    </span>
+                </p>
+            </div>
+            <div>
+                <p class="text-xs font-bold uppercase tracking-wide text-slate-500">{{ labels.directPublish }}</p>
+                <p class="mt-1 text-xs font-bold" :class="vendor.subscription.canAutoPublish ? 'text-emerald-700' : 'text-amber-700'">
+                    {{ vendor.subscription.canAutoPublish ? labels.directPublishEnabled : labels.directPublishRestricted }}
+                </p>
+            </div>
+        </div>
+
         <section class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex sm:items-center sm:justify-between">
             <div class="flex items-center gap-4">
                 <img v-if="vendor.profilePhoto" :src="vendor.profilePhoto" :alt="vendor.shopName" class="h-16 w-16 rounded-full border border-slate-200 object-cover">

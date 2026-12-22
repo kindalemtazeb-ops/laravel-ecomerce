@@ -1,9 +1,12 @@
 <script setup>
-import { Head, Link } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import AppLayout from '../Layouts/AppLayout.vue';
 
 defineOptions({ layout: AppLayout });
+
+const page = usePage();
+const isRtl = computed(() => (page.props.locale ?? 'en') === 'ar');
 
 const props = defineProps({
     featuredProducts: {
@@ -25,11 +28,31 @@ const props = defineProps({
 });
 
 const heroSlideIndex = ref(0);
+const viewportWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1280);
+
+function updateViewportWidth() {
+    viewportWidth.value = window.innerWidth;
+}
+
+onMounted(() => {
+    updateViewportWidth();
+    window.addEventListener('resize', updateViewportWidth);
+});
+
+onUnmounted(() => {
+    window.removeEventListener('resize', updateViewportWidth);
+});
 
 const transparentBlank =
     "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='180' viewBox='0 0 240 180'%3E%3C/svg%3E";
 
 const heroThemeBySlug = {
+    'mobile-accessories': {
+        title: 'Mobiles & accessories',
+        subtitle: 'Upgrade your smartphone',
+        badge: 'Shop mobiles',
+        wrapper: 'bg-gradient-to-b from-[#0F766E] via-[#0D9488] to-[#5EEAD4] text-white',
+    },
     electronics: {
         title: 'Tech must-haves',
         subtitle: 'Shop electronics',
@@ -43,10 +66,34 @@ const heroThemeBySlug = {
         wrapper: 'bg-gradient-to-b from-[#E024B0] via-[#EE5CC7] to-[#F7A8E3] text-white',
     },
     'home-kitchen': {
-        title: 'Kitchen needs',
+        title: 'Kitchen & home',
         subtitle: 'Shop home & kitchen',
-        badge: 'Shop kitchen',
+        badge: 'Shop home',
         wrapper: 'bg-gradient-to-b from-[#5643B5] via-[#7361CC] to-[#ABA0E8] text-white',
+    },
+    'office-school-supplies': {
+        title: 'Books & stationery',
+        subtitle: 'Shop office & school',
+        badge: 'Shop books',
+        wrapper: 'bg-gradient-to-b from-[#B45309] via-[#D97706] to-[#FCD34D] text-white',
+    },
+    'beauty-personal-care': {
+        title: 'Beauty & personal care',
+        subtitle: 'Upgrade your routine',
+        badge: 'Explore beauty',
+        wrapper: 'bg-gradient-to-b from-[#0D736B] via-[#13A397] to-[#6ED4CA] text-white',
+    },
+    'computers-laptops': {
+        title: 'Laptops & computing',
+        subtitle: 'Work & study essentials',
+        badge: 'Shop laptops',
+        wrapper: 'bg-gradient-to-b from-[#1E3A8A] via-[#2563EB] to-[#93C5FD] text-white',
+    },
+    'health-household': {
+        title: 'Health & household',
+        subtitle: 'Everyday wellness picks',
+        badge: 'Shop health',
+        wrapper: 'bg-gradient-to-b from-[#047857] via-[#059669] to-[#6EE7B7] text-white',
     },
     deals: {
         title: 'Up to 35% off deals',
@@ -54,13 +101,20 @@ const heroThemeBySlug = {
         badge: 'See deals',
         wrapper: 'bg-gradient-to-b from-[#7858FF] via-[#9980FF] to-[#C8B9FF] text-white',
     },
-    'beauty-personal-care': {
-        title: 'Shop all beauty & care',
-        subtitle: 'Upgrade your routine',
-        badge: 'Explore beauty',
-        wrapper: 'bg-gradient-to-b from-[#0D736B] via-[#13A397] to-[#6ED4CA] text-white',
-    },
 };
+
+const flagshipHeroOrder = [
+    'mobile-accessories',
+    'electronics',
+    'fashion',
+    'home-kitchen',
+    'office-school-supplies',
+    'beauty-personal-care',
+    'computers-laptops',
+    'health-household',
+    'womens-fashion',
+    'mens-fashion',
+];
 
 const dynamicSlideThemes = [
     'bg-gradient-to-b from-[#0369A1] via-[#0284C7] to-[#38BDF8] text-white',
@@ -139,165 +193,325 @@ const allCategories = computed(() => {
     return Array.from(map.values());
 });
 
+function pickHeroProduct(products, usedProductIds) {
+    return (
+        products.find((p) => !usedProductIds.has(p.id) && normalizeImageSrc(p?.image || '').includes('/storage/')) ||
+        products.find((p) => !usedProductIds.has(p.id) && normalizeImageSrc(p?.image || '')) ||
+        products.find((p) => normalizeImageSrc(p?.image || '').includes('/storage/')) ||
+        products.find((p) => normalizeImageSrc(p?.image || ''))
+    );
+}
+
 const heroBanners = computed(() => {
     const prods = props.featuredProducts;
     if (!prods.length) return [];
 
     const usedProductIds = new Set();
+    const seenSlideIds = new Set();
     let themeIdx = 0;
+    const slides = [];
 
-    return allCategories.value
-        .map((cat) => {
-            const categoryProducts = prods.filter((p) => productBelongsToCategory(p, cat));
-            if (!categoryProducts.length) return null;
+    for (const cat of allCategories.value) {
+        const directProducts = prods.filter(
+            (p) => (p?.category_slug || '').toLowerCase().trim() === cat.slug.toLowerCase(),
+        );
+        const categoryProducts = directProducts.length
+            ? directProducts
+            : prods.filter((p) => productBelongsToCategory(p, cat));
 
-            const prod =
-                categoryProducts.find((p) => !usedProductIds.has(p.id) && normalizeImageSrc(p?.image || '')) ||
-                categoryProducts.find((p) => normalizeImageSrc(p?.image || ''));
+        if (categoryProducts.length && !seenSlideIds.has(cat.slug)) {
+            const prod = pickHeroProduct(categoryProducts, usedProductIds);
+            if (prod) {
+                const rawSrc = normalizeImageSrc(prod.image || '');
+                if (rawSrc) {
+                    usedProductIds.add(prod.id);
+                    seenSlideIds.add(cat.slug);
+                    const preset = heroThemeBySlug[cat.slug];
+                    const wrapper = preset?.wrapper ?? dynamicSlideThemes[themeIdx++ % dynamicSlideThemes.length];
 
-            if (!prod) return null;
-            usedProductIds.add(prod.id);
+                    slides.push({
+                        id: `slide-${cat.slug}`,
+                        title: preset?.title ?? cat.name,
+                        subtitle: preset?.subtitle ?? `Shop ${cat.name.toLowerCase()}`,
+                        badgeLabel: preset?.badge ?? `Shop ${cat.name}`,
+                        href: `${props.shopUrl}?category=${encodeURIComponent(cat.slug)}`,
+                        rawSrc,
+                        image: rawSrc,
+                        style: {
+                            wrapper,
+                            subtext: 'text-white/90',
+                            footerText: 'text-white',
+                        },
+                    });
+                }
+            }
+        }
 
-            const rawSrc = normalizeImageSrc(prod.image || '');
-            if (!rawSrc) return null;
+        for (const sub of cat.children || []) {
+            const subSlug = (sub?.slug || '').trim();
+            if (!subSlug || seenSlideIds.has(subSlug)) continue;
 
-            const preset = heroThemeBySlug[cat.slug];
-            const wrapper = preset?.wrapper ?? dynamicSlideThemes[themeIdx++ % dynamicSlideThemes.length];
+            const subProducts = prods.filter(
+                (p) => !usedProductIds.has(p.id) && (p?.category_slug || '').toLowerCase().trim() === subSlug.toLowerCase(),
+            );
+            if (!subProducts.length) continue;
 
-            return {
-                id: `slide-${cat.slug}`,
-                title: preset?.title ?? cat.name,
-                subtitle: preset?.subtitle ?? `Shop ${cat.name.toLowerCase()}`,
-                badgeLabel: preset?.badge ?? `Shop ${cat.name}`,
-                href: `${props.shopUrl}?category=${encodeURIComponent(cat.slug)}`,
-                rawSrc,
-                image: rawSrc,
+            const subProd = pickHeroProduct(subProducts, usedProductIds);
+            if (!subProd) continue;
+
+            const subRawSrc = normalizeImageSrc(subProd.image || '');
+            if (!subRawSrc) continue;
+
+            usedProductIds.add(subProd.id);
+            seenSlideIds.add(subSlug);
+            const subPreset = heroThemeBySlug[subSlug];
+            const subWrapper = subPreset?.wrapper ?? dynamicSlideThemes[themeIdx++ % dynamicSlideThemes.length];
+
+            slides.push({
+                id: `slide-${subSlug}`,
+                title: subPreset?.title ?? (sub.name || subSlug),
+                subtitle: subPreset?.subtitle ?? `Shop ${(sub.name || subSlug).toLowerCase()}`,
+                badgeLabel: subPreset?.badge ?? `Shop ${sub.name || subSlug}`,
+                href: `${props.shopUrl}?category=${encodeURIComponent(cat.slug)}&subcategory=${encodeURIComponent(subSlug)}`,
+                rawSrc: subRawSrc,
+                image: subRawSrc,
                 style: {
-                    wrapper,
+                    wrapper: subWrapper,
                     subtext: 'text-white/90',
                     footerText: 'text-white',
                 },
-            };
-        })
-        .filter(Boolean);
+            });
+        }
+    }
+
+    return slides.sort((a, b) => {
+        const aSlug = a.id.replace(/^slide-/, '');
+        const bSlug = b.id.replace(/^slide-/, '');
+        const aRank = flagshipHeroOrder.indexOf(aSlug);
+        const bRank = flagshipHeroOrder.indexOf(bSlug);
+        const normA = aRank === -1 ? Number.MAX_SAFE_INTEGER : aRank;
+        const normB = bRank === -1 ? Number.MAX_SAFE_INTEGER : bRank;
+
+        return normA - normB;
+    });
 });
 
-const bannerWidthClass = computed(() => {
+function gridClassForCount(count) {
+    if (count <= 1) return 'grid-cols-1';
+    if (count === 2) return 'grid-cols-2';
+    if (count === 3) return 'grid-cols-3';
+    return 'grid-cols-4';
+}
+
+const visibleHeroCount = computed(() => {
     const count = heroBanners.value.length;
-    if (count <= 1) return 'w-full';
-    if (count === 2) return 'w-full sm:w-1/2';
-    if (count === 3) return 'w-full sm:w-1/2 lg:w-1/3';
-    return 'w-full sm:w-1/2 lg:w-1/4';
+    if (viewportWidth.value >= 1024) return Math.min(4, count);
+    if (viewportWidth.value >= 640) return Math.min(2, count);
+    return Math.min(1, count);
 });
 
-const maxHeroIndex = computed(() => Math.max(0, heroBanners.value.length - 1));
+const heroPages = computed(() => {
+    const slides = heroBanners.value;
+    const perPage = visibleHeroCount.value;
+    if (!slides.length || perPage <= 0) return [];
+
+    const totalPages = Math.ceil(slides.length / perPage);
+    const pages = [];
+
+    for (let pageIdx = 0; pageIdx < totalPages; pageIdx++) {
+        const start = pageIdx * perPage;
+        const pageSlides = slides.slice(start, start + perPage);
+        const pageIds = new Set(pageSlides.map((slide) => slide.id));
+
+        if (pageSlides.length < perPage && slides.length >= perPage) {
+            for (const candidate of slides) {
+                if (pageSlides.length >= perPage) break;
+                if (pageIds.has(candidate.id)) continue;
+                pageSlides.push(candidate);
+                pageIds.add(candidate.id);
+            }
+        }
+
+        pages.push({
+            key: `hero-page-${pageIdx}`,
+            slides: pageSlides,
+            gridClass: gridClassForCount(perPage),
+        });
+    }
+
+    return pages;
+});
+
+const maxHeroPage = computed(() => Math.max(0, heroPages.value.length - 1));
+
+watch(maxHeroPage, (max) => {
+    if (heroSlideIndex.value > max) {
+        heroSlideIndex.value = max;
+    }
+});
 
 function nextHero() {
-    if (heroBanners.value.length <= 1) return;
-    heroSlideIndex.value = heroSlideIndex.value >= maxHeroIndex.value ? 0 : heroSlideIndex.value + 1;
+    if (maxHeroPage.value <= 0) return;
+    heroSlideIndex.value = heroSlideIndex.value >= maxHeroPage.value ? 0 : heroSlideIndex.value + 1;
 }
 
 function prevHero() {
-    if (heroBanners.value.length <= 1) return;
-    heroSlideIndex.value = heroSlideIndex.value <= 0 ? maxHeroIndex.value : heroSlideIndex.value - 1;
+    if (maxHeroPage.value <= 0) return;
+    heroSlideIndex.value = heroSlideIndex.value <= 0 ? maxHeroPage.value : heroSlideIndex.value - 1;
+}
+
+function buildCardTiles(catSlug, matched, cIdx) {
+    return matched.map((prod, tIdx) => {
+        const rawSrc = normalizeImageSrc(prod?.image || '');
+
+        return {
+            key: `${catSlug}-${prod.id}`,
+            label: prod.name,
+            rawSrc,
+            image: rawSrc || transparentBlank,
+            href: prod.href || `${props.shopUrl}?category=${encodeURIComponent(catSlug)}`,
+            accentClass: tileAccentBg[(cIdx + tIdx) % tileAccentBg.length],
+        };
+    });
 }
 
 const quadCards = computed(() => {
     const prods = props.featuredProducts;
     const assignedProductIds = new Set();
+    const cards = [];
+    let cardIdx = 0;
 
-    return allCategories.value
-        .map((cat, cIdx) => {
-            const matched = [];
+    for (const cat of allCategories.value) {
+        const directMatches = prods.filter(
+            (p) => !assignedProductIds.has(p.id) && (p?.category_slug || '').toLowerCase().trim() === cat.slug.toLowerCase(),
+        );
+        const childMatches = prods.filter(
+            (p) =>
+                !assignedProductIds.has(p.id) &&
+                (p?.category_slug || '').toLowerCase().trim() !== cat.slug.toLowerCase() &&
+                productBelongsToCategory(p, cat),
+        );
 
-            for (const p of prods) {
-                if (assignedProductIds.has(p.id)) continue;
-                if (productBelongsToCategory(p, cat)) {
-                    matched.push(p);
+        const matched = [...directMatches, ...childMatches].slice(0, 4);
+        if (!matched.length) continue;
+
+        for (const p of matched) {
+            assignedProductIds.add(p.id);
+        }
+
+        cards.push({
+            slug: cat.slug,
+            title: cat.name,
+            href: `${props.shopUrl}?category=${encodeURIComponent(cat.slug)}`,
+            tiles: buildCardTiles(cat.slug, matched, cardIdx++),
+        });
+
+        for (const sub of cat.children || []) {
+            const subSlug = (sub?.slug || '').trim();
+            if (!subSlug) continue;
+
+            const subMatches = prods.filter(
+                (p) => !assignedProductIds.has(p.id) && (p?.category_slug || '').toLowerCase().trim() === subSlug.toLowerCase(),
+            );
+
+            for (let offset = 0; offset < subMatches.length; offset += 4) {
+                const chunk = subMatches.slice(offset, offset + 4);
+                for (const p of chunk) {
                     assignedProductIds.add(p.id);
-                    if (matched.length === 4) break;
                 }
+
+                cards.push({
+                    slug: `${subSlug}-${offset}`,
+                    title: sub.name || subSlug,
+                    href: `${props.shopUrl}?category=${encodeURIComponent(cat.slug)}&subcategory=${encodeURIComponent(subSlug)}`,
+                    tiles: buildCardTiles(subSlug, chunk, cardIdx++),
+                });
+            }
+        }
+
+        const remainingParentMatches = prods.filter(
+            (p) => !assignedProductIds.has(p.id) && productBelongsToCategory(p, cat),
+        );
+
+        for (let offset = 0; offset < remainingParentMatches.length; offset += 4) {
+            const chunk = remainingParentMatches.slice(offset, offset + 4);
+            for (const p of chunk) {
+                assignedProductIds.add(p.id);
             }
 
-            if (!matched.length) return null;
-
-            const tiles = matched.map((prod, tIdx) => {
-                const rawSrc = normalizeImageSrc(prod?.image || '');
-
-                return {
-                    key: `${cat.slug}-${prod.id}`,
-                    label: prod.name,
-                    rawSrc,
-                    image: rawSrc || transparentBlank,
-                    href: prod.href || `${props.shopUrl}?category=${encodeURIComponent(cat.slug)}`,
-                    accentClass: tileAccentBg[(cIdx + tIdx) % tileAccentBg.length],
-                };
-            });
-
-            return {
-                slug: cat.slug,
+            cards.push({
+                slug: `${cat.slug}-more-${offset}`,
                 title: cat.name,
                 href: `${props.shopUrl}?category=${encodeURIComponent(cat.slug)}`,
-                tiles,
-            };
-        })
-        .filter(Boolean);
+                tiles: buildCardTiles(cat.slug, chunk, cardIdx++),
+            });
+        }
+    }
+
+    return cards;
 });
 </script>
 
 <template>
     <Head :title="labels.pageTitle || 'HabeshaCart'" />
 
-    <div class="min-h-screen bg-[#E3E6E6] pb-14">
+    <div class="min-h-screen bg-[#E3E6E6] pb-14 dark:bg-slate-900">
         <!-- 1. Amazon-style Full-Bleed Tall Promo Banners -->
-        <section v-if="heroBanners.length" class="relative mx-auto max-w-[1500px] overflow-hidden" aria-label="Featured highlights">
+        <section v-if="heroPages.length" class="relative mx-auto max-w-[1500px] overflow-hidden" aria-label="Featured highlights">
             <div
-                class="hero-track flex transition-transform duration-500 ease-in-out"
-                :style="{ '--slide-idx': heroSlideIndex }"
+                class="flex transition-transform duration-500 ease-in-out will-change-transform"
+                :style="{ transform: `translate3d(${isRtl ? '' : '-'}${heroSlideIndex * 100}%, 0, 0)` }"
             >
-                <Link
-                    v-for="banner in heroBanners"
-                    :key="banner.id"
-                    :href="banner.href"
-                    class="group relative flex min-h-[26rem] shrink-0 flex-col justify-between overflow-hidden p-6 pb-14 transition sm:min-h-[32rem]"
-                    :class="[bannerWidthClass, banner.style.wrapper]"
+                <div
+                    v-for="page in heroPages"
+                    :key="page.key"
+                    class="grid w-full shrink-0"
+                    :class="page.gridClass"
                 >
-                    <div class="relative z-10">
-                        <h1 class="text-3xl font-black leading-[1.04] tracking-tight drop-shadow-sm sm:text-[2.25rem]">
-                            {{ banner.title }}
-                        </h1>
-                        <p class="mt-1.5 text-sm font-medium drop-shadow-xs" :class="banner.style.subtext">
-                            {{ banner.subtitle }}
-                        </p>
-                    </div>
-
-                    <div class="relative z-10 my-5 flex flex-1 items-center justify-center">
-                        <img
-                            :src="banner.image"
-                            :alt="banner.title"
-                            class="max-h-64 w-full object-contain drop-shadow-[0_18px_28px_rgba(0,0,0,0.28)] transition duration-300 group-hover:scale-105 sm:max-h-72"
-                            @error="handleImgFallback"
-                        >
-                    </div>
-
-                    <div
-                        class="relative z-10 flex items-center justify-between border-t border-white/25 pt-3 text-xs font-extrabold"
-                        :class="banner.style.footerText"
+                    <Link
+                        v-for="banner in page.slides"
+                        :key="`${page.key}-${banner.id}`"
+                        :href="banner.href"
+                        class="group relative flex min-h-[26rem] flex-col justify-between overflow-hidden p-6 pb-14 transition sm:min-h-[32rem]"
+                        :class="banner.style.wrapper"
                     >
-                        <span>{{ banner.badgeLabel }}</span>
-                        <svg class="h-4 w-4 transition group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6" />
-                        </svg>
-                    </div>
-                </Link>
+                        <div class="relative z-10">
+                            <h1 class="text-3xl font-black leading-[1.04] tracking-tight drop-shadow-sm sm:text-[2.25rem]">
+                                {{ banner.title }}
+                            </h1>
+                            <p class="mt-1.5 text-sm font-medium drop-shadow-xs" :class="banner.style.subtext">
+                                {{ banner.subtitle }}
+                            </p>
+                        </div>
+
+                        <div class="relative z-10 my-5 flex flex-1 items-center justify-center">
+                            <img
+                                :src="banner.image"
+                                :alt="banner.title"
+                                class="max-h-64 w-full object-contain drop-shadow-[0_18px_28px_rgba(0,0,0,0.28)] transition duration-300 group-hover:scale-105 sm:max-h-72"
+                                @error="handleImgFallback"
+                            >
+                        </div>
+
+                        <div
+                            class="relative z-10 flex items-center justify-between border-t border-white/25 pt-3 text-xs font-extrabold"
+                            :class="banner.style.footerText"
+                        >
+                            <span>{{ banner.badgeLabel }}</span>
+                            <svg class="h-4 w-4 transition group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6" />
+                            </svg>
+                        </div>
+                    </Link>
+                </div>
             </div>
 
             <button
-                v-if="heroBanners.length > 1"
+                v-if="maxHeroPage > 0"
                 type="button"
                 aria-label="Previous"
                 class="absolute start-1.5 top-1/2 z-30 flex h-16 w-10 -translate-y-1/2 items-center justify-center rounded-xs border border-slate-300/90 bg-white/95 text-slate-800 shadow-md transition hover:bg-white focus:outline-2 focus:outline-[#007185]"
-                @click="prevHero"
+                @click.stop.prevent="prevHero"
             >
                 <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="m15 6-6 6 6 6" />
@@ -305,11 +519,11 @@ const quadCards = computed(() => {
             </button>
 
             <button
-                v-if="heroBanners.length > 1"
+                v-if="maxHeroPage > 0"
                 type="button"
                 aria-label="Next"
                 class="absolute end-1.5 top-1/2 z-30 flex h-16 w-10 -translate-y-1/2 items-center justify-center rounded-xs border border-slate-300/90 bg-white/95 text-slate-800 shadow-md transition hover:bg-white focus:outline-2 focus:outline-[#007185]"
-                @click="nextHero"
+                @click.stop.prevent="nextHero"
             >
                 <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6" />
@@ -404,21 +618,3 @@ const quadCards = computed(() => {
         </main>
     </div>
 </template>
-
-<style scoped>
-.hero-track {
-    transform: translateX(calc(var(--slide-idx, 0) * -100%));
-}
-
-@media (min-width: 640px) {
-    .hero-track {
-        transform: translateX(calc(var(--slide-idx, 0) * -50%));
-    }
-}
-
-@media (min-width: 1024px) {
-    .hero-track {
-        transform: translateX(calc(var(--slide-idx, 0) * -25%));
-    }
-}
-</style>

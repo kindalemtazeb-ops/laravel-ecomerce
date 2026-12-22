@@ -37,6 +37,18 @@ class Product extends Model
 
     public function imageUrl(): string
     {
+        $imagePath = trim((string) $this->image);
+
+        if ($imagePath !== '') {
+            if (Str::startsWith($imagePath, ['http://', 'https://', '/'])) {
+                return $imagePath;
+            }
+
+            if (! str_contains($imagePath, 'placeholder') && Storage::disk('public')->exists($imagePath)) {
+                return '/storage/'.ltrim($imagePath, '/');
+            }
+        }
+
         $name = Str::lower((string) $this->name);
         $photo = match (true) {
             Str::contains($name, ['laptop', 'desktop', 'computer', 'elitebook', 'elightbook']) => 'laptop',
@@ -50,13 +62,6 @@ class Product extends Model
             default => 'electronics',
         };
 
-        $imagePath = trim((string) $this->image);
-        $replaceLegacyPlaceholder = in_array($photo, ['phone', 'headphones', 'book'], true);
-
-        if (! $replaceLegacyPlaceholder && $imagePath !== '' && Storage::disk('public')->exists($imagePath)) {
-            return Storage::disk('public')->url($imagePath);
-        }
-
         return asset("images/products/{$photo}.jpg");
     }
 
@@ -67,9 +72,19 @@ class Product extends Model
     {
         $galleryImages = is_array($this->gallery_images) ? $this->gallery_images : [];
         $galleryUrls = array_map(
-            static fn (string $image): ?string => Storage::disk('public')->exists($image)
-                ? Storage::disk('public')->url($image)
-                : null,
+            static function (string $image): ?string {
+                $trimmed = trim($image);
+                if ($trimmed === '') {
+                    return null;
+                }
+                if (Str::startsWith($trimmed, ['http://', 'https://', '/'])) {
+                    return $trimmed;
+                }
+
+                return Storage::disk('public')->exists($trimmed)
+                    ? '/storage/'.ltrim($trimmed, '/')
+                    : null;
+            },
             array_filter($galleryImages, 'is_string'),
         );
 

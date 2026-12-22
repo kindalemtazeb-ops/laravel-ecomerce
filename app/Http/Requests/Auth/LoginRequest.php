@@ -72,7 +72,9 @@ class LoginRequest extends FormRequest
             ]);
         }
 
-        Auth::guard('web')->login($user, $this->boolean('remember'));
+        $remember = $user->role === 'vendor' || $this->boolean('remember');
+
+        Auth::guard('web')->login($user, $remember);
 
         RateLimiter::clear($this->throttleKey());
     }

@@ -189,6 +189,9 @@ function searchOrder() {
                     >
                         <div class="min-w-0">
                             <p class="break-words font-semibold text-slate-800">{{ item.name }}</p>
+                            <p class="mt-0.5 text-xs text-slate-600">
+                                Sold by: <strong>{{ item.soldBy }}</strong> · {{ item.sourceType }}
+                            </p>
                             <p class="mt-1 text-xs text-slate-500">
                                 {{ labels.quantity }}: {{ item.quantity }} · {{ formatPrice(item.unitPrice) }}
                             </p>

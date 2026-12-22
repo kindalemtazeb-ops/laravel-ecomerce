@@ -94,7 +94,12 @@ function formatPrice(price) {
                     <h2 class="text-sm font-extrabold text-slate-800">{{ labels.items }}</h2>
                     <ul class="grid gap-2">
                         <li v-for="item in order.items" :key="item.id" class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm">
-                            <span>{{ item.name }} × {{ item.quantity }}</span>
+                            <div class="grid gap-0.5">
+                                <span class="font-semibold">{{ item.name }} × {{ item.quantity }}</span>
+                                <span class="text-xs text-slate-600">
+                                    Sold by: <strong>{{ item.soldBy }}</strong> · {{ item.sourceType }}
+                                </span>
+                            </div>
                             <span class="font-bold">{{ formatPrice(item.lineTotal) }}</span>
                         </li>
                     </ul>

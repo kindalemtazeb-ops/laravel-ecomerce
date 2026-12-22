@@ -57,9 +57,11 @@ function removeProduct(product) {
                 <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                     <tr>
                         <th class="px-4 py-3">{{ labels.name }}</th>
-                        <th class="px-4 py-3">{{ labels.category }}</th>
+                        <th class="px-4 py-3">{{ labels.added }}</th>
                         <th class="px-4 py-3">{{ labels.price }}</th>
                         <th class="px-4 py-3">{{ labels.stock }}</th>
+                        <th class="px-4 py-3">{{ labels.sold }}</th>
+                        <th class="px-4 py-3">{{ labels.revenue }}</th>
                         <th class="px-4 py-3">{{ labels.status }}</th>
                         <th class="px-4 py-3">{{ labels.actions }}</th>
                     </tr>
@@ -69,12 +71,30 @@ function removeProduct(product) {
                         <td class="px-4 py-3">
                             <div class="flex items-center gap-3">
                                 <img :src="product.image" :alt="product.name" class="h-12 w-12 rounded-lg bg-slate-50 object-contain p-1">
-                                <span class="font-bold text-slate-900">{{ product.name }}</span>
+                                <div>
+                                    <span class="block font-bold text-slate-900">{{ product.name }}</span>
+                                    <span class="text-xs text-slate-500">{{ product.category }}</span>
+                                </div>
                             </div>
                         </td>
-                        <td class="px-4 py-3 text-slate-600">{{ product.category }}</td>
+                        <td class="px-4 py-3 text-xs text-slate-600">{{ product.createdAt }}</td>
                         <td class="px-4 py-3 font-semibold">{{ currencyFormatter.format(Number(product.price)) }}</td>
-                        <td class="px-4 py-3">{{ product.stock }}</td>
+                        <td class="px-4 py-3">
+                            <span class="font-semibold">{{ product.stock }}</span>
+                            <span
+                                v-if="product.stock <= 5"
+                                class="ml-1.5 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900"
+                            >
+                                {{ labels.lowStock }}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 font-semibold text-slate-700">{{ product.soldUnits }}</td>
+                        <td class="px-4 py-3 text-xs">
+                            <span class="block font-bold text-emerald-700">{{ currencyFormatter.format(Number(product.revenue)) }}</span>
+                            <span v-if="product.pendingRevenue > 0" class="text-amber-700">
+                                +{{ currencyFormatter.format(Number(product.pendingRevenue)) }} {{ labels.pendingApproval }}
+                            </span>
+                        </td>
                         <td class="px-4 py-3">
                             <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">{{ product.status }}</span>
                         </td>

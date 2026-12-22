@@ -25,7 +25,8 @@ class TrackingController extends Controller
             $order = Order::query()
                 ->where('tracking_number', $trackingNumber)
                 ->with([
-                    'items.product:id,name',
+                    'items.product:id,vendor_id,name',
+                    'items.product.vendor:id,shop_name',
                     'trackingEvents' => static fn ($query) => $query->oldest('created_at')->oldest('id'),
                 ])
                 ->first();
@@ -44,6 +45,7 @@ class TrackingController extends Controller
                 'quantity' => $item->quantity,
                 'unitPrice' => (float) $item->price,
                 'lineTotal' => (float) $item->price * $item->quantity,
+                ...$order->itemSourceDetails($item),
             ])->all(),
             'events' => $order->trackingEvents->map(static fn (OrderTrackingEvent $event): array => [
                 'id' => $event->id,

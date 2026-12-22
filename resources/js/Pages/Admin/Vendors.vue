@@ -35,6 +35,9 @@ function approve(vendor) {
                         <th class="px-4 py-3">{{ labels.email }}</th>
                         <th class="px-4 py-3">{{ labels.transactionId }}</th>
                         <th class="px-4 py-3">{{ labels.status }}</th>
+                        <th class="px-4 py-3">{{ labels.subscription }}</th>
+                        <th class="px-4 py-3">{{ labels.remainingDays }}</th>
+                        <th class="px-4 py-3">{{ labels.autoPublish }}</th>
                         <th class="px-4 py-3">{{ labels.action }}</th>
                     </tr>
                 </thead>
@@ -47,6 +50,17 @@ function approve(vendor) {
                         <td class="px-4 py-3 font-mono text-xs">{{ vendor.transactionId }}</td>
                         <td class="px-4 py-3">
                             <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold">{{ vendor.status }}</span>
+                        </td>
+                        <td class="px-4 py-3 text-xs">
+                            <span class="block font-bold text-slate-800">{{ vendor.subscription?.status }}</span>
+                            <span class="text-slate-500">{{ vendor.subscription?.billingCycle }}</span>
+                        </td>
+                        <td class="px-4 py-3 text-xs font-bold text-teal-800">
+                            {{ vendor.subscription?.remainingLabel }}
+                            <span v-if="vendor.subscription?.expiresAt" class="block font-normal text-slate-500">{{ vendor.subscription.expiresAt }}</span>
+                        </td>
+                        <td class="px-4 py-3 text-xs font-bold" :class="vendor.subscription?.canAutoPublish ? 'text-emerald-700' : 'text-amber-700'">
+                            {{ vendor.subscription?.canAutoPublish ? labels.enabled : labels.restricted }}
                         </td>
                         <td class="px-4 py-3">
                             <button v-if="vendor.status.toLowerCase() !== 'approved'" type="button" class="font-bold text-emerald-700 hover:underline" @click="approve(vendor)">

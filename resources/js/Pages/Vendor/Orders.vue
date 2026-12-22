@@ -1,5 +1,6 @@
 <script setup>
 import { Head, Link, useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
 import DashboardLayout from '../../Layouts/DashboardLayout.vue';
 
 defineOptions({ layout: DashboardLayout });
@@ -18,6 +19,13 @@ const props = defineProps({
         required: true,
     },
 });
+
+const lightboxUrl = ref(null);
+const verificationBadgeClass = {
+    approved: 'bg-emerald-100 text-emerald-800',
+    rejected: 'bg-rose-100 text-rose-800',
+    pending: 'bg-amber-100 text-amber-900',
+};
 
 const trackingForms = Object.fromEntries(props.orders.data.map((order) => [
     order.id,
@@ -45,7 +53,15 @@ function saveTracking(order) {
         <article v-for="order in orders.data" :key="order.id" class="grid gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <header class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
                 <div>
-                    <p class="text-xs font-bold uppercase tracking-wide text-slate-500">{{ labels.order }} #{{ order.id }} · {{ order.status }}</p>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <p class="text-xs font-bold uppercase tracking-wide text-slate-500">{{ labels.order }} #{{ order.id }} · {{ order.status }}</p>
+                        <span
+                            class="rounded-full px-2.5 py-0.5 text-xs font-bold"
+                            :class="verificationBadgeClass[order.paymentVerificationState] || verificationBadgeClass.pending"
+                        >
+                            {{ order.paymentVerificationLabel }}
+                        </span>
+                    </div>
                     <p class="mt-1 font-mono text-lg font-black text-slate-950">{{ order.trackingNumber }}</p>
                     <p class="mt-1 text-sm text-slate-600">{{ labels.placed }} {{ order.createdAt }}</p>
                 </div>
@@ -57,14 +73,41 @@ function saveTracking(order) {
 
             <div class="grid gap-5 lg:grid-cols-2">
                 <section class="grid content-start gap-3">
-                    <h2 class="text-sm font-extrabold text-slate-800">{{ labels.items }}</h2>
-                    <ul class="grid gap-2">
-                        <li v-for="item in order.items" :key="item.id" class="flex justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2 text-sm">
-                            <span>{{ item.name }} × {{ item.quantity }}</span>
+                    <dl class="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+                        <div>
+                            <dt class="font-semibold text-slate-500">{{ labels.address }}</dt>
+                            <dd class="mt-0.5 text-slate-800">{{ order.shippingAddress }}</dd>
+                        </div>
+                        <div>
+                            <dt class="font-semibold text-slate-500">{{ labels.phone }}</dt>
+                            <dd class="mt-0.5 font-semibold text-slate-800">{{ order.phone }}</dd>
+                        </div>
+                        <div class="col-span-2">
+                            <dt class="font-semibold text-slate-500">{{ labels.paymentMethod }}</dt>
+                            <dd class="mt-0.5 font-semibold text-slate-800">{{ order.paymentMethod || '—' }}</dd>
+                        </div>
+                    </dl>
+                    <h2 class="text-xs font-extrabold uppercase tracking-wide text-slate-500">{{ labels.items }}</h2>
+                    <ul class="grid gap-1.5">
+                        <li v-for="item in order.items" :key="item.id" class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
+                            <div>
+                                <span class="font-bold text-slate-900">{{ item.name }} × {{ item.quantity }}</span>
+                                <span class="ml-2 text-slate-600">Sold by: <strong>{{ item.soldBy }}</strong></span>
+                            </div>
+                            <span class="font-semibold text-slate-700">{{ (item.price * item.quantity).toFixed(2) }} ETB · {{ item.revenueStatus }}</span>
                         </li>
                     </ul>
-                    <p class="text-sm"><strong>{{ labels.address }}:</strong> {{ order.shippingAddress }}</p>
-                    <p class="text-sm"><strong>{{ labels.phone }}:</strong> {{ order.phone }}</p>
+                    <div v-if="order.paymentScreenshotUrl" class="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
+                        <button type="button" class="shrink-0" @click="lightboxUrl = order.paymentScreenshotUrl">
+                            <img :src="order.paymentScreenshotUrl" :alt="labels.paymentScreenshot" class="h-16 w-16 rounded-lg border border-slate-200 object-cover">
+                        </button>
+                        <div class="grid gap-1 text-xs">
+                            <p class="font-bold text-slate-700">{{ labels.paymentScreenshot }}</p>
+                            <button type="button" class="w-fit font-bold text-teal-800 underline" @click="lightboxUrl = order.paymentScreenshotUrl">
+                                {{ labels.viewScreenshot }}
+                            </button>
+                        </div>
+                    </div>
                     <Link :href="order.trackingUrl" class="w-fit text-sm font-bold text-teal-800 underline">{{ labels.trackingLink }}</Link>
                 </section>
 
@@ -106,6 +149,25 @@ function saveTracking(order) {
         <p v-if="!orders.data.length" class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-600">
             {{ labels.empty }}
         </p>
+
+        <div
+            v-if="lightboxUrl"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4"
+            role="dialog"
+            aria-modal="true"
+            @click.self="lightboxUrl = null"
+        >
+            <div class="relative max-h-[90vh] max-w-3xl overflow-hidden rounded-2xl bg-white p-3 shadow-2xl">
+                <button
+                    type="button"
+                    class="mb-2 ml-auto block rounded-lg bg-slate-900 px-3 py-1 text-xs font-bold text-white"
+                    @click="lightboxUrl = null"
+                >
+                    ✕ Close
+                </button>
+                <img :src="lightboxUrl" alt="Payment proof" class="max-h-[78vh] w-auto rounded-lg object-contain">
+            </div>
+        </div>
 
         <nav v-if="orders.links?.length > 3" class="flex flex-wrap justify-center gap-2" aria-label="Pagination">
             <Link

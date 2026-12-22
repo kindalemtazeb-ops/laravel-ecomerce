@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Inertia\Inertia;
@@ -73,7 +74,7 @@ class HomeController extends Controller
                 'min_price' => ['nullable', 'numeric', 'min:0'],
                 'max_price' => ['nullable', 'numeric', 'min:0', 'gte:min_price'],
                 'vendor' => ['nullable', 'integer', 'exists:vendors,id'],
-                'sort' => ['nullable', 'in:featured,newest,price_asc,price_desc,name_asc'],
+                'sort' => ['nullable', 'in:featured,popular,newest,price_asc,price_desc,name_asc'],
                 'search' => ['nullable', 'string', 'max:255'],
             ]);
 
@@ -99,6 +100,10 @@ class HomeController extends Controller
                 $shopQuery->orderBy('name');
             } elseif ($sort === 'newest') {
                 $shopQuery->latest();
+            } elseif ($sort === 'popular') {
+                $shopQuery->orderByDesc(DB::raw('(SELECT COALESCE(SUM(quantity), 0) FROM order_items WHERE order_items.product_id = products.id)'))
+                    ->orderByDesc('is_ad')
+                    ->latest();
             } else {
                 $shopQuery->orderByDesc('is_ad')->latest();
             }
@@ -178,6 +183,7 @@ class HomeController extends Controller
                     'allSellers' => __('All sellers'),
                     'sortBy' => __('Sort by'),
                     'featured' => __('Featured'),
+                    'popular' => __('Popular products'),
                     'newest' => __('Newest'),
                     'priceLowToHigh' => __('Price: low to high'),
                     'priceHighToLow' => __('Price: high to low'),

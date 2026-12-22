@@ -235,3 +235,87 @@
         max-height: min(20rem, calc(100dvh - 7rem));
     }
 }
+
+
+/* Global HabeshaCart Dark Theme Surface & Contrast Rules */
+html.dark body {
+    background-color: #0f172a;
+    color: #f1f5f9;
+}
+
+html.dark .bg-\[\#E3E6E6\],
+html.dark .bg-slate-100,
+html.dark .bg-gray-100 {
+    background-color: #0f172a !important;
+}
+
+html.dark .bg-white {
+    background-color: #1e293b !important;
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/70,
+html.dark .bg-\[\#F0F2F2\] {
+    background-color: #0f172a !important;
+}
+
+html.dark .border-slate-200,
+html.dark .border-slate-200\/90,
+html.dark .border-slate-300,
+html.dark .border-gray-200 {
+    border-color: #334155 !important;
+}
+
+html.dark .text-slate-950,
+html.dark .text-slate-900,
+html.dark .text-gray-900 {
+    color: #f8fafc !important;
+}
+
+html.dark .text-slate-800,
+html.dark .text-slate-700,
+html.dark .text-gray-700 {
+    color: #e2e8f0 !important;
+}
+
+html.dark .text-slate-600,
+html.dark .text-slate-500,
+html.dark .text-gray-600 {
+    color: #94a3b8 !important;
+}
+
+html.dark .text-\[\#007185\],
+html.dark .text-teal-800,
+html.dark .text-teal-700 {
+    color: #2dd4bf !important;
+}
+
+/* Preserve dark text on bright amber/yellow CTAs and badges */
+html.dark .bg-\[\#FFD814\],
+html.dark .bg-\[\#FFD814\] *,
+html.dark .bg-amber-400,
+html.dark .bg-amber-400 * {
+    color: #0f172a !important;
+}
+
+/* Keep form controls readable in dark mode */
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html.dark select,
+html.dark textarea {
+    background-color: #0f172a;
+    border-color: #475569;
+    color: #f8fafc;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+    color: #64748b;
+}
+
+/* Keep 2x2 category tile backgrounds crisp behind product photos */
+html.dark .bg-\[\#F3F4F6\],
+html.dark .bg-\[\#FEF3C7\],
+html.dark .bg-\[\#E0F2FE\],
+html.dark .bg-\[\#FCE7F3\] {
+    background-color: #334155 !important;
+}

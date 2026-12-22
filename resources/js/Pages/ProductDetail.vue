@@ -77,7 +77,12 @@ function submitCart(shouldCheckout = false) {
             cartSuccess.value = page.props.flash?.success ?? props.labels.productAdded;
 
             if (shouldCheckout) {
-                router.visit(props.checkoutUrl);
+                if (page.props.auth?.user) {
+                    router.visit(props.checkoutUrl);
+                } else {
+                    const loginUrl = page.props.storefront?.links?.login || '/login';
+                    router.visit(`${loginUrl}?redirect=${encodeURIComponent(props.checkoutUrl)}`);
+                }
             }
         },
         onError: (errors) => {

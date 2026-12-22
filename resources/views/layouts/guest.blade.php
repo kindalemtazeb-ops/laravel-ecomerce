@@ -6,11 +6,30 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <meta name="theme-color" content="#f8fafc">
         <title>{{ __('HabeshaCart') }} | {{ __('Your marketplace account') }}</title>
+        <script>
+            (function () {
+                try {
+                    var saved = localStorage.getItem('habeshacart_theme');
+                    var isDark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+                    document.documentElement.classList.toggle('dark', isDark);
+                    document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+                } catch (e) {}
+            })();
+        </script>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="min-h-screen bg-slate-100 font-sans text-slate-900 antialiased">
         <div class="flex min-h-screen flex-col">
-            <header class="mx-auto flex w-full max-w-5xl justify-end px-4 pt-4 sm:px-6">
+            <header class="mx-auto flex w-full max-w-5xl items-center justify-end gap-2 px-4 pt-4 sm:px-6">
+                <button
+                    type="button"
+                    data-theme-toggle
+                    class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+                    aria-label="Toggle theme"
+                >
+                    <span data-theme-icon aria-hidden="true">🌙</span>
+                    <span data-theme-label>Dark</span>
+                </button>
                 @include('layouts.language-switcher')
             </header>
             <main class="flex flex-1 flex-col items-center justify-center px-4 py-10 sm:py-14">

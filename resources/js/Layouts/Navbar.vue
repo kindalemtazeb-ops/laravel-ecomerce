@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import CategorySidebar from './CategorySidebar.vue';
+import ThemeToggle from '../Components/ThemeToggle.vue';
 
 const props = defineProps({
     storefront: {
@@ -460,6 +461,8 @@ function closeAccountMenu() {
                         </div>
                     </details>
 
+                    <ThemeToggle variant="header" />
+
                     <Link
                         :href="links.cart"
                         class="relative flex items-center gap-1 rounded py-1 font-extrabold hover:text-amber-300 sm:px-1"
@@ -503,7 +506,7 @@ function closeAccountMenu() {
 
                 <div class="flex w-full flex-none flex-wrap items-center gap-x-4 gap-y-2 py-1 sm:w-auto sm:flex-1 lg:flex-nowrap lg:gap-5">
                     <Link :href="links.shop" class="shrink-0 transition hover:text-amber-300">{{ labels.allProducts }}</Link>
-                    <Link :href="`${links.home}#products-section`" class="shrink-0 transition hover:text-amber-300">
+                    <Link :href="`${links.shop}?sort=popular`" class="shrink-0 transition hover:text-amber-300">
                         {{ labels.popularProducts }}
                     </Link>
                     <a :href="links.trackOrder" class="shrink-0 transition hover:text-amber-300">{{ labels.trackOrder }}</a>

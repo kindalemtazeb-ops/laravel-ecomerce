@@ -41,14 +41,14 @@ class VendorProductManagementTest extends TestCase
         ])->assertRedirect(route('vendor.products', absolute: false));
 
         $product = Product::where('vendor_id', $vendor->id)->firstOrFail();
-        $this->assertSame('pending', $product->status);
+        $this->assertSame('approved', $product->status);
 
         $this->get(route('vendor.products'))
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Vendor/Products/Index')
                 ->where('products.data.0.name', 'Handwoven Basket')
-                ->where('products.data.0.status', 'Pending')
+                ->where('products.data.0.status', 'Approved')
                 ->where('products.data.0.editUrl', route('vendor.products.edit', $product->id))
                 ->etc());
 
@@ -78,7 +78,7 @@ class VendorProductManagementTest extends TestCase
             'description' => 'Updated product details.',
             'price' => 500,
             'stock' => 6,
-            'status' => 'pending',
+            'status' => 'approved',
         ]);
 
         $this->delete(route('vendor.products.destroy', $product->id))

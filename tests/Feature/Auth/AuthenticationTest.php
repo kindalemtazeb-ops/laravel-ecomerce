@@ -104,6 +104,26 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_login_with_checkout_redirect_returns_to_checkout_without_entering_seller_onboarding(): void
+    {
+        $vendorUser = User::factory()->create(['role' => 'vendor']);
+
+        $this->get(route('login', ['redirect' => '/checkout']))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Auth/Login')
+                ->where('redirect', '/checkout')
+                ->etc());
+
+        $this->post(route('login'), [
+            'email' => $vendorUser->email,
+            'password' => 'password',
+            'redirect' => '/checkout',
+        ])->assertRedirect('/checkout');
+
+        $this->assertAuthenticatedAs($vendorUser);
+    }
+
     public function test_users_can_logout(): void
     {
         $user = User::factory()->create();

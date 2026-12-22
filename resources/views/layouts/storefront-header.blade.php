@@ -98,6 +98,15 @@
                     <span class="font-bold">{{ __('Orders') }}</span>
                 </a>
                 @include('layouts.language-switcher', ['onDark' => true, 'compactOnMobile' => true])
+                <button
+                    type="button"
+                    data-theme-toggle
+                    class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-2.5 py-1.5 text-xs font-bold text-white transition hover:border-amber-300 hover:bg-white/15"
+                    aria-label="Toggle theme"
+                >
+                    <span data-theme-icon aria-hidden="true">🌙</span>
+                    <span data-theme-label>Dark</span>
+                </button>
                 <a href="{{ route('cart.index') }}" class="relative flex items-center gap-1 rounded py-1 font-extrabold hover:text-amber-300 sm:px-1" aria-label="{{ __('Shopping cart') }}">
                     <svg class="h-6 w-6 sm:h-7 sm:w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg>
                     <span class="hidden sm:inline">{{ __('Cart') }}</span>
@@ -122,7 +131,7 @@
             </button>
             <div class="flex w-full flex-none flex-wrap items-center gap-x-4 gap-y-2 py-1 sm:w-auto sm:flex-1 lg:flex-nowrap lg:gap-5">
                 <a href="{{ route('products.index') }}" class="shrink-0 transition hover:text-amber-300">{{ __('All products') }}</a>
-                <a href="{{ route('home') }}#products-section" class="shrink-0 transition hover:text-amber-300">{{ __('Popular products') }}</a>
+                <a href="{{ route('products.index', ['sort' => 'popular']) }}" class="shrink-0 transition hover:text-amber-300">{{ __('Popular products') }}</a>
                 <a href="{{ route('contact') }}" class="shrink-0 transition hover:text-amber-300">{{ __('Contact us') }}</a>
                 <a href="{{ route('help.index') }}" class="shrink-0 transition hover:text-amber-300">{{ __('Help') }}</a>
                 <a href="{{ route('vendor.register') }}" class="shrink-0 transition hover:text-amber-300">{{ __('Sell on HabeshaCart') }}</a>
@@ -191,7 +200,7 @@
 
                     <section aria-labelledby="storefront-menu-features" class="border-b border-slate-200 py-3">
                         <h3 id="storefront-menu-features" class="px-5 pb-2 text-base font-extrabold">{{ __('HabeshaCart Features & Offers') }}</h3>
-                        <a href="{{ route('home') }}#products-section" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Popular products') }}</a>
+                        <a href="{{ route('products.index', ['sort' => 'popular']) }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Popular products') }}</a>
                         <a href="{{ route('products.index') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __("Today's Deals") }}</a>
                         <a href="{{ route('vendor.register') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Sell on HabeshaCart') }}</a>
                         <a href="{{ route('cart.index') }}" class="block px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">{{ __('Shopping cart') }}</a>
