@@ -20,9 +20,12 @@ use App\Http\Controllers\VendorRegisterController;
 use App\Http\Controllers\VendorSetupController;
 use App\Http\Controllers\VendorVerificationController;
 use App\Http\Controllers\WishlistController;
+use App\Models\Order;
+use App\Models\VendorSubscriptionRenewal;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 /*
@@ -127,6 +130,28 @@ Route::middleware(['auth'])->group(function () {
 
     // User Order History
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+
+    Route::get('/media/orders/{order}/payment-proof', function (Request $request, Order $order) {
+        $user = $request->user();
+        $isOwner = $order->user_id === $user->id;
+        $isVendorInOrder = $user->role === 'vendor'
+            && $order->items()->whereHas('product.vendor', static fn ($q) => $q->where('user_id', $user->id))->exists();
+
+        abort_unless($user->isAdmin() || $isOwner || $isVendorInOrder, 403);
+        abort_unless($order->payment_screenshot && Storage::disk('public')->exists($order->payment_screenshot), 404);
+
+        return Storage::disk('public')->response($order->payment_screenshot);
+    })->name('media.order-payment-proof');
+
+    Route::get('/media/vendor-renewals/{renewal}/screenshot', function (Request $request, VendorSubscriptionRenewal $renewal) {
+        $user = $request->user();
+        $isOwningVendor = $user->role === 'vendor' && $renewal->vendor?->user_id === $user->id;
+
+        abort_unless($user->isAdmin() || $isOwningVendor, 403);
+        abort_unless($renewal->screenshot_path && Storage::disk('public')->exists($renewal->screenshot_path), 404);
+
+        return Storage::disk('public')->response($renewal->screenshot_path);
+    })->name('media.vendor-renewal-proof');
 });
 
 // 6. Dashboard (á‰  Role áˆ˜áˆ°áˆ¨á‰µ á‹ˆá‹° á‰µáŠ­áŠ­áˆˆáŠ›á‹ á‹³áˆ½á‰¦áˆ­á‹µ á‰¥á‰» á‹«á‹žáˆ«áˆ)

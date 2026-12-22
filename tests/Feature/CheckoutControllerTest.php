@@ -218,6 +218,25 @@ class CheckoutControllerTest extends TestCase
         $order->refresh();
         $this->assertSame('Paid', $order->status);
         $this->assertSame('Payment Approved', $order->delivery_status);
+        $this->assertSame(4, $product->fresh()->stock);
+
+        $this->actingAs($admin)
+            ->put(route('admin.orders.updateStatus', $order->id), [
+                'status' => 'Cancelled',
+                'rejection_reason' => 'Blurry screenshot',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(5, $product->fresh()->stock);
+
+        $unrelatedCustomer = User::factory()->create();
+        $this->actingAs($unrelatedCustomer)
+            ->get(route('media.order-payment-proof', $order->id))
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->get(route('media.order-payment-proof', $order->id))
+            ->assertOk();
     }
 
     private function createProduct(int|float $price, int $stock): Product

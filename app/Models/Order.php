@@ -49,7 +49,7 @@ class Order extends Model
         }
 
         return Storage::disk('public')->exists($path)
-            ? '/storage/'.ltrim($path, '/')
+            ? route('media.order-payment-proof', $this->id, absolute: false)
             : null;
     }
 

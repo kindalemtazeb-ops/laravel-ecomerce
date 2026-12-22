@@ -165,7 +165,7 @@ class VendorApprovalFlowTest extends TestCase
         $this->assertDatabaseHas('products', [
             'vendor_id' => Vendor::where('user_id', $user->id)->value('id'),
             'name' => 'Approved Vendor Product',
-            'status' => 'pending',
+            'status' => 'approved',
         ]);
     }
 

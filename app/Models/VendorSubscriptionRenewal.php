@@ -49,7 +49,7 @@ class VendorSubscriptionRenewal extends Model
         }
 
         return Storage::disk('public')->exists($path)
-            ? '/storage/'.ltrim($path, '/')
+            ? route('media.vendor-renewal-proof', $this->id, absolute: false)
             : null;
     }
 }

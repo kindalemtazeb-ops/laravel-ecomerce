@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Mail\OrderStatusNotification;
 use App\Models\Order;
+use App\Models\Product;
 use App\Models\Vendor;
 use App\Services\OrderTrackingService;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -135,8 +137,6 @@ class OrderController extends Controller
 
     public function updateStatus(Request $request, int $id, OrderTrackingService $trackingService): RedirectResponse
     {
-        $order = Order::query()->findOrFail($id);
-
         $validated = $request->validate([
             'status' => ['required', 'string', 'in:Pending,Paid,Completed,Cancelled'],
             'rejection_reason' => ['nullable', 'string', 'max:500'],
@@ -147,12 +147,26 @@ class OrderController extends Controller
             ? (trim((string) ($validated['rejection_reason'] ?? '')) ?: null)
             : null;
 
-        $order->update([
-            'status' => $nextStatus,
-            'payment_rejection_reason' => $rejectionReason,
-            'payment_reviewed_at' => now(),
-            'payment_reviewed_by' => $request->user()?->id,
-        ]);
+        $order = DB::transaction(function () use ($id, $nextStatus, $rejectionReason, $request): Order {
+            $lockedOrder = Order::query()->with('items')->lockForUpdate()->findOrFail($id);
+            $wasCancelled = strtolower((string) $lockedOrder->status) === 'cancelled';
+
+            if (! $wasCancelled && $nextStatus === 'Cancelled') {
+                foreach ($lockedOrder->items as $item) {
+                    $product = Product::query()->lockForUpdate()->find($item->product_id);
+                    $product?->increment('stock', $item->quantity);
+                }
+            }
+
+            $lockedOrder->update([
+                'status' => $nextStatus,
+                'payment_rejection_reason' => $rejectionReason,
+                'payment_reviewed_at' => now(),
+                'payment_reviewed_by' => $request->user()?->id,
+            ]);
+
+            return $lockedOrder;
+        });
 
         if ($nextStatus === 'Paid' && in_array($order->delivery_status, ['Pending Payment', 'Order Placed', null, ''], true)) {
             $trackingService->recordUpdate(

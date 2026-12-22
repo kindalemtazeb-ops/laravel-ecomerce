@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 
@@ -211,7 +212,12 @@ class ProductController extends Controller
 
         $validated = $request->validate([
             'payment_method' => ['required', 'string', 'in:telebirr,cbe_birr,bank_transfer'],
-            'payment_reference' => ['nullable', 'string', 'max:120'],
+            'payment_reference' => [
+                'nullable',
+                'string',
+                'max:120',
+                Rule::unique('vendor_subscription_renewals', 'payment_reference'),
+            ],
             'screenshot' => ['required', 'image', 'mimes:jpeg,png,jpg,webp', 'max:4096'],
         ]);
 
@@ -409,7 +415,7 @@ class ProductController extends Controller
             ->map(static fn ($image): string => $image->store('products', 'public'))
             ->all();
 
-        $hasActiveSubscription = $vendor->status === 'approved' && filled($vendor->transaction_id);
+        $hasActiveSubscription = $vendor->hasActiveSubscription();
         $status = $hasActiveSubscription ? 'approved' : 'pending';
 
         Product::create([
@@ -613,7 +619,7 @@ class ProductController extends Controller
                 ->all(),
         );
 
-        $hasActiveSubscription = $vendor->status === 'approved' && filled($vendor->transaction_id);
+        $hasActiveSubscription = $vendor->hasActiveSubscription();
         $status = $product->status === 'approved' || $hasActiveSubscription
             ? 'approved'
             : $product->status;
