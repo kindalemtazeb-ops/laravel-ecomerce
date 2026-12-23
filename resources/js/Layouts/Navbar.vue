@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import CategorySidebar from './CategorySidebar.vue';
+import LanguageSwitcher from '../Components/LanguageSwitcher.vue';
 import ThemeToggle from '../Components/ThemeToggle.vue';
 
 const props = defineProps({
@@ -439,27 +440,7 @@ function closeAccountMenu() {
                         <span class="font-bold">{{ user ? labels.orders : labels.trackOrder }}</span>
                     </Link>
 
-                    <details class="relative">
-                        <summary class="cursor-pointer list-none rounded-lg border border-white/20 px-2 py-2 text-xs font-bold text-white hover:bg-white/10 sm:px-3">
-                            <span aria-hidden="true">🌐</span>
-                            <span class="hidden sm:inline">{{ labels.language }}: </span>
-                            {{ locales[locale] ?? locale }}
-                        </summary>
-                        <div class="absolute right-0 z-50 mt-2 grid min-w-44 gap-1 rounded-xl border border-slate-200 bg-white p-2 text-sm text-slate-900 shadow-xl">
-                            <Link
-                                v-for="(language, languageCode) in locales"
-                                :key="languageCode"
-                                :href="languageUrls[languageCode]"
-                                :hreflang="languageCode"
-                                :lang="languageCode"
-                                :aria-current="locale === languageCode ? 'true' : undefined"
-                                class="rounded-lg px-3 py-2 hover:bg-slate-100"
-                                :class="locale === languageCode ? 'font-bold text-indigo-700' : ''"
-                            >
-                                {{ language }}
-                            </Link>
-                        </div>
-                    </details>
+                    <LanguageSwitcher variant="header" />
 
                     <ThemeToggle variant="header" />
 

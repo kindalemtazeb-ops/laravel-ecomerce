@@ -307,6 +307,14 @@ class ProductController extends Controller
                 'image' => $product->image && Storage::disk('public')->exists($product->image)
                     ? '/storage/'.ltrim($product->image, '/')
                     : null,
+                'galleryImages' => collect(is_array($product->gallery_images) ? $product->gallery_images : [])
+                    ->filter(static fn ($path): bool => is_string($path) && Storage::disk('public')->exists($path))
+                    ->map(static fn (string $path): array => [
+                        'path' => $path,
+                        'url' => '/storage/'.ltrim($path, '/'),
+                    ])
+                    ->values()
+                    ->all(),
             ],
             'labels' => $this->productFormLabels(true),
         ]);
@@ -325,8 +333,16 @@ class ProductController extends Controller
             'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif', 'max:2048'],
             'images' => ['sometimes', 'array', 'max:5'],
             'images.*' => ['image', 'mimes:jpeg,png,jpg,gif', 'max:2048'],
+            'removed_gallery_images' => ['sometimes', 'array'],
+            'removed_gallery_images.*' => ['string'],
         ]);
-        $existingGalleryImages = is_array($product->gallery_images) ? $product->gallery_images : [];
+        $removedGalleryImages = is_array($request->input('removed_gallery_images'))
+            ? $request->input('removed_gallery_images')
+            : [];
+        $existingGalleryImages = array_values(array_filter(
+            is_array($product->gallery_images) ? $product->gallery_images : [],
+            static fn ($path): bool => is_string($path) && ! in_array($path, $removedGalleryImages, true),
+        ));
         $newGalleryImages = $request->file('images', []);
         if (count($existingGalleryImages) + count($newGalleryImages) > 5) {
             return back()->withErrors([
@@ -334,29 +350,38 @@ class ProductController extends Controller
             ]);
         }
 
+        $oldImagePath = $product->image;
         $validated['slug'] = $this->uniqueSlug($validated['name'], $product);
         $validated['is_ad'] = $request->boolean('is_ad');
+        if ($request->hasFile('image')) {
+            $imagePath = $request->file('image')->store('products', 'public');
+            $validated['image'] = $imagePath;
+            if ($oldImagePath && $oldImagePath !== $imagePath) {
+                Storage::disk('public')->delete($oldImagePath);
+            }
+            $existingGalleryImages = array_values(array_filter(
+                $existingGalleryImages,
+                static fn (string $path): bool => $path !== $oldImagePath,
+            ));
+        }
+
         $validated['gallery_images'] = array_merge(
             $existingGalleryImages,
             collect($newGalleryImages)
                 ->map(static fn ($image): string => $image->store('products', 'public'))
                 ->all(),
         );
-        unset($validated['images']);
-
-        if ($request->hasFile('image')) {
-            $imagePath = $request->file('image')->store('products', 'public');
-
-            if ($product->image) {
-                Storage::disk('public')->delete($product->image);
-            }
-
-            $validated['image'] = $imagePath;
-        }
+        unset($validated['images'], $validated['removed_gallery_images']);
 
         $product->update($validated);
 
-        return redirect()->route('admin.products.index')->with('success', 'ምርቱ በተሳካ ሁኔታ ተስተካክሏል!');
+        foreach ($removedGalleryImages as $removedPath) {
+            if (is_string($removedPath) && Storage::disk('public')->exists($removedPath)) {
+                Storage::disk('public')->delete($removedPath);
+            }
+        }
+
+        return redirect()->route('admin.products.index')->with('success', __('Product updated successfully.'));
     }
 
     public function approve($id)

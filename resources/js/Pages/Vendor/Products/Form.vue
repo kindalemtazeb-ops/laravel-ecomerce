@@ -44,7 +44,16 @@ const form = useForm({
     is_ad: props.product?.isAd ?? false,
     image: null,
     images: [],
+    removed_gallery_images: [],
 });
+
+function toggleRemoveGalleryImage(path) {
+    if (form.removed_gallery_images.includes(path)) {
+        form.removed_gallery_images = form.removed_gallery_images.filter((item) => item !== path);
+    } else {
+        form.removed_gallery_images = [...form.removed_gallery_images, path];
+    }
+}
 
 function setImages(event) {
     form.images = Array.from(event.target.files ?? []);
@@ -121,6 +130,27 @@ function submit() {
                 <input type="file" accept="image/jpeg,image/png,image/gif" class="rounded-lg border border-slate-300 p-2 text-sm" @input="form.image = $event.target.files[0] ?? null">
                 <span v-if="form.errors.image" class="text-xs text-rose-700">{{ form.errors.image }}</span>
             </label>
+            <div v-if="product?.galleryImages?.length" class="grid gap-2 text-sm font-semibold text-slate-700">
+                <span>{{ labels.galleryImages }}</span>
+                <div class="flex flex-wrap gap-3">
+                    <div
+                        v-for="img in product.galleryImages"
+                        :key="img.path"
+                        class="flex flex-col items-center gap-1 rounded-xl border p-2"
+                        :class="form.removed_gallery_images.includes(img.path) ? 'border-rose-300 bg-rose-50 opacity-60' : 'border-slate-200 bg-slate-50'"
+                    >
+                        <img :src="img.url" alt="" class="h-16 w-16 object-contain">
+                        <button
+                            type="button"
+                            class="text-[11px] font-bold"
+                            :class="form.removed_gallery_images.includes(img.path) ? 'text-teal-800' : 'text-rose-700'"
+                            @click="toggleRemoveGalleryImage(img.path)"
+                        >
+                            {{ form.removed_gallery_images.includes(img.path) ? 'Keep' : 'Remove' }}
+                        </button>
+                    </div>
+                </div>
+            </div>
             <label class="grid gap-1 text-sm font-semibold text-slate-700">
                 {{ labels.galleryImages }}
                 <input type="file" accept="image/jpeg,image/png,image/gif" multiple class="rounded-lg border border-slate-300 p-2 text-sm" @change="setImages">
