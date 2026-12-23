@@ -18,6 +18,9 @@
                     <a href="{{ route('home') }}" class="rounded text-lg font-black tracking-tight text-slate-950 lg:mt-6 lg:inline-flex" aria-label="HabeshaCart home">
                         HABESHA<span class="text-amber-500">CART</span>
                     </a>
+                    <div class="mt-3">
+                        @include('layouts.language-switcher')
+                    </div>
                 </div>
 
                 <div class="px-5 pb-5 lg:px-6">

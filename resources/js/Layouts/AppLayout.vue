@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, watchEffect } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import Footer from './Footer.vue';
 import Navbar from './Navbar.vue';
@@ -10,6 +10,13 @@ const storefront = computed(() => page.props.storefront);
 const user = computed(() => page.props.auth?.user ?? null);
 const cartCount = computed(() => Math.max(0, Number(page.props.cartCount ?? 0)));
 const locale = computed(() => page.props.locale ?? 'en');
+
+watchEffect(() => {
+    if (typeof document !== 'undefined') {
+        document.documentElement.dir = locale.value === 'ar' ? 'rtl' : 'ltr';
+        document.documentElement.lang = locale.value;
+    }
+});
 </script>
 
 <template>

@@ -1,6 +1,7 @@
 <script setup>
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import LanguageSwitcher from '../../Components/LanguageSwitcher.vue';
 import ThemeToggle from '../../Components/ThemeToggle.vue';
 
 const props = defineProps({
@@ -40,7 +41,8 @@ function submit() {
             <meta name="robots" content="noindex, nofollow" />
         </Head>
 
-        <div class="absolute right-4 top-4 z-20 sm:right-6 sm:top-6">
+        <div class="absolute right-4 top-4 z-20 flex items-center gap-2 sm:right-6 sm:top-6">
+            <LanguageSwitcher variant="header" />
             <ThemeToggle variant="header" />
         </div>
 

@@ -1,15 +1,28 @@
 <script setup>
 import { Link, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, watchEffect } from 'vue';
+import LanguageSwitcher from '../Components/LanguageSwitcher.vue';
 import ThemeToggle from '../Components/ThemeToggle.vue';
 
 const page = usePage();
 const dashboard = computed(() => page.props.dashboard);
 const user = computed(() => page.props.auth?.user ?? null);
+const locale = computed(() => page.props.locale ?? 'en');
+
+watchEffect(() => {
+    if (typeof document !== 'undefined') {
+        document.documentElement.dir = locale.value === 'ar' ? 'rtl' : 'ltr';
+        document.documentElement.lang = locale.value;
+    }
+});
 </script>
 
 <template>
-    <div class="min-h-screen bg-slate-100 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+    <div
+        :dir="locale === 'ar' ? 'rtl' : 'ltr'"
+        :lang="locale"
+        class="min-h-screen bg-slate-100 text-slate-900 dark:bg-slate-900 dark:text-slate-100"
+    >
         <div class="mx-auto flex min-h-screen max-w-[1600px] flex-col md:flex-row">
             <aside class="w-full shrink-0 border-b border-slate-800 bg-slate-950 text-white md:w-64 md:border-b-0 md:border-r">
                 <Link href="/" class="flex h-16 items-center px-6 text-lg font-black tracking-tight">
@@ -40,7 +53,8 @@ const user = computed(() => page.props.auth?.user ?? null);
             <div class="flex min-w-0 flex-1 flex-col">
                 <header class="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:px-6">
                     <p class="text-sm font-bold text-slate-700 dark:text-slate-200">{{ dashboard.title }}</p>
-                    <div class="flex items-center gap-3">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <LanguageSwitcher variant="surface" />
                         <ThemeToggle variant="surface" />
                         <Link href="/" class="text-sm font-semibold text-teal-800 hover:underline dark:text-teal-300">
                             {{ dashboard.store }}
