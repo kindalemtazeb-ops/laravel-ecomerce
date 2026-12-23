@@ -56,6 +56,8 @@ class SupportMessageController extends Controller
                 'createdAt' => $supportMessage->created_at?->format('M d, Y H:i') ?? '',
                 'markReadUrl' => route('admin.support-messages.read', $supportMessage),
                 'replyUrl' => route('admin.support-messages.reply', $supportMessage),
+                'updateUrl' => route('admin.support-messages.update', $supportMessage),
+                'deleteUrl' => route('admin.support-messages.destroy', $supportMessage),
             ]);
 
         return Inertia::render('Admin/SupportMessages', [
@@ -92,6 +94,12 @@ class SupportMessageController extends Controller
                 'action' => __('Action'),
                 'viewDetails' => __('Read message'),
                 'reply' => __('Reply'),
+                'edit' => __('Edit'),
+                'delete' => __('Delete'),
+                'deleteConfirm' => __('Are you sure you want to delete this support message?'),
+                'saveChanges' => __('Save changes'),
+                'cancel' => __('Cancel'),
+                'markAsReadLabel' => __('Mark as read'),
                 'close' => __('Close'),
                 'markAsRead' => __('Mark as read'),
                 'replyViaEmail' => __('Open in mail app'),
@@ -153,5 +161,33 @@ class SupportMessageController extends Controller
         ])->save();
 
         return back()->with('success', __('Reply sent to :email.', ['email' => $supportMessage->email]));
+    }
+
+    public function update(Request $request, SupportMessage $supportMessage): RedirectResponse
+    {
+        $validated = $request->validate([
+            'subject' => ['required', 'string', 'max:160'],
+            'reply_message' => ['nullable', 'string', 'max:5000'],
+            'is_read' => ['required', 'boolean'],
+        ]);
+
+        $reply = isset($validated['reply_message']) ? trim((string) $validated['reply_message']) : null;
+
+        $supportMessage->forceFill([
+            'subject' => trim($validated['subject']),
+            'reply_message' => $reply !== '' ? $reply : null,
+            'is_read' => (bool) $validated['is_read'],
+            'replied_at' => ($reply !== null && $reply !== '') ? ($supportMessage->replied_at ?? now()) : null,
+            'replied_by_admin_id' => ($reply !== null && $reply !== '') ? ($supportMessage->replied_by_admin_id ?? $request->user()?->id) : null,
+        ])->save();
+
+        return back()->with('success', __('Support message updated.'));
+    }
+
+    public function destroy(SupportMessage $supportMessage): RedirectResponse
+    {
+        $supportMessage->delete();
+
+        return back()->with('success', __('Support message deleted.'));
     }
 }

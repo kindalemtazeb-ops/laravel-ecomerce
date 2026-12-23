@@ -22,9 +22,56 @@ const props = defineProps({
 
 const lightboxUrl = ref(null);
 const rejectionReasons = ref({});
+const editingVendor = ref(null);
+const editVendorForm = useForm({
+    shop_name: '',
+    user_name: '',
+    email: '',
+    status: 'pending',
+    subscription_status: 'active',
+    subscription_expires_at: '',
+});
 
 function approve(vendor) {
     router.patch(vendor.approveUrl, {}, { preserveScroll: true });
+}
+
+function openEditVendor(vendor) {
+    editingVendor.value = vendor;
+    editVendorForm.shop_name = vendor.shopName ?? '';
+    editVendorForm.user_name = vendor.name ?? '';
+    editVendorForm.email = vendor.email ?? '';
+    editVendorForm.status = vendor.rawStatus ?? 'pending';
+    editVendorForm.subscription_status = vendor.rawSubscriptionStatus ?? 'active';
+    editVendorForm.subscription_expires_at = vendor.subscriptionExpiresAt ?? '';
+    editVendorForm.clearErrors();
+}
+
+function extendThirtyDays() {
+    const base = editVendorForm.subscription_expires_at
+        ? new Date(editVendorForm.subscription_expires_at)
+        : new Date();
+    const effective = Number.isNaN(base.getTime()) || base < new Date() ? new Date() : base;
+    effective.setDate(effective.getDate() + 30);
+    editVendorForm.subscription_expires_at = effective.toISOString().slice(0, 10);
+    editVendorForm.subscription_status = 'active';
+}
+
+function submitVendorEdit() {
+    if (!editingVendor.value) return;
+
+    editVendorForm.put(editingVendor.value.updateUrl, {
+        preserveScroll: true,
+        onSuccess: () => {
+            editingVendor.value = null;
+        },
+    });
+}
+
+function deleteVendor(vendor) {
+    if (window.confirm(props.labels.deleteConfirm || 'Are you sure you want to delete this vendor?')) {
+        router.delete(vendor.deleteUrl, { preserveScroll: true });
+    }
 }
 
 function approveRenewal(renewal) {
@@ -55,7 +102,7 @@ function rejectRenewal(renewal) {
                         <th class="px-4 py-3">{{ labels.subscription }}</th>
                         <th class="px-4 py-3">{{ labels.remainingDays }}</th>
                         <th class="px-4 py-3">{{ labels.autoPublish }}</th>
-                        <th class="px-4 py-3">{{ labels.action }}</th>
+                        <th class="sticky right-0 z-10 border-l border-slate-200 bg-slate-50 px-4 py-3">{{ labels.action }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -79,10 +126,18 @@ function rejectRenewal(renewal) {
                         <td class="px-4 py-3 text-xs font-bold" :class="vendor.subscription?.canAutoPublish ? 'text-emerald-700' : 'text-amber-700'">
                             {{ vendor.subscription?.canAutoPublish ? labels.enabled : labels.restricted }}
                         </td>
-                        <td class="px-4 py-3">
-                            <button v-if="vendor.status.toLowerCase() !== 'approved'" type="button" class="font-bold text-emerald-700 hover:underline" @click="approve(vendor)">
-                                {{ labels.approve }}
-                            </button>
+                        <td class="sticky right-0 z-10 border-l border-slate-200 bg-white px-4 py-3">
+                            <div class="flex flex-wrap items-center gap-2 whitespace-nowrap">
+                                <button v-if="vendor.status.toLowerCase() !== 'approved'" type="button" class="rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-100" @click="approve(vendor)">
+                                    {{ labels.approve }}
+                                </button>
+                                <button type="button" class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-teal-800 hover:bg-slate-50" @click="openEditVendor(vendor)">
+                                    {{ labels.edit || 'Edit' }}
+                                </button>
+                                <button type="button" class="rounded-md border border-rose-300 bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700 hover:bg-rose-100" @click="deleteVendor(vendor)">
+                                    {{ labels.delete || 'Delete' }}
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 </tbody>
@@ -147,6 +202,79 @@ function rejectRenewal(renewal) {
             />
         </nav>
     </section>
+
+    <div
+        v-if="editingVendor"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+        role="dialog"
+        aria-modal="true"
+        @click.self="editingVendor = null"
+    >
+        <article class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+            <header class="mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
+                <h2 class="text-lg font-black text-slate-950">{{ labels.editVendorTitle || 'Edit vendor' }}</h2>
+                <button type="button" class="text-xs font-bold text-slate-600 hover:text-slate-900" @click="editingVendor = null">
+                    {{ labels.cancel || 'Cancel' }}
+                </button>
+            </header>
+            <form class="grid gap-3 text-xs" @submit.prevent="submitVendorEdit">
+                <label class="grid gap-1 font-bold text-slate-700">
+                    {{ labels.shop }}
+                    <input v-model="editVendorForm.shop_name" type="text" maxlength="255" required class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <span v-if="editVendorForm.errors.shop_name" class="text-rose-700">{{ editVendorForm.errors.shop_name }}</span>
+                </label>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <label class="grid gap-1 font-bold text-slate-700">
+                        {{ labels.user }}
+                        <input v-model="editVendorForm.user_name" type="text" maxlength="255" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <span v-if="editVendorForm.errors.user_name" class="text-rose-700">{{ editVendorForm.errors.user_name }}</span>
+                    </label>
+                    <label class="grid gap-1 font-bold text-slate-700">
+                        {{ labels.email }}
+                        <input v-model="editVendorForm.email" type="email" maxlength="255" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <span v-if="editVendorForm.errors.email" class="text-rose-700">{{ editVendorForm.errors.email }}</span>
+                    </label>
+                </div>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <label class="grid gap-1 font-bold text-slate-700">
+                        {{ labels.status }}
+                        <select v-model="editVendorForm.status" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                            <option value="pending">Pending</option>
+                            <option value="approved">Approved</option>
+                            <option value="rejected">Rejected</option>
+                        </select>
+                    </label>
+                    <label class="grid gap-1 font-bold text-slate-700">
+                        {{ labels.subscription }}
+                        <select v-model="editVendorForm.subscription_status" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                            <option value="active">Active</option>
+                            <option value="pending_renewal">Pending renewal</option>
+                            <option value="expired">Expired</option>
+                            <option value="rejected">Rejected</option>
+                        </select>
+                    </label>
+                </div>
+                <label class="grid gap-1 font-bold text-slate-700">
+                    {{ labels.expiresAt || 'Subscription expiry date' }}
+                    <div class="flex items-center gap-2">
+                        <input v-model="editVendorForm.subscription_expires_at" type="date" class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <button type="button" class="rounded-lg border border-teal-700 bg-teal-50 px-3 py-2 text-xs font-bold text-teal-800 hover:bg-teal-100" @click="extendThirtyDays">
+                            +30 days
+                        </button>
+                    </div>
+                    <span v-if="editVendorForm.errors.subscription_expires_at" class="text-rose-700">{{ editVendorForm.errors.subscription_expires_at }}</span>
+                </label>
+                <div class="mt-2 flex justify-end gap-2">
+                    <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 font-bold text-slate-700" @click="editingVendor = null">
+                        {{ labels.cancel || 'Cancel' }}
+                    </button>
+                    <button type="submit" :disabled="editVendorForm.processing" class="rounded-full bg-teal-800 px-5 py-2 font-extrabold text-white disabled:opacity-60">
+                        {{ labels.saveChanges || 'Save changes' }}
+                    </button>
+                </div>
+            </form>
+        </article>
+    </div>
 
     <div
         v-if="lightboxUrl"

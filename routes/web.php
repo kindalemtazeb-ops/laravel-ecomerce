@@ -205,6 +205,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // ðŸ“¦ á‹¨áŠ¦áˆ­á‹°áˆ­ áˆµá‰´á‰°áˆµáŠ• áˆˆáˆ›áˆ»áˆ»áˆ
     Route::put('/orders/{id}/status', [AdminOrderController::class, 'updateStatus'])->name('orders.updateStatus');
     Route::put('/orders/{order}/tracking', [AdminOrderController::class, 'updateTracking'])->name('orders.tracking.update');
+    Route::put('/orders/{order}', [AdminOrderController::class, 'update'])->name('orders.update');
+    Route::delete('/orders/{order}', [AdminOrderController::class, 'destroy'])->name('orders.destroy');
 
     // Admin Products Management & Approval
     Route::get('/products/create', [AdminProductController::class, 'create'])->name('products.create');
@@ -217,6 +219,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // Admin Vendors Approval Routes
     Route::get('/vendors', [AdminVendorController::class, 'index'])->name('vendors.index');
     Route::patch('/vendors/{id}/approve', [AdminVendorController::class, 'approve'])->name('vendors.approve');
+    Route::put('/vendors/{vendor}', [AdminVendorController::class, 'update'])->name('vendors.update');
+    Route::delete('/vendors/{vendor}', [AdminVendorController::class, 'destroy'])->name('vendors.destroy');
     Route::patch('/vendors/renewals/{renewal}/approve', [AdminVendorController::class, 'approveRenewal'])->name('vendors.renewals.approve');
     Route::patch('/vendors/renewals/{renewal}/reject', [AdminVendorController::class, 'rejectRenewal'])->name('vendors.renewals.reject');
 
@@ -231,6 +235,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         ->name('support-messages.read');
     Route::post('/support-messages/{supportMessage}/reply', [AdminSupportMessageController::class, 'reply'])
         ->name('support-messages.reply');
+    Route::put('/support-messages/{supportMessage}', [AdminSupportMessageController::class, 'update'])
+        ->name('support-messages.update');
+    Route::delete('/support-messages/{supportMessage}', [AdminSupportMessageController::class, 'destroy'])
+        ->name('support-messages.destroy');
 });
 
 // ==========================================

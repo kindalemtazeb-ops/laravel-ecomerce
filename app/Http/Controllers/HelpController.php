@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\SupportInquiryMail;
 use App\Models\SupportMessage;
 use App\Models\User;
+use App\Rules\ValidPersonName;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -40,7 +41,7 @@ class HelpController extends Controller
     public function send(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255', new ValidPersonName],
             'email' => ['required', 'string', 'email', 'max:255'],
             'account_type' => ['nullable', 'string', 'in:customer,vendor,visitor'],
             'subject' => ['required', 'string', 'max:160'],

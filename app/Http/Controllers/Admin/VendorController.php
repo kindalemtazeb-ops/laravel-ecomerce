@@ -3,11 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Models\Vendor;
 use App\Models\VendorSubscriptionRenewal;
+use App\Rules\ValidPersonName;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 
@@ -28,8 +32,13 @@ class VendorController extends Controller
                 'email' => $vendor->user?->email,
                 'transactionId' => $vendor->transaction_id,
                 'status' => ucfirst($vendor->status),
+                'rawStatus' => strtolower((string) $vendor->status),
+                'rawSubscriptionStatus' => strtolower((string) ($vendor->subscription_status ?: 'active')),
+                'subscriptionExpiresAt' => $vendor->subscription_expires_at?->format('Y-m-d') ?? '',
                 'subscription' => $vendor->subscriptionSummary(),
                 'approveUrl' => route('admin.vendors.approve', $vendor->id),
+                'updateUrl' => route('admin.vendors.update', $vendor->id),
+                'deleteUrl' => route('admin.vendors.destroy', $vendor->id),
             ]);
 
         $renewals = VendorSubscriptionRenewal::query()
@@ -70,6 +79,13 @@ class VendorController extends Controller
                 'restricted' => __('Requires approval'),
                 'action' => __('Action'),
                 'approve' => __('Approve vendor'),
+                'edit' => __('Edit'),
+                'delete' => __('Delete'),
+                'deleteConfirm' => __('Are you sure you want to delete this vendor? Their products will be detached from the store.'),
+                'saveChanges' => __('Save changes'),
+                'cancel' => __('Cancel'),
+                'editVendorTitle' => __('Edit vendor'),
+                'expiresAt' => __('Subscription expiry date'),
                 'renewalsTitle' => __('Monthly subscription renewals (500 ETB)'),
                 'viewScreenshot' => __('View full screenshot'),
                 'approveRenewal' => __('Approve (+30 days)'),
@@ -148,5 +164,72 @@ class VendorController extends Controller
         });
 
         return back()->with('success', __('Subscription renewal rejected.'));
+    }
+
+    public function update(Request $request, Vendor $vendor): RedirectResponse
+    {
+        $validated = $request->validate([
+            'shop_name' => ['required', 'string', 'max:255'],
+            'user_name' => ['nullable', 'string', 'max:255', new ValidPersonName],
+            'email' => ['nullable', 'string', 'email', 'max:255', Rule::unique(User::class, 'email')->ignore($vendor->user_id)],
+            'status' => ['required', 'string', 'in:pending,approved,rejected'],
+            'subscription_status' => ['required', 'string', 'in:active,pending_renewal,expired,rejected'],
+            'subscription_expires_at' => ['nullable', 'date'],
+        ]);
+
+        DB::transaction(function () use ($vendor, $validated): void {
+            $vendor->update([
+                'shop_name' => trim($validated['shop_name']),
+                'status' => $validated['status'],
+                'subscription_status' => $validated['subscription_status'],
+                'approved_at' => $validated['status'] === 'approved' ? ($vendor->approved_at ?? now()) : $vendor->approved_at,
+                'subscription_expires_at' => $validated['subscription_expires_at'] ?? $vendor->subscription_expires_at,
+            ]);
+
+            if ($vendor->user) {
+                $userUpdates = [
+                    'status' => $validated['status'],
+                ];
+                if (filled($validated['user_name'] ?? null)) {
+                    $userUpdates['name'] = trim((string) $validated['user_name']);
+                }
+                if (filled($validated['email'] ?? null)) {
+                    $userUpdates['email'] = strtolower(trim((string) $validated['email']));
+                }
+                $vendor->user->update($userUpdates);
+            }
+        });
+
+        return back()->with('success', __('Vendor updated successfully.'));
+    }
+
+    public function destroy(Vendor $vendor): RedirectResponse
+    {
+        $renewalPaths = $vendor->renewals()->pluck('screenshot_path')->filter()->all();
+        $profilePhoto = $vendor->profile_photo;
+
+        DB::transaction(function () use ($vendor): void {
+            $vendor->products()->update([
+                'vendor_id' => null,
+                'status' => 'pending',
+            ]);
+            $vendor->renewals()->delete();
+            $vendor->user?->update([
+                'role' => 'customer',
+                'status' => 'approved',
+            ]);
+            $vendor->delete();
+        });
+
+        foreach ($renewalPaths as $path) {
+            if (Storage::disk('public')->exists($path)) {
+                Storage::disk('public')->delete($path);
+            }
+        }
+        if ($profilePhoto && Storage::disk('public')->exists($profilePhoto)) {
+            Storage::disk('public')->delete($profilePhoto);
+        }
+
+        return back()->with('success', __('Vendor deleted successfully.'));
     }
 }

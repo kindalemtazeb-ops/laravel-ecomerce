@@ -7,12 +7,14 @@ use App\Mail\OrderStatusNotification;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Vendor;
+use App\Rules\ValidPhoneNumber;
 use App\Services\OrderTrackingService;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
@@ -53,6 +55,7 @@ class OrderController extends Controller
                 'email' => $order->user?->email,
                 'status' => ucfirst(strtolower($order->status)),
                 'paymentMethod' => $order->payment_method,
+                'transactionId' => $order->transaction_id,
                 'paymentScreenshotUrl' => $order->paymentScreenshotUrl(),
                 'paymentVerificationState' => $order->paymentVerificationState(),
                 'paymentVerificationLabel' => $order->paymentVerificationLabel(),
@@ -66,6 +69,8 @@ class OrderController extends Controller
                 'phone' => $order->phone,
                 'trackingUpdateUrl' => route('admin.orders.tracking.update', $order->id),
                 'statusUpdateUrl' => route('admin.orders.updateStatus', $order->id),
+                'updateUrl' => route('admin.orders.update', $order->id),
+                'deleteUrl' => route('admin.orders.destroy', $order->id),
                 'trackingUrl' => route('track-order.index', ['tracking_number' => $order->tracking_number]),
                 'items' => $order->items->map(static fn ($item): array => [
                     'id' => $item->id,
@@ -129,6 +134,12 @@ class OrderController extends Controller
                 'rejectionReason' => __('Rejection reason'),
                 'paymentStatus' => __('Update payment status'),
                 'saveStatus' => __('Save payment status'),
+                'editOrder' => __('Edit order'),
+                'deleteOrder' => __('Delete order'),
+                'deleteConfirm' => __('Are you sure you want to delete this order?'),
+                'saveChanges' => __('Save changes'),
+                'cancel' => __('Cancel'),
+                'paymentReference' => __('Payment reference / transaction ID'),
                 'empty' => __('No orders found.'),
                 'adminDashboard' => __('Admin dashboard'),
             ],
@@ -209,5 +220,67 @@ class OrderController extends Controller
         );
 
         return back()->with('success', __('Tracking update saved.'));
+    }
+
+    public function update(Request $request, Order $order, OrderTrackingService $trackingService): RedirectResponse
+    {
+        $validated = $request->validate([
+            'shipping_address' => ['required', 'string', 'max:255'],
+            'phone' => ['required', 'string', 'max:20', new ValidPhoneNumber($order->country)],
+            'transaction_id' => ['nullable', 'string', 'max:120', Rule::unique('orders', 'transaction_id')->ignore($order->id)],
+            'status' => ['required', 'string', 'in:Pending,Paid,Completed,Cancelled'],
+            'delivery_status' => ['required', 'string', Rule::in(OrderTrackingService::STATUSES)],
+            'current_location' => ['required', 'string', 'max:255'],
+        ]);
+
+        $order->update([
+            'shipping_address' => $validated['shipping_address'],
+            'phone' => $validated['phone'],
+            'transaction_id' => $validated['transaction_id'] ?? null,
+            'status' => $validated['status'],
+        ]);
+
+        if (
+            $order->delivery_status !== $validated['delivery_status']
+            || $order->current_location !== $validated['current_location']
+        ) {
+            $trackingService->recordUpdate(
+                $order,
+                $validated['delivery_status'],
+                $validated['current_location'],
+                __('Order details updated by admin.'),
+                $request->user(),
+            );
+        }
+
+        return back()->with('success', __('Order updated successfully.'));
+    }
+
+    public function destroy(Order $order): RedirectResponse
+    {
+        $screenshotPath = $order->payment_screenshot;
+
+        DB::transaction(function () use ($order): void {
+            $lockedOrder = Order::query()->with('items')->lockForUpdate()->findOrFail($order->id);
+            $isFinalized = $lockedOrder->delivery_status === 'Delivered'
+                || strtolower((string) $lockedOrder->status) === 'cancelled';
+
+            if (! $isFinalized) {
+                foreach ($lockedOrder->items as $item) {
+                    $product = Product::query()->lockForUpdate()->find($item->product_id);
+                    $product?->increment('stock', $item->quantity);
+                }
+            }
+
+            $lockedOrder->items()->delete();
+            $lockedOrder->trackingEvents()->delete();
+            $lockedOrder->delete();
+        });
+
+        if ($screenshotPath && Storage::disk('public')->exists($screenshotPath)) {
+            Storage::disk('public')->delete($screenshotPath);
+        }
+
+        return back()->with('success', __('Order deleted successfully.'));
     }
 }

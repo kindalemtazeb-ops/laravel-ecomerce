@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Rules\ValidPhoneNumber;
 use App\Services\VendorVerificationService;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
@@ -149,7 +150,7 @@ class VendorVerificationController extends Controller
                 'string',
                 Rule::in(array_column(config('countries.dial_codes', []), 'code')),
             ],
-            'phone' => ['required', 'string', 'regex:/^[0-9]{7,15}$/'],
+            'phone' => ['required', 'string', 'max:20', new ValidPhoneNumber($request->input('country_code'))],
         ]);
 
         $user->forceFill([

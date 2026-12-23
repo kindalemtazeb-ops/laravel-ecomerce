@@ -2,6 +2,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import AppLayout from '../Layouts/AppLayout.vue';
+import { isValidPersonName, isValidPhoneNumber } from '../utils/validation';
 
 defineOptions({ layout: AppLayout });
 
@@ -66,12 +67,27 @@ const addressPreview = computed(() => {
 const phonePreview = computed(() => form.phone.trim() || props.labels.notEntered);
 const selectedManualPayment = computed(() => props.manualPaymentMethods[form.payment_method] ?? null);
 const requiresScreenshot = computed(() => ['telebirr', 'cbe_birr', 'bank_transfer'].includes(form.payment_method));
+const clientNameError = computed(() => {
+    if (!form.recipient_name.trim()) return '';
+    return isValidPersonName(form.recipient_name)
+        ? ''
+        : 'Full name may only contain letters, spaces, apostrophes, or hyphens.';
+});
+const clientPhoneError = computed(() => {
+    if (!form.phone.trim()) return '';
+    return isValidPhoneNumber(form.phone, form.country)
+        ? ''
+        : `Enter a valid phone number for ${form.country || 'Ethiopia'}.`;
+});
 
 function formatPrice(price) {
     return currencyFormatter.value.format(Number(price));
 }
 
 function submitOrder() {
+    if (clientNameError.value || clientPhoneError.value) {
+        return;
+    }
     form.post(props.storeUrl, {
         preserveScroll: true,
         forceFormData: true,
@@ -122,17 +138,22 @@ function submitOrder() {
                                 <label for="recipient_name" class="mb-1 block text-xs font-semibold text-slate-600">
                                     {{ labels.recipientName }}
                                 </label>
-                                <input
-                                    id="recipient_name"
-                                    v-model="form.recipient_name"
-                                    type="text"
-                                    maxlength="120"
-                                    autocomplete="name"
-                                    :placeholder="labels.recipientNamePlaceholder"
-                                    required
-                                    class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-teal-700 focus:ring-teal-700"
-                                >
-                            </div>
+                                    <input
+                                        id="recipient_name"
+                                        v-model="form.recipient_name"
+                                        type="text"
+                                        maxlength="120"
+                                        autocomplete="name"
+                                        :placeholder="labels.recipientNamePlaceholder"
+                                        required
+                                        class="w-full rounded-xl border px-3 py-2 text-sm focus:border-teal-700 focus:ring-teal-700"
+                                        :class="form.errors.recipient_name || clientNameError ? 'border-red-300' : 'border-slate-200'"
+                                        :aria-invalid="Boolean(form.errors.recipient_name || clientNameError)"
+                                    >
+                                    <p v-if="form.errors.recipient_name || clientNameError" class="mt-1 text-xs text-red-700">
+                                        {{ form.errors.recipient_name || clientNameError }}
+                                    </p>
+                                </div>
                             <div>
                                 <label for="phone" class="mb-1 block text-xs font-semibold text-slate-600">
                                     {{ labels.phone }}
@@ -146,11 +167,11 @@ function submitOrder() {
                                     :placeholder="labels.phonePlaceholder"
                                     required
                                     class="w-full rounded-xl border px-3 py-2 text-sm focus:border-teal-700 focus:ring-teal-700"
-                                    :class="form.errors.phone ? 'border-red-300' : 'border-slate-200'"
-                                    :aria-invalid="Boolean(form.errors.phone)"
+                                    :class="form.errors.phone || clientPhoneError ? 'border-red-300' : 'border-slate-200'"
+                                    :aria-invalid="Boolean(form.errors.phone || clientPhoneError)"
                                 >
-                                <p v-if="form.errors.phone" class="mt-1 text-xs text-red-700">
-                                    {{ form.errors.phone }}
+                                <p v-if="form.errors.phone || clientPhoneError" class="mt-1 text-xs text-red-700">
+                                    {{ form.errors.phone || clientPhoneError }}
                                 </p>
                             </div>
                         </div>

@@ -37,6 +37,12 @@ const replyForm = useForm({
 });
 
 const selectedMessage = ref(null);
+const editingItem = ref(null);
+const editMessageForm = useForm({
+    subject: '',
+    reply_message: '',
+    is_read: false,
+});
 
 function filterByStatus(status) {
     router.get(props.urls.index, {
@@ -98,6 +104,31 @@ function submitReply() {
             replyForm.reset();
         },
     });
+}
+
+function openEditModal(item) {
+    editingItem.value = item;
+    editMessageForm.subject = item.subject ?? '';
+    editMessageForm.reply_message = item.replyMessage ?? '';
+    editMessageForm.is_read = Boolean(item.isRead);
+    editMessageForm.clearErrors();
+}
+
+function submitEdit() {
+    if (!editingItem.value) return;
+
+    editMessageForm.put(editingItem.value.updateUrl, {
+        preserveScroll: true,
+        onSuccess: () => {
+            editingItem.value = null;
+        },
+    });
+}
+
+function deleteMessage(item) {
+    if (window.confirm(props.labels.deleteConfirm || 'Are you sure you want to delete this support message?')) {
+        router.delete(item.deleteUrl, { preserveScroll: true });
+    }
 }
 </script>
 
@@ -180,7 +211,7 @@ function submitReply() {
                             <th class="px-5 py-3">{{ labels.subject }}</th>
                             <th class="px-5 py-3">{{ labels.status }}</th>
                             <th class="px-5 py-3">{{ labels.received }}</th>
-                            <th class="px-5 py-3 text-right">{{ labels.action }}</th>
+                            <th class="sticky right-0 z-10 border-l border-slate-200 bg-slate-50 px-5 py-3 text-right">{{ labels.action }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200">
@@ -232,7 +263,7 @@ function submitReply() {
                             <td class="whitespace-nowrap px-5 py-4 align-top text-xs text-slate-500">
                                 {{ item.createdAt }}
                             </td>
-                            <td class="whitespace-nowrap px-5 py-4 align-top text-right">
+                            <td class="sticky right-0 z-10 whitespace-nowrap border-l border-slate-200 bg-white px-5 py-4 align-top text-right">
                                 <div class="inline-flex items-center gap-2">
                                     <button
                                         type="button"
@@ -255,6 +286,20 @@ function submitReply() {
                                         @click="markMessageAsRead(item)"
                                     >
                                         {{ labels.markAsRead }}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-teal-800 transition hover:bg-slate-50"
+                                        @click="openEditModal(item)"
+                                    >
+                                        {{ labels.edit || 'Edit' }}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+                                        @click="deleteMessage(item)"
+                                    >
+                                        {{ labels.delete || 'Delete' }}
                                     </button>
                                 </div>
                             </td>
@@ -283,6 +328,47 @@ function submitReply() {
                 </Link>
             </footer>
         </section>
+
+        <div
+            v-if="editingItem"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+            role="dialog"
+            aria-modal="true"
+            @click.self="editingItem = null"
+        >
+            <article class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+                <header class="mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
+                    <h2 class="text-lg font-black text-slate-950">{{ labels.edit || 'Edit' }}</h2>
+                    <button type="button" class="text-xs font-bold text-slate-600 hover:text-slate-900" @click="editingItem = null">
+                        {{ labels.cancel || 'Cancel' }}
+                    </button>
+                </header>
+                <form class="grid gap-3 text-xs" @submit.prevent="submitEdit">
+                    <label class="grid gap-1 font-bold text-slate-700">
+                        {{ labels.subject }}
+                        <input v-model="editMessageForm.subject" type="text" maxlength="160" required class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <span v-if="editMessageForm.errors.subject" class="text-rose-700">{{ editMessageForm.errors.subject }}</span>
+                    </label>
+                    <label class="grid gap-1 font-bold text-slate-700">
+                        {{ labels.reply }}
+                        <textarea v-model="editMessageForm.reply_message" rows="4" maxlength="5000" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                        <span v-if="editMessageForm.errors.reply_message" class="text-rose-700">{{ editMessageForm.errors.reply_message }}</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 font-bold text-slate-700">
+                        <input v-model="editMessageForm.is_read" type="checkbox" class="rounded border-slate-300 text-teal-800">
+                        {{ labels.markAsReadLabel || 'Mark as read' }}
+                    </label>
+                    <div class="mt-2 flex justify-end gap-2">
+                        <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 font-bold text-slate-700" @click="editingItem = null">
+                            {{ labels.cancel || 'Cancel' }}
+                        </button>
+                        <button type="submit" :disabled="editMessageForm.processing" class="rounded-full bg-teal-800 px-5 py-2 font-extrabold text-white disabled:opacity-60">
+                            {{ labels.saveChanges || 'Save changes' }}
+                        </button>
+                    </div>
+                </form>
+            </article>
+        </div>
 
         <div
             v-if="selectedMessage"

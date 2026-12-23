@@ -1,5 +1,5 @@
 <script setup>
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import DashboardLayout from '../../Layouts/DashboardLayout.vue';
 
@@ -41,6 +41,15 @@ const searchForm = useForm({
     owner: props.owner,
 });
 const lightboxUrl = ref(null);
+const editingOrder = ref(null);
+const editOrderForm = useForm({
+    shipping_address: '',
+    phone: '',
+    transaction_id: '',
+    status: 'Pending',
+    delivery_status: 'Order Placed',
+    current_location: '',
+});
 const statusOptions = ['Pending', 'Paid', 'Completed', 'Cancelled'];
 const verificationBadgeClass = {
     approved: 'bg-emerald-100 text-emerald-800',
@@ -87,6 +96,34 @@ function approvePayment(order) {
 function rejectPayment(order) {
     statusForms[order.id].status = 'Cancelled';
     saveStatus(order);
+}
+
+function openEditOrder(order) {
+    editingOrder.value = order;
+    editOrderForm.shipping_address = order.shippingAddress ?? '';
+    editOrderForm.phone = order.phone ?? '';
+    editOrderForm.transaction_id = order.transactionId ?? '';
+    editOrderForm.status = order.status ?? 'Pending';
+    editOrderForm.delivery_status = order.deliveryStatus ?? 'Order Placed';
+    editOrderForm.current_location = order.currentLocation ?? '';
+    editOrderForm.clearErrors();
+}
+
+function submitOrderEdit() {
+    if (!editingOrder.value) return;
+
+    editOrderForm.put(editingOrder.value.updateUrl, {
+        preserveScroll: true,
+        onSuccess: () => {
+            editingOrder.value = null;
+        },
+    });
+}
+
+function deleteOrder(order) {
+    if (window.confirm(props.labels.deleteConfirm || 'Are you sure you want to delete this order?')) {
+        router.delete(order.deleteUrl, { preserveScroll: true });
+    }
 }
 </script>
 
@@ -138,7 +175,23 @@ function rejectPayment(order) {
                     <p class="mt-1 font-mono text-sm font-bold text-slate-800">{{ order.trackingNumber }}</p>
                     <p class="mt-1 text-xs text-slate-600">{{ labels.placed }} {{ order.createdAt }}</p>
                 </div>
-                <Link :href="order.trackingUrl" class="text-sm font-bold text-teal-800 underline">{{ labels.tracking }}</Link>
+                <div class="flex flex-wrap items-center gap-2">
+                    <Link :href="order.trackingUrl" class="text-sm font-bold text-teal-800 underline">{{ labels.tracking }}</Link>
+                    <button
+                        type="button"
+                        class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
+                        @click="openEditOrder(order)"
+                    >
+                        {{ labels.editOrder || 'Edit order' }}
+                    </button>
+                    <button
+                        type="button"
+                        class="rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                        @click="deleteOrder(order)"
+                    >
+                        {{ labels.deleteOrder || 'Delete order' }}
+                    </button>
+                </div>
             </header>
 
             <div class="grid gap-5 lg:grid-cols-2">
@@ -304,6 +357,67 @@ function rejectPayment(order) {
                 </button>
                 <img :src="lightboxUrl" alt="Payment proof" class="max-h-[78vh] w-auto rounded-lg object-contain">
             </div>
+        </div>
+
+        <div
+            v-if="editingOrder"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+            role="dialog"
+            aria-modal="true"
+            @click.self="editingOrder = null"
+        >
+            <article class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+                <header class="mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
+                    <h2 class="text-lg font-black text-slate-950">{{ labels.editOrder || 'Edit order' }} #{{ editingOrder.id }}</h2>
+                    <button type="button" class="text-xs font-bold text-slate-600 hover:text-slate-900" @click="editingOrder = null">
+                        {{ labels.cancel || 'Cancel' }}
+                    </button>
+                </header>
+                <form class="grid gap-3 text-xs" @submit.prevent="submitOrderEdit">
+                    <label class="grid gap-1 font-bold text-slate-700">
+                        {{ labels.shippingAddress }}
+                        <input v-model="editOrderForm.shipping_address" type="text" maxlength="255" required class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <span v-if="editOrderForm.errors.shipping_address" class="text-rose-700">{{ editOrderForm.errors.shipping_address }}</span>
+                    </label>
+                    <label class="grid gap-1 font-bold text-slate-700">
+                        {{ labels.phone }}
+                        <input v-model="editOrderForm.phone" type="tel" maxlength="20" required class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <span v-if="editOrderForm.errors.phone" class="text-rose-700">{{ editOrderForm.errors.phone }}</span>
+                    </label>
+                    <label class="grid gap-1 font-bold text-slate-700">
+                        {{ labels.paymentReference || 'Payment reference / transaction ID' }}
+                        <input v-model="editOrderForm.transaction_id" type="text" maxlength="120" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <span v-if="editOrderForm.errors.transaction_id" class="text-rose-700">{{ editOrderForm.errors.transaction_id }}</span>
+                    </label>
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <label class="grid gap-1 font-bold text-slate-700">
+                            {{ labels.status }}
+                            <select v-model="editOrderForm.status" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                                <option v-for="st in statusOptions" :key="st" :value="st">{{ st }}</option>
+                            </select>
+                        </label>
+                        <label class="grid gap-1 font-bold text-slate-700">
+                            {{ labels.deliveryStatus }}
+                            <select v-model="editOrderForm.delivery_status" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                                <option v-for="ds in deliveryStatuses" :key="ds" :value="ds">{{ ds }}</option>
+                            </select>
+                        </label>
+                    </div>
+                    <label class="grid gap-1 font-bold text-slate-700">
+                        {{ labels.currentLocation }}
+                        <input v-model="editOrderForm.current_location" type="text" maxlength="255" required class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <span v-if="editOrderForm.errors.current_location" class="text-rose-700">{{ editOrderForm.errors.current_location }}</span>
+                    </label>
+                    <div class="mt-2 flex justify-end gap-2">
+                        <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 font-bold text-slate-700" @click="editingOrder = null">
+                            {{ labels.cancel || 'Cancel' }}
+                        </button>
+                        <button type="submit" :disabled="editOrderForm.processing" class="rounded-full bg-teal-800 px-5 py-2 font-extrabold text-white disabled:opacity-60">
+                            {{ labels.saveChanges || 'Save changes' }}
+                        </button>
+                    </div>
+                </form>
+            </article>
         </div>
 
         <nav v-if="orders.links?.length > 3" class="flex flex-wrap justify-center gap-2" aria-label="Pagination">

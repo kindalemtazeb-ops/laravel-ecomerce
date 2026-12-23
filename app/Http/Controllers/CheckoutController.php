@@ -6,6 +6,8 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
+use App\Rules\ValidPersonName;
+use App\Rules\ValidPhoneNumber;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -135,15 +137,16 @@ class CheckoutController extends Controller
     {
         $manualPaymentMethods = $this->configuredManualPaymentMethods();
         $validated = $request->validate([
-            'recipient_name' => ['nullable', 'string', 'max:120'],
+            'recipient_name' => ['nullable', 'string', 'max:120', new ValidPersonName],
             'country' => ['nullable', 'string', 'max:80'],
             'city' => ['nullable', 'string', 'max:100'],
             'shipping_address' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string', 'max:20'],
+            'phone' => ['required', 'string', 'max:20', new ValidPhoneNumber($request->input('country'))],
             'payment_method' => [
                 'required',
                 Rule::in(array_merge(['chapa', 'telebirr', 'cash_on_delivery'], array_keys($manualPaymentMethods))),
             ],
+            'transaction_id' => ['nullable', 'string', 'max:120', Rule::unique('orders', 'transaction_id')],
             'payment_screenshot' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:4096'],
         ], [
             'shipping_address.required' => __('Enter a shipping address.'),
@@ -222,6 +225,7 @@ class CheckoutController extends Controller
                 'phone' => $validated['phone'],
                 'shipping_address' => $formattedAddress !== '' ? $formattedAddress : $validated['shipping_address'],
                 'payment_method' => $validated['payment_method'],
+                'transaction_id' => $validated['transaction_id'] ?? null,
                 'payment_screenshot' => $screenshotPath,
             ]);
 
