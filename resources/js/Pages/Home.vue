@@ -124,10 +124,7 @@ const dynamicSlideThemes = [
 ];
 
 const tileAccentBg = [
-    'bg-[#F3F4F6]',
-    'bg-[#FEF3C7]',
-    'bg-[#E0F2FE]',
-    'bg-[#FCE7F3]',
+    'bg-[#F7F8F8] dark:bg-slate-700/60',
 ];
 
 function normalizeImageSrc(src) {
@@ -375,6 +372,30 @@ function buildCardTiles(catSlug, matched, cIdx) {
     });
 }
 
+function pickUniqueCardProducts(candidates, limit = 4) {
+    const picked = [];
+    const seenKeys = new Set();
+    const leftovers = [];
+
+    for (const prod of candidates) {
+        const dedupeKey = `${(prod?.name || '').trim().toLowerCase()}|${normalizeImageSrc(prod?.image || '')}`;
+        if (!seenKeys.has(dedupeKey)) {
+            seenKeys.add(dedupeKey);
+            picked.push(prod);
+            if (picked.length === limit) return picked;
+        } else {
+            leftovers.push(prod);
+        }
+    }
+
+    for (const prod of leftovers) {
+        if (picked.length >= limit) break;
+        picked.push(prod);
+    }
+
+    return picked;
+}
+
 const quadCards = computed(() => {
     const prods = props.featuredProducts;
     const assignedProductIds = new Set();
@@ -392,7 +413,7 @@ const quadCards = computed(() => {
                 productBelongsToCategory(p, cat),
         );
 
-        const matched = [...directMatches, ...childMatches].slice(0, 4);
+        const matched = pickUniqueCardProducts([...directMatches, ...childMatches], 4);
         if (!matched.length) continue;
 
         for (const p of matched) {
@@ -494,11 +515,11 @@ const quadCards = computed(() => {
                         </div>
 
                         <div
-                            class="relative z-10 flex items-center justify-between border-t border-white/25 pt-3 text-xs font-extrabold"
+                            class="relative z-10 flex items-center justify-between border-t border-white/25 pt-3 text-xs font-extrabold transition-colors group-hover:text-amber-300"
                             :class="banner.style.footerText"
                         >
                             <span>{{ banner.badgeLabel }}</span>
-                            <svg class="h-4 w-4 transition group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <svg class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6" />
                             </svg>
                         </div>
@@ -537,25 +558,25 @@ const quadCards = computed(() => {
                 <section
                     v-for="card in quadCards"
                     :key="card.slug"
-                    class="flex flex-col justify-between rounded-xs border border-slate-200/90 bg-white p-5 shadow-2xs"
+                    class="flex flex-col justify-between rounded-xs border border-slate-200/90 bg-white p-4 shadow-2xs sm:p-5"
                 >
                     <div>
-                        <div class="mb-3 flex items-start justify-between gap-2">
-                            <h2 class="text-xl font-extrabold leading-snug text-slate-950">
+                        <Link
+                            :href="card.href"
+                            :aria-label="card.title"
+                            class="group mb-3 flex items-start justify-between gap-2 rounded-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+                        >
+                            <h2 class="text-lg font-extrabold leading-snug text-slate-950 transition-colors group-hover:text-teal-800 sm:text-xl">
                                 {{ card.title }}
                             </h2>
-                            <Link
-                                :href="card.href"
-                                class="mt-1 text-slate-600 hover:text-slate-950"
-                                :aria-label="card.title"
-                            >
+                            <span class="mt-1 shrink-0 text-slate-600 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-teal-800">
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6" />
                                 </svg>
-                            </Link>
-                        </div>
+                            </span>
+                        </Link>
 
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid grid-cols-2 gap-2.5">
                             <Link
                                 v-for="tile in card.tiles"
                                 :key="tile.key"
@@ -582,7 +603,7 @@ const quadCards = computed(() => {
                                 </div>
                                 <p
                                     v-if="tile.label"
-                                    class="mt-1.5 truncate text-xs font-medium text-slate-800 group-hover:text-[#C45500]"
+                                    class="mt-1.5 line-clamp-2 text-xs font-medium leading-snug text-slate-800 group-hover:text-[#C45500]"
                                 >
                                     {{ tile.label }}
                                 </p>
