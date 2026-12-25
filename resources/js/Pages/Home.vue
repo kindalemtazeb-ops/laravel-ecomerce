@@ -2,6 +2,7 @@
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import AppLayout from '../Layouts/AppLayout.vue';
+import { translate } from '../composables/useI18n';
 
 defineOptions({ layout: AppLayout });
 
@@ -228,9 +229,9 @@ const heroBanners = computed(() => {
 
                     slides.push({
                         id: `slide-${cat.slug}`,
-                        title: preset?.title ?? cat.name,
-                        subtitle: preset?.subtitle ?? `Shop ${cat.name.toLowerCase()}`,
-                        badgeLabel: preset?.badge ?? `Shop ${cat.name}`,
+                        title: preset?.title ? translate(preset.title) : cat.name,
+                        subtitle: preset?.subtitle ? translate(preset.subtitle) : translate('Shop :name', { name: cat.name }),
+                        badgeLabel: preset?.badge ? translate(preset.badge) : translate('Shop :name', { name: cat.name }),
                         href: `${props.shopUrl}?category=${encodeURIComponent(cat.slug)}`,
                         rawSrc,
                         image: rawSrc,
@@ -266,9 +267,9 @@ const heroBanners = computed(() => {
 
             slides.push({
                 id: `slide-${subSlug}`,
-                title: subPreset?.title ?? (sub.name || subSlug),
-                subtitle: subPreset?.subtitle ?? `Shop ${(sub.name || subSlug).toLowerCase()}`,
-                badgeLabel: subPreset?.badge ?? `Shop ${sub.name || subSlug}`,
+                title: subPreset?.title ? translate(subPreset.title) : (sub.name || subSlug),
+                subtitle: subPreset?.subtitle ? translate(subPreset.subtitle) : translate('Shop :name', { name: sub.name || subSlug }),
+                badgeLabel: subPreset?.badge ? translate(subPreset.badge) : translate('Shop :name', { name: sub.name || subSlug }),
                 href: `${props.shopUrl}?category=${encodeURIComponent(cat.slug)}&subcategory=${encodeURIComponent(subSlug)}`,
                 rawSrc: subRawSrc,
                 image: subRawSrc,
