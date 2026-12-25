@@ -1015,5 +1015,7 @@
     "Verification": "Verification",
     "Email verified": "Email verified",
     "Phone verified": "Phone verified",
-    "Not verified": "Not verified"
+    "Not verified": "Not verified",
+    "Mobile number verified. Continue with seller onboarding.": "Mobile number verified. Continue with seller onboarding.",
+    "Seller accounts still need to complete phone verification and seller setup.": "Seller accounts still need to complete phone verification and seller setup."
 }

@@ -30,10 +30,6 @@ class EnsureVendorVerificationComplete
             return redirect()->route('vendor.verification.phone');
         }
 
-        if (! $user->two_factor_verified) {
-            return redirect()->route('vendor.verification.two-factor');
-        }
-
         return $next($request);
     }
 }

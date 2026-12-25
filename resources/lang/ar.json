@@ -1015,5 +1015,7 @@
     "Verification": "التحقق",
     "Email verified": "تم التحقق من البريد",
     "Phone verified": "تم التحقق من الهاتف",
-    "Not verified": "غير موثق"
+    "Not verified": "غير موثق",
+    "Mobile number verified. Continue with seller onboarding.": "تم التحقق من رقم الجوال. تابع إعداد حساب البائع.",
+    "Seller accounts still need to complete phone verification and seller setup.": "ما زالت حسابات البائعين تحتاج إلى إكمال التحقق من الهاتف وإعداد حساب البائع."
 }

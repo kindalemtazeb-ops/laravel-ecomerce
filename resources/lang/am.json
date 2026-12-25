@@ -1015,5 +1015,7 @@
     "Verification": "ማረጋገጫ",
     "Email verified": "ኢሜይል ተረጋግጧል",
     "Phone verified": "ስልክ ተረጋግጧል",
-    "Not verified": "አልተረጋገጠም"
+    "Not verified": "አልተረጋገጠም",
+    "Mobile number verified. Continue with seller onboarding.": "የሞባይል ቁጥርዎ ተረጋግጧል። ወደ ሻጭ ምዝገባ ይቀጥሉ።",
+    "Seller accounts still need to complete phone verification and seller setup.": "የሻጭ መለያዎች አሁንም የስልክ ማረጋገጫን እና የሻጭ ማዋቀር ሂደቱን ማጠናቀቅ አለባቸው።"
 }

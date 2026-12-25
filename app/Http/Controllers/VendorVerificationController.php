@@ -123,7 +123,7 @@ class VendorVerificationController extends Controller
         }
 
         if ($user->vendor_phone_verified_at) {
-            return redirect()->route('vendor.verification.two-factor');
+            return redirect()->route('vendor.onboarding.welcome');
         }
 
         return view('vendor.verification.phone', [
@@ -142,7 +142,7 @@ class VendorVerificationController extends Controller
         }
 
         if ($user->vendor_phone_verified_at) {
-            return redirect()->route('vendor.verification.two-factor');
+            return redirect()->route('vendor.onboarding.welcome');
         }
 
         $validated = $request->validate([
@@ -201,7 +201,7 @@ class VendorVerificationController extends Controller
         }
 
         if ($user->vendor_phone_verified_at) {
-            return redirect()->route('vendor.verification.two-factor');
+            return redirect()->route('vendor.onboarding.welcome');
         }
 
         if (! $user->vendor_phone_number) {
@@ -236,10 +236,14 @@ class VendorVerificationController extends Controller
             ]);
         }
 
-        $user->forceFill(['vendor_phone_verified_at' => now()])->save();
+        $user->forceFill([
+            'vendor_phone_verified_at' => now(),
+            'two_factor_verified' => true,
+            'two_factor_method' => $user->two_factor_method ?: 'mobile',
+        ])->save();
 
-        return redirect()->route('vendor.verification.two-factor')
-            ->with('success', __('Mobile number verified. Enroll a 2-Step Verification method.'));
+        return redirect()->route('vendor.onboarding.welcome')
+            ->with('success', __('Mobile number verified. Continue with seller onboarding.'));
     }
 
     public function resendPhoneCode(Request $request, VendorVerificationService $verification): RedirectResponse
@@ -490,10 +494,6 @@ class VendorVerificationController extends Controller
 
         if (! $user->vendor_phone_verified_at) {
             return redirect()->route('vendor.verification.phone');
-        }
-
-        if (! $user->two_factor_verified) {
-            return redirect()->route('vendor.verification.two-factor');
         }
 
         return redirect()->route('vendor.onboarding.welcome');

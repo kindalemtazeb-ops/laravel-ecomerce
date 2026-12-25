@@ -1015,5 +1015,7 @@
     "Verification": "ምርግጋጽ",
     "Email verified": "ኢመይል ተረጋጊጹ",
     "Phone verified": "ስልኪ ተረጋጊጹ",
-    "Not verified": "ኣይተረጋገጸን"
+    "Not verified": "ኣይተረጋገጸን",
+    "Mobile number verified. Continue with seller onboarding.": "ቁጽሪ ሞባይል ተረጋጊጹ። ምዝገባ ሸያጢ ቀጽሉ።",
+    "Seller accounts still need to complete phone verification and seller setup.": "ናይ ሸያጢ ሕሳባት ሕጂውን ናይ ስልኪ ምርግጋጽን ናይ ሸያጢ ምድላውን ክዛዘም ኣለዎም።"
 }

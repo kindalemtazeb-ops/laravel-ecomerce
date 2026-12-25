@@ -142,24 +142,11 @@ class VendorVerificationFlowTest extends TestCase
             ->assertDontSee($phoneCode);
 
         $this->post(route('vendor.verification.phone-code.verify'), ['code' => $phoneCode])
-            ->assertRedirect(route('vendor.verification.two-factor', absolute: false));
-
-        $this->post(route('vendor.verification.two-factor.choose'), ['method' => 'mobile'])
-            ->assertRedirect(route('vendor.verification.two-factor-mobile', absolute: false))
-            ->assertSessionMissing('vendor_otp_preview');
-
-        $twoFactorCode = $this->extractLatestSentSmsCode('+251911223344');
-
-        $this->get(route('vendor.verification.two-factor-mobile'))
-            ->assertOk()
-            ->assertDontSee('Local SMS test code:')
-            ->assertDontSee($twoFactorCode);
-
-        $this->post(route('vendor.verification.two-factor-mobile.verify'), ['code' => $twoFactorCode])
             ->assertRedirect(route('vendor.onboarding.welcome', absolute: false));
 
+        $this->assertNotNull($user->fresh()->vendor_phone_verified_at);
         $this->assertTrue($user->fresh()->two_factor_verified);
-        Http::assertSentCount(2);
+        Http::assertSentCount(1);
     }
 
     public function test_phone_verification_lists_and_accepts_all_configured_country_codes_with_ethiopia_default(): void
@@ -330,11 +317,6 @@ class VendorVerificationFlowTest extends TestCase
         $user->forceFill(['vendor_phone_verified_at' => now()])->save();
 
         $this->get(route('vendor.payment'))
-            ->assertRedirect(route('vendor.verification.two-factor', absolute: false));
-
-        $user->forceFill(['two_factor_verified' => true])->save();
-
-        $this->get(route('vendor.payment'))
             ->assertRedirect(route('vendor.onboarding.welcome', absolute: false));
 
         $this->get(route('vendor.dashboard'))
@@ -432,7 +414,7 @@ class VendorVerificationFlowTest extends TestCase
         $this->assertSame($emailCode, $smsCode);
 
         $this->post(route('vendor.verification.phone-code.verify'), ['code' => $emailCode])
-            ->assertRedirect(route('vendor.verification.two-factor', absolute: false));
+            ->assertRedirect(route('vendor.onboarding.welcome', absolute: false));
 
         $this->assertNotNull($user->fresh()->vendor_phone_verified_at);
     }

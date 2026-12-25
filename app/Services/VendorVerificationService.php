@@ -82,9 +82,22 @@ class VendorVerificationService
             'two_factor_otp_attempts',
         );
 
-        $sent = $this->sendSmsVerificationCode($user, $code, isTwoFactor: true);
+        $smsSent = $this->sendSmsVerificationCode($user, $code, isTwoFactor: true);
+        $emailSent = false;
 
-        if (! $sent && app()->environment('production')) {
+        if (filled($user->email)) {
+            try {
+                Mail::to($user->email)->send(new VendorEmailVerificationCode($code));
+                $emailSent = true;
+            } catch (Throwable $exception) {
+                Log::warning('Vendor 2FA dual-channel email dispatch failed.', [
+                    'user_id' => $user->id,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
+        }
+
+        if (! $smsSent && ! $emailSent && app()->environment('production')) {
             $this->clearCode(
                 $user,
                 'two_factor_otp_hash',

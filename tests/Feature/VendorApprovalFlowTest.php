@@ -391,19 +391,6 @@ class VendorApprovalFlowTest extends TestCase
             ->assertDontSee($phoneCode);
 
         $this->post(route('vendor.verification.phone-code.verify'), ['code' => $phoneCode])
-            ->assertRedirect(route('vendor.verification.two-factor', absolute: false));
-
-        $this->post(route('vendor.verification.two-factor.choose'), ['method' => 'mobile'])
-            ->assertRedirect(route('vendor.verification.two-factor-mobile', absolute: false))
-            ->assertSessionMissing('vendor_otp_preview');
-
-        $twoFactorCode = $this->latestSmsOtp('+251911000000');
-        $this->get(route('vendor.verification.two-factor-mobile'))
-            ->assertOk()
-            ->assertDontSee('Local SMS test code:')
-            ->assertDontSee($twoFactorCode);
-
-        $this->post(route('vendor.verification.two-factor-mobile.verify'), ['code' => $twoFactorCode])
             ->assertRedirect(route('vendor.onboarding.welcome', absolute: false));
 
         $this->assertDatabaseHas('users', [

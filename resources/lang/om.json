@@ -1015,5 +1015,7 @@
     "Verification": "Mirkaneessa",
     "Email verified": "Imeeliin mirkanaa'eera",
     "Phone verified": "Bilbilli mirkanaa'eera",
-    "Not verified": "Hin mirkanoofne"
+    "Not verified": "Hin mirkanoofne",
+    "Mobile number verified. Continue with seller onboarding.": "Lakkoofsi moobaayilii mirkanaa'eera. Galmee gurguraa itti fufaa.",
+    "Seller accounts still need to complete phone verification and seller setup.": "Herregonni gurgurtaa mirkaneessa bilbilaa fi qindaa'ina gurgurtaa xumuruu qabu."
 }
