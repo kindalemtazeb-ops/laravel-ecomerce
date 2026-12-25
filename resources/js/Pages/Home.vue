@@ -603,7 +603,7 @@ const quadCards = computed(() => {
                         :href="card.href"
                         class="mt-4 inline-block text-xs font-semibold text-[#007185] hover:text-[#C7511F] hover:underline"
                     >
-                        {{ labels.shopNow || 'Shop now' }}
+                        {{ labels.shopNow || $t('Shop now') }}
                     </Link>
                 </section>
             </div>

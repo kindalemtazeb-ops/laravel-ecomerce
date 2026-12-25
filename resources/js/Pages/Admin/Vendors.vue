@@ -91,7 +91,7 @@ function rejectRenewal(renewal) {
         <h1 class="text-2xl font-black text-slate-950">{{ labels.pageTitle }}</h1>
         <div v-if="vendors.data.length" class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
             <table class="w-full min-w-[700px] text-left text-sm">
-                <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 whitespace-normal">
                     <tr>
                         <th class="px-4 py-3">#</th>
                         <th class="px-4 py-3">{{ labels.shop }}</th>
@@ -198,7 +198,7 @@ function rejectRenewal(renewal) {
                 class="rounded-lg border px-3 py-2 text-sm font-semibold"
                 :class="link.active ? 'border-teal-800 bg-teal-800 text-white' : 'border-slate-300 bg-white text-slate-700'"
                 :aria-disabled="!link.url"
-                v-html="link.label"
+                v-html="$t(link.label)"
             />
         </nav>
     </section>

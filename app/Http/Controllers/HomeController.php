@@ -376,9 +376,9 @@ class HomeController extends Controller
                 'image' => $product->imageUrl(),
                 'vendor' => $product->vendor?->shop_name ?? __('HabeshaCart store'),
                 'category_id' => $product->category_id,
-                'category' => $product->category?->name,
+                'category' => $product->category ? __($product->category->name) : null,
                 'category_slug' => $product->category?->slug,
-                'parent_category' => $product->category?->parent?->name,
+                'parent_category' => $product->category?->parent ? __($product->category->parent->name) : null,
                 'parent_category_slug' => $product->category?->parent?->slug,
                 'price' => $product->price,
                 'stock' => $product->stock,
@@ -393,11 +393,11 @@ class HomeController extends Controller
                 ->values()
                 ->map(static fn (Category $category): array => [
                     'id' => $category->id,
-                    'name' => $category->name,
+                    'name' => __($category->name),
                     'slug' => $category->slug,
                     'children' => $category->children->map(static fn (Category $subcategory): array => [
                         'id' => $subcategory->id,
-                        'name' => $subcategory->name,
+                        'name' => __($subcategory->name),
                         'slug' => $subcategory->slug,
                     ])->values()->all(),
                 ])
@@ -436,6 +436,7 @@ class HomeController extends Controller
                     'inStock' => __('In stock'),
                     'outOfStock' => __('Out of stock'),
                     'sponsored' => __('Sponsored'),
+                    'shopNow' => __('Shop now'),
                 ],
             ]);
         }

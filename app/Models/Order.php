@@ -105,7 +105,7 @@ class Order extends Model
         static::creating(function (Order $order): void {
             $order->tracking_number ??= static::generateTrackingNumber();
             $order->delivery_status ??= 'Order Placed';
-            $order->current_location ??= 'Order Processing Center';
+            $order->current_location ??= __('Order Processing Center');
         });
 
         static::created(function (Order $order): void {

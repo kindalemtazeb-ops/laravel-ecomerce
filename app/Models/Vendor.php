@@ -104,7 +104,7 @@ class Vendor extends Model
             'status' => $statusLabel,
             'billingCycle' => __('Monthly (30 days)'),
             'amountEtb' => $amountEtb,
-            'expiresAt' => $expiresAt->format('M d, Y'),
+            'expiresAt' => $expiresAt->locale(app()->getLocale())->translatedFormat('M d, Y'),
             'remainingDays' => max(0, $remainingDays),
             'remainingLabel' => $remainingLabel,
             'canAutoPublish' => ! $isExpired,

@@ -190,7 +190,7 @@ function deleteProduct(product) {
 
         <div v-if="viewMode === 'all' && products.data.length" class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
             <table class="w-full min-w-[780px] text-left text-sm">
-                <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 whitespace-normal">
                     <tr>
                         <th class="px-4 py-3">{{ labels.name }}</th>
                         <th class="px-4 py-3">{{ labels.vendor }}</th>
@@ -271,7 +271,7 @@ function deleteProduct(product) {
                 class="rounded-lg border px-3 py-2 text-sm font-semibold"
                 :class="link.active ? 'border-teal-800 bg-teal-800 text-white' : 'border-slate-300 bg-white text-slate-700'"
                 :aria-disabled="!link.url"
-                v-html="link.label"
+                v-html="$t(link.label)"
             />
         </nav>
     </section>

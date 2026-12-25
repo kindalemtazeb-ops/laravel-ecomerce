@@ -182,8 +182,8 @@ class OrderController extends Controller
         if ($nextStatus === 'Paid' && in_array($order->delivery_status, ['Pending Payment', 'Order Placed', null, ''], true)) {
             $trackingService->recordUpdate(
                 $order,
-                'Payment Approved',
-                $order->current_location ?: 'Order Processing Center',
+                __('Payment Approved'),
+                $order->current_location ?: __('Order Processing Center'),
                 __('Payment verified and approved by admin.'),
                 $request->user(),
             );

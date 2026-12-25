@@ -177,7 +177,7 @@ function saveTracking(order) {
                 class="rounded-lg border px-3 py-2 text-sm font-semibold"
                 :class="link.active ? 'border-teal-800 bg-teal-800 text-white' : 'border-slate-300 bg-white text-slate-700'"
                 :aria-disabled="!link.url"
-                v-html="link.label"
+                v-html="$t(link.label)"
             />
         </nav>
     </section>
