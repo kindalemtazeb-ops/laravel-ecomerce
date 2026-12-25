@@ -399,72 +399,57 @@ function pickUniqueCardProducts(candidates, limit = 4) {
 const quadCards = computed(() => {
     const prods = props.featuredProducts;
     const assignedProductIds = new Set();
+    const seenCardSlugs = new Set();
     const cards = [];
     let cardIdx = 0;
 
     for (const cat of allCategories.value) {
-        const directMatches = prods.filter(
-            (p) => !assignedProductIds.has(p.id) && (p?.category_slug || '').toLowerCase().trim() === cat.slug.toLowerCase(),
-        );
-        const childMatches = prods.filter(
-            (p) =>
-                !assignedProductIds.has(p.id) &&
-                (p?.category_slug || '').toLowerCase().trim() !== cat.slug.toLowerCase() &&
-                productBelongsToCategory(p, cat),
-        );
-
-        const matched = pickUniqueCardProducts([...directMatches, ...childMatches], 4);
-        if (!matched.length) continue;
-
-        for (const p of matched) {
-            assignedProductIds.add(p.id);
-        }
-
-        cards.push({
-            slug: cat.slug,
-            title: cat.name,
-            href: `${props.shopUrl}?category=${encodeURIComponent(cat.slug)}`,
-            tiles: buildCardTiles(cat.slug, matched, cardIdx++),
-        });
-
-        for (const sub of cat.children || []) {
-            const subSlug = (sub?.slug || '').trim();
-            if (!subSlug) continue;
-
-            const subMatches = prods.filter(
-                (p) => !assignedProductIds.has(p.id) && (p?.category_slug || '').toLowerCase().trim() === subSlug.toLowerCase(),
+        if (!seenCardSlugs.has(cat.slug)) {
+            const directMatches = prods.filter(
+                (p) => !assignedProductIds.has(p.id) && (p?.category_slug || '').toLowerCase().trim() === cat.slug.toLowerCase(),
             );
+            const fallbackChildMatches = directMatches.length
+                ? []
+                : prods.filter(
+                      (p) => !assignedProductIds.has(p.id) && productBelongsToCategory(p, cat),
+                  );
 
-            for (let offset = 0; offset < subMatches.length; offset += 4) {
-                const chunk = subMatches.slice(offset, offset + 4);
-                for (const p of chunk) {
+            const matched = pickUniqueCardProducts([...directMatches, ...fallbackChildMatches], 4);
+            if (matched.length) {
+                for (const p of matched) {
                     assignedProductIds.add(p.id);
                 }
+                seenCardSlugs.add(cat.slug);
 
                 cards.push({
-                    slug: `${subSlug}-${offset}`,
-                    title: sub.name || subSlug,
-                    href: `${props.shopUrl}?category=${encodeURIComponent(cat.slug)}&subcategory=${encodeURIComponent(subSlug)}`,
-                    tiles: buildCardTiles(subSlug, chunk, cardIdx++),
+                    slug: cat.slug,
+                    title: cat.name,
+                    href: `${props.shopUrl}?category=${encodeURIComponent(cat.slug)}`,
+                    tiles: buildCardTiles(cat.slug, matched, cardIdx++),
                 });
             }
         }
 
-        const remainingParentMatches = prods.filter(
-            (p) => !assignedProductIds.has(p.id) && productBelongsToCategory(p, cat),
-        );
+        for (const sub of cat.children || []) {
+            const subSlug = (sub?.slug || '').trim();
+            if (!subSlug || seenCardSlugs.has(subSlug)) continue;
 
-        for (let offset = 0; offset < remainingParentMatches.length; offset += 4) {
-            const chunk = remainingParentMatches.slice(offset, offset + 4);
-            for (const p of chunk) {
+            const subMatches = prods.filter(
+                (p) => !assignedProductIds.has(p.id) && (p?.category_slug || '').toLowerCase().trim() === subSlug.toLowerCase(),
+            );
+            const matchedSub = pickUniqueCardProducts(subMatches, 4);
+            if (!matchedSub.length) continue;
+
+            for (const p of matchedSub) {
                 assignedProductIds.add(p.id);
             }
+            seenCardSlugs.add(subSlug);
 
             cards.push({
-                slug: `${cat.slug}-more-${offset}`,
-                title: cat.name,
-                href: `${props.shopUrl}?category=${encodeURIComponent(cat.slug)}`,
-                tiles: buildCardTiles(cat.slug, chunk, cardIdx++),
+                slug: subSlug,
+                title: sub.name || subSlug,
+                href: `${props.shopUrl}?category=${encodeURIComponent(cat.slug)}&subcategory=${encodeURIComponent(subSlug)}`,
+                tiles: buildCardTiles(subSlug, matchedSub, cardIdx++),
             });
         }
     }
