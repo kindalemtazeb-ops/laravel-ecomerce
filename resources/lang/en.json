@@ -1002,5 +1002,18 @@
     "CBE payment instructions": "CBE payment instructions",
     "Selected payment screenshot preview": "Selected payment screenshot preview",
     "Back to cart": "Back to cart",
-    "Upload a payment screenshot proof.": "Upload a payment screenshot proof."
+    "Upload a payment screenshot proof.": "Upload a payment screenshot proof.",
+    "Enter your local or international number (e.g. 0919967772 or +251919967772).": "Enter your local or international number (e.g. 0919967772 or +251919967772).",
+    "OTP delivery channel": "OTP delivery channel",
+    "Both Email & SMS (Recommended)": "Both Email & SMS (Recommended)",
+    "Mobile SMS only": "Mobile SMS only",
+    "Email only": "Email only",
+    "A verification code has been sent to your email.": "A verification code has been sent to your email.",
+    "Email + Mobile OTP": "Email + Mobile OTP",
+    "Mobile OTP": "Mobile OTP",
+    "Email OTP": "Email OTP",
+    "Verification": "Verification",
+    "Email verified": "Email verified",
+    "Phone verified": "Phone verified",
+    "Not verified": "Not verified"
 }

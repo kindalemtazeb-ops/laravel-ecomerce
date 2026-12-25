@@ -1002,5 +1002,18 @@
     "CBE payment instructions": "መምርሒ ክፍሊት CBE",
     "Selected payment screenshot preview": "ቅድመ-ምርኣይ ዝተመርጸ ስክሪንሾት ክፍሊት",
     "Back to cart": "ናብ ዓረብያ ተመለስ",
-    "Upload a payment screenshot proof.": "ስክሪንሾት መረጋገጺ ክፍሊት ስቐሉ።"
+    "Upload a payment screenshot proof.": "ስክሪንሾት መረጋገጺ ክፍሊት ስቐሉ።",
+    "Enter your local or international number (e.g. 0919967772 or +251919967772).": "ናይ ከባቢ ወይ ዓለምለኻዊ ቁጽሪ ስልክኹም ኣእትዉ (ንኣብነት 0919967772 ወይ +251919967772)።",
+    "OTP delivery channel": "መገዲ ምልኣኽ OTP",
+    "Both Email & SMS (Recommended)": "ኢመይልን ኤስኤምኤስን ክልቲኦም (ዝምከር)",
+    "Mobile SMS only": "ሞባይል ኤስኤምኤስ ጥራይ",
+    "Email only": "ኢመይል ጥራይ",
+    "A verification code has been sent to your email.": "ኮድ መረጋገጺ ናብ ኢመይልኩም ተላኢኹ ኣሎ።",
+    "Email + Mobile OTP": "ኢመይል + ሞባይል OTP",
+    "Mobile OTP": "ሞባይል OTP",
+    "Email OTP": "ኢመይል OTP",
+    "Verification": "ምርግጋጽ",
+    "Email verified": "ኢመይል ተረጋጊጹ",
+    "Phone verified": "ስልኪ ተረጋጊጹ",
+    "Not verified": "ኣይተረጋገጸን"
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Rules\ValidPhoneNumber;
+use App\Services\SmsService;
 use App\Services\VendorVerificationService;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
@@ -132,7 +133,7 @@ class VendorVerificationController extends Controller
         ]);
     }
 
-    public function sendPhoneCode(Request $request, VendorVerificationService $verification): RedirectResponse
+    public function sendPhoneCode(Request $request, VendorVerificationService $verification, SmsService $sms): RedirectResponse
     {
         $user = $this->vendor($request);
 
@@ -151,7 +152,11 @@ class VendorVerificationController extends Controller
                 Rule::in(array_column(config('countries.dial_codes', []), 'code')),
             ],
             'phone' => ['required', 'string', 'max:20', new ValidPhoneNumber($request->input('country_code'))],
+            'channel' => ['nullable', 'string', Rule::in(['both', 'sms', 'email'])],
         ]);
+
+        $channel = $validated['channel'] ?? 'both';
+        $normalizedE164 = $sms->normalizePhoneNumber($validated['phone'], $validated['country_code']);
 
         $user->forceFill([
             'vendor_phone_country_code' => $validated['country_code'],
@@ -168,7 +173,10 @@ class VendorVerificationController extends Controller
             'two_factor_otp_attempts' => 0,
         ])->save();
 
-        $code = $verification->issuePhoneCode($user);
+        $request->session()->put('vendor_phone_channel', $channel);
+        $request->session()->put('vendor_phone_e164', $normalizedE164);
+
+        $code = $verification->issuePhoneCode($user, $channel);
 
         if ($code === null) {
             return back()->withErrors([
@@ -176,11 +184,15 @@ class VendorVerificationController extends Controller
             ]);
         }
 
+        $flashMessage = $channel === 'email'
+            ? __('A verification code has been sent to your email.')
+            : __('A verification code has been sent to your mobile number.');
+
         return redirect()->route('vendor.verification.phone-code')
-            ->with('success', __('A verification code has been sent to your mobile number.'));
+            ->with('success', $flashMessage);
     }
 
-    public function showPhoneCode(Request $request): View|RedirectResponse
+    public function showPhoneCode(Request $request, SmsService $sms): View|RedirectResponse
     {
         $user = $this->vendor($request);
 
@@ -196,8 +208,12 @@ class VendorVerificationController extends Controller
             return redirect()->route('vendor.verification.phone');
         }
 
+        $e164 = $sms->normalizePhoneNumber((string) $user->vendor_phone_number, $user->vendor_phone_country_code);
+
         return view('vendor.verification.phone-code', [
-            'phone' => $user->vendor_phone_country_code.' '.$user->vendor_phone_number,
+            'phone' => $e164 ?: ($user->vendor_phone_country_code.' '.$user->vendor_phone_number),
+            'email' => $user->email,
+            'channel' => (string) $request->session()->get('vendor_phone_channel', 'both'),
         ]);
     }
 
@@ -238,7 +254,13 @@ class VendorVerificationController extends Controller
             return redirect()->route('vendor.verification.phone');
         }
 
-        $code = $verification->issuePhoneCode($user);
+        $channel = (string) $request->input('channel', $request->session()->get('vendor_phone_channel', 'both'));
+        if (! in_array($channel, ['both', 'sms', 'email'], true)) {
+            $channel = 'both';
+        }
+        $request->session()->put('vendor_phone_channel', $channel);
+
+        $code = $verification->issuePhoneCode($user, $channel);
 
         if ($code === null) {
             return back()->withErrors([

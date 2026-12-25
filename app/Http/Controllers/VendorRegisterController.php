@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Models\Vendor;
 use App\Rules\ValidPersonName;
+use App\Services\SmsService;
 use App\Services\VendorVerificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -112,11 +113,25 @@ class VendorRegisterController extends Controller
         }
 
         DB::transaction(function () use ($user, $validated) {
+            $sms = app(SmsService::class);
+            $phoneE164 = filled($user->vendor_phone_number)
+                ? $sms->normalizePhoneNumber((string) $user->vendor_phone_number, $user->vendor_phone_country_code)
+                : null;
+            $verificationMethod = match (true) {
+                $user->email_verified_at !== null && $user->vendor_phone_verified_at !== null => 'both',
+                $user->vendor_phone_verified_at !== null => 'sms',
+                $user->email_verified_at !== null => 'email',
+                default => null,
+            };
+
             Vendor::updateOrCreate(
                 ['user_id' => $user->id],
                 [
                     'shop_name' => $user->name,
                     'transaction_id' => $validated['transaction_id'],
+                    'phone_e164' => $phoneE164 ?: null,
+                    'country_code' => $user->vendor_phone_country_code,
+                    'verification_method' => $verificationMethod,
                     'status' => 'pending',
                 ]
             );

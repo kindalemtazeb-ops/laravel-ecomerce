@@ -1002,5 +1002,18 @@
     "CBE payment instructions": "تعليمات الدفع عبر البنك التجاري الإثيوبي (CBE)",
     "Selected payment screenshot preview": "معاينة لقطة شاشة الدفع المحددة",
     "Back to cart": "العودة إلى السلة",
-    "Upload a payment screenshot proof.": "يرجى رفع لقطة شاشة لإثبات الدفع."
+    "Upload a payment screenshot proof.": "يرجى رفع لقطة شاشة لإثبات الدفع.",
+    "Enter your local or international number (e.g. 0919967772 or +251919967772).": "أدخل رقمك المحلي أو الدولي (مثل 0919967772 أو +251919967772).",
+    "OTP delivery channel": "قناة إرسال رمز التحقق",
+    "Both Email & SMS (Recommended)": "البريد الإلكتروني والرسائل النصية معًا (موصى به)",
+    "Mobile SMS only": "رسائل الجوال النصية فقط",
+    "Email only": "البريد الإلكتروني فقط",
+    "A verification code has been sent to your email.": "تم إرسال رمز التحقق إلى بريدك الإلكتروني.",
+    "Email + Mobile OTP": "البريد + رمز الجوال",
+    "Mobile OTP": "رمز الجوال",
+    "Email OTP": "رمز البريد",
+    "Verification": "التحقق",
+    "Email verified": "تم التحقق من البريد",
+    "Phone verified": "تم التحقق من الهاتف",
+    "Not verified": "غير موثق"
 }

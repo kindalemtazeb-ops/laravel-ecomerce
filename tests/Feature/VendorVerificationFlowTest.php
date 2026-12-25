@@ -4,12 +4,14 @@ namespace Tests\Feature;
 
 use App\Mail\VendorEmailVerificationCode;
 use App\Models\User;
+use App\Models\Vendor;
 use App\Services\SmsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class VendorVerificationFlowTest extends TestCase
@@ -391,5 +393,80 @@ class VendorVerificationFlowTest extends TestCase
         $this->assertSame(1, $matched);
 
         return $matches[1];
+    }
+
+    public function test_unified_otp_dispatches_to_both_email_and_sms_and_rejects_mismatched_country_phone(): void
+    {
+        Mail::fake();
+        config()->set('services.afromessage.token', 'test-afromessage-token');
+        config()->set('services.afromessage.sender_id', 'HabeshaCart');
+        Http::fake([
+            'https://api.afromessage.com/api/send' => Http::response(['acknowledge' => 'success'], 200),
+        ]);
+
+        $user = User::factory()->create([
+            'role' => 'vendor',
+            'email_verified_at' => now(),
+        ]);
+
+        // Reject mismatched foreign prefix when Ethiopia (+251) is selected
+        $this->actingAs($user)
+            ->post(route('vendor.verification.phone.send'), [
+                'country_code' => '+251',
+                'phone' => '+447911123456',
+                'channel' => 'both',
+            ])
+            ->assertSessionHasErrors('phone');
+
+        // Send unified OTP to both email and Ethiopian mobile (normalized 0919967772 -> +251919967772)
+        $this->actingAs($user)
+            ->post(route('vendor.verification.phone.send'), [
+                'country_code' => '+251',
+                'phone' => '0919967772',
+                'channel' => 'both',
+            ])
+            ->assertRedirect(route('vendor.verification.phone-code', absolute: false));
+
+        $emailCode = $this->sentEmailCode();
+        $smsCode = $this->extractLatestSentSmsCode('+251919967772');
+        $this->assertSame($emailCode, $smsCode);
+
+        $this->post(route('vendor.verification.phone-code.verify'), ['code' => $emailCode])
+            ->assertRedirect(route('vendor.verification.two-factor', absolute: false));
+
+        $this->assertNotNull($user->fresh()->vendor_phone_verified_at);
+    }
+
+    public function test_admin_vendors_receives_full_verification_metadata(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $vendorUser = User::factory()->create([
+            'role' => 'vendor',
+            'email_verified_at' => now(),
+            'vendor_phone_country_code' => '+251',
+            'vendor_phone_number' => '0919967772',
+            'vendor_phone_verified_at' => now(),
+        ]);
+
+        Vendor::create([
+            'user_id' => $vendorUser->id,
+            'shop_name' => 'Habesha Store',
+            'transaction_id' => 'TXN-META-1',
+            'phone_e164' => '+251919967772',
+            'country_code' => '+251',
+            'verification_method' => 'both',
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.vendors.index'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Admin/Vendors')
+                ->where('vendors.data.0.phoneE164', '+251919967772')
+                ->where('vendors.data.0.countryCode', '+251')
+                ->where('vendors.data.0.verificationMethod', 'both')
+                ->where('vendors.data.0.verificationMethodLabel', __('Email + Mobile OTP'))
+                ->etc());
     }
 }

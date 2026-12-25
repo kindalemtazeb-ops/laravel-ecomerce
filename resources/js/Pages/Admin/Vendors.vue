@@ -97,6 +97,8 @@ function rejectRenewal(renewal) {
                         <th class="px-4 py-3">{{ labels.shop }}</th>
                         <th class="px-4 py-3">{{ labels.user }}</th>
                         <th class="px-4 py-3">{{ labels.email }}</th>
+                        <th class="px-4 py-3">{{ labels.phone || $t('Phone') }}</th>
+                        <th class="px-4 py-3">{{ labels.verification || $t('Verification') }}</th>
                         <th class="px-4 py-3">{{ labels.transactionId }}</th>
                         <th class="px-4 py-3">{{ labels.status }}</th>
                         <th class="px-4 py-3">{{ labels.subscription }}</th>
@@ -111,6 +113,19 @@ function rejectRenewal(renewal) {
                         <td class="px-4 py-3 font-bold text-slate-900">{{ vendor.shopName }}</td>
                         <td class="px-4 py-3">{{ vendor.name }}</td>
                         <td class="px-4 py-3">{{ vendor.email }}</td>
+                        <td class="px-4 py-3 font-mono text-xs">
+                            <span class="block font-semibold text-slate-800">{{ vendor.phoneE164 || '—' }}</span>
+                            <span v-if="vendor.countryCode" class="text-[11px] text-slate-500">{{ vendor.countryCode }}</span>
+                        </td>
+                        <td class="px-4 py-3 text-xs">
+                            <span class="inline-block rounded-full bg-teal-50 px-2 py-0.5 font-bold text-teal-800">{{ vendor.verificationMethodLabel }}</span>
+                            <span class="mt-1 block text-[11px] text-slate-600">
+                                {{ labels.emailVerified || $t('Email verified') }}: {{ vendor.emailVerifiedAt || (labels.notVerified || $t('Not verified')) }}
+                            </span>
+                            <span class="block text-[11px] text-slate-600">
+                                {{ labels.phoneVerified || $t('Phone verified') }}: {{ vendor.phoneVerifiedAt || (labels.notVerified || $t('Not verified')) }}
+                            </span>
+                        </td>
                         <td class="px-4 py-3 font-mono text-xs">{{ vendor.transactionId }}</td>
                         <td class="px-4 py-3">
                             <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold">{{ vendor.status }}</span>

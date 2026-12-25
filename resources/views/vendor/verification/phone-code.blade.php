@@ -4,7 +4,12 @@
     <div class="mb-5">
         <p class="text-xs font-bold uppercase tracking-[0.14em] text-indigo-700">{{ __('Step 1 of 2') }}</p>
         <h1 class="mt-1 text-xl font-extrabold text-slate-950">{{ __('Verify mobile number') }}</h1>
-        <p class="mt-2 text-sm leading-5 text-slate-600">{{ __('Enter the 6-digit code sent to') }} <strong class="text-slate-800">{{ $phone }}</strong>.</p>
+        <p class="mt-2 text-sm leading-5 text-slate-600">
+            {{ __('Enter the 6-digit code sent to') }} <strong class="text-slate-800">{{ $phone }}</strong>
+            @if (! empty($email) && ($channel ?? 'both') !== 'sms')
+                {{ __('and') }} <strong class="text-slate-800">{{ $email }}</strong>
+            @endif.
+        </p>
     </div>
 
     @if (session('success'))

@@ -5,7 +5,9 @@ namespace App\Services;
 use App\Mail\VendorEmailVerificationCode;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 class VendorVerificationService
 {
@@ -29,7 +31,7 @@ class VendorVerificationService
         return $code;
     }
 
-    public function issuePhoneCode(User $user): ?string
+    public function issuePhoneCode(User $user, string $channel = 'both'): ?string
     {
         $code = $this->issueCode(
             $user,
@@ -38,9 +40,26 @@ class VendorVerificationService
             'vendor_phone_otp_attempts',
         );
 
-        $sent = $this->sendSmsVerificationCode($user, $code);
+        $smsSent = false;
+        $emailSent = false;
 
-        if (! $sent && app()->environment('production')) {
+        if (in_array($channel, ['both', 'sms'], true)) {
+            $smsSent = $this->sendSmsVerificationCode($user, $code);
+        }
+
+        if (in_array($channel, ['both', 'email'], true) && filled($user->email)) {
+            try {
+                Mail::to($user->email)->send(new VendorEmailVerificationCode($code));
+                $emailSent = true;
+            } catch (Throwable $exception) {
+                Log::warning('Vendor unified OTP email dispatch failed.', [
+                    'user_id' => $user->id,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
+        }
+
+        if (! $smsSent && ! $emailSent && app()->environment('production')) {
             $this->clearCode(
                 $user,
                 'vendor_phone_otp_hash',

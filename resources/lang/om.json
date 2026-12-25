@@ -1002,5 +1002,18 @@
     "CBE payment instructions": "Qajeelfama kaffaltii CBE",
     "Selected payment screenshot preview": "Mul'ata suuraa ragaa kaffaltii filatame",
     "Back to cart": "Gara gaariitti deebi'i",
-    "Upload a payment screenshot proof.": "Suuraa ragaa kaffaltii fe'aa."
+    "Upload a payment screenshot proof.": "Suuraa ragaa kaffaltii fe'aa.",
+    "Enter your local or international number (e.g. 0919967772 or +251919967772).": "Lakkoofsa bilbilaa keessan galchaa (fkn. 0919967772 ykn +251919967772).",
+    "OTP delivery channel": "Karaa ergaa OTP",
+    "Both Email & SMS (Recommended)": "Imeelii fi SMS lamaan (Kan gorfamu)",
+    "Mobile SMS only": "SMS moobaayilii qofa",
+    "Email only": "Imeelii qofa",
+    "A verification code has been sent to your email.": "Koodiin mirkaneessaa gara imeelii keessanitti ergameera.",
+    "Email + Mobile OTP": "Imeelii + OTP Moobaayilii",
+    "Mobile OTP": "OTP Moobaayilii",
+    "Email OTP": "OTP Imeelii",
+    "Verification": "Mirkaneessa",
+    "Email verified": "Imeeliin mirkanaa'eera",
+    "Phone verified": "Bilbilli mirkanaa'eera",
+    "Not verified": "Hin mirkanoofne"
 }

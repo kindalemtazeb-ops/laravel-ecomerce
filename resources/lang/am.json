@@ -1002,5 +1002,18 @@
     "CBE payment instructions": "የኢትዮጵያ ንግድ ባንክ (CBE) የክፍያ መመሪያ",
     "Selected payment screenshot preview": "የተመረጠው የክፍያ ቅጽበታዊ ገጽ እይታ ቅድመ-ዕይታ",
     "Back to cart": "ወደ ጋሪ ተመለስ",
-    "Upload a payment screenshot proof.": "የክፍያ ማስረጃ ቅጽበታዊ ገጽ እይታ ይስቀሉ።"
+    "Upload a payment screenshot proof.": "የክፍያ ማስረጃ ቅጽበታዊ ገጽ እይታ ይስቀሉ።",
+    "Enter your local or international number (e.g. 0919967772 or +251919967772).": "የአካባቢ ወይም ዓለም አቀፍ ስልክ ቁጥርዎን ያስገቡ (ለምሳሌ 0919967772 ወይም +251919967772)።",
+    "OTP delivery channel": "የOTP መላኪያ መንገድ",
+    "Both Email & SMS (Recommended)": "ኢሜይል እና ኤስኤምኤስ ሁለቱም (የሚመከር)",
+    "Mobile SMS only": "ሞባይል ኤስኤምኤስ ብቻ",
+    "Email only": "ኢሜይል ብቻ",
+    "A verification code has been sent to your email.": "የማረጋገጫ ኮድ ወደ ኢሜይልዎ ተልኳል።",
+    "Email + Mobile OTP": "ኢሜይል + ሞባይል OTP",
+    "Mobile OTP": "ሞባይል OTP",
+    "Email OTP": "ኢሜይል OTP",
+    "Verification": "ማረጋገጫ",
+    "Email verified": "ኢሜይል ተረጋግጧል",
+    "Phone verified": "ስልክ ተረጋግጧል",
+    "Not verified": "አልተረጋገጠም"
 }

@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Vendor;
 use App\Models\VendorSubscriptionRenewal;
 use App\Rules\ValidPersonName;
+use App\Services\SmsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,28 +19,55 @@ use Inertia\Response as InertiaResponse;
 class VendorController extends Controller
 {
     // የተመዘገቡ ነጋዴዎች ዝርዝር ማሳያ
-    public function index(): InertiaResponse
+    public function index(SmsService $sms): InertiaResponse
     {
         $vendors = Vendor::query()
-            ->with('user:id,name,email')
+            ->with('user:id,name,email,email_verified_at,vendor_phone_country_code,vendor_phone_number,vendor_phone_verified_at,two_factor_method')
             ->latest()
             ->latest('id')
             ->paginate(20)
-            ->through(static fn (Vendor $vendor): array => [
-                'id' => $vendor->id,
-                'shopName' => $vendor->shop_name,
-                'name' => $vendor->user?->name,
-                'email' => $vendor->user?->email,
-                'transactionId' => $vendor->transaction_id,
-                'status' => ucfirst($vendor->status),
-                'rawStatus' => strtolower((string) $vendor->status),
-                'rawSubscriptionStatus' => strtolower((string) ($vendor->subscription_status ?: 'active')),
-                'subscriptionExpiresAt' => $vendor->subscription_expires_at?->format('Y-m-d') ?? '',
-                'subscription' => $vendor->subscriptionSummary(),
-                'approveUrl' => route('admin.vendors.approve', $vendor->id),
-                'updateUrl' => route('admin.vendors.update', $vendor->id),
-                'deleteUrl' => route('admin.vendors.destroy', $vendor->id),
-            ]);
+            ->through(static function (Vendor $vendor) use ($sms): array {
+                $user = $vendor->user;
+                $countryCode = $vendor->country_code ?: $user?->vendor_phone_country_code;
+                $phoneE164 = $vendor->phone_e164 ?: (
+                    filled($user?->vendor_phone_number)
+                        ? $sms->normalizePhoneNumber((string) $user->vendor_phone_number, $countryCode)
+                        : null
+                );
+                $verificationMethod = $vendor->verification_method ?: match (true) {
+                    $user?->email_verified_at !== null && $user?->vendor_phone_verified_at !== null => 'both',
+                    $user?->vendor_phone_verified_at !== null => 'sms',
+                    $user?->email_verified_at !== null => 'email',
+                    default => 'unverified',
+                };
+
+                return [
+                    'id' => $vendor->id,
+                    'shopName' => $vendor->shop_name,
+                    'name' => $user?->name,
+                    'email' => $user?->email,
+                    'phoneE164' => $phoneE164,
+                    'countryCode' => $countryCode,
+                    'emailVerifiedAt' => $user?->email_verified_at?->locale(app()->getLocale())->translatedFormat('M d, Y H:i'),
+                    'phoneVerifiedAt' => $user?->vendor_phone_verified_at?->locale(app()->getLocale())->translatedFormat('M d, Y H:i'),
+                    'verificationMethod' => $verificationMethod,
+                    'verificationMethodLabel' => match ($verificationMethod) {
+                        'both' => __('Email + Mobile OTP'),
+                        'sms' => __('Mobile OTP'),
+                        'email' => __('Email OTP'),
+                        default => __('Pending verification'),
+                    },
+                    'transactionId' => $vendor->transaction_id,
+                    'status' => ucfirst($vendor->status),
+                    'rawStatus' => strtolower((string) $vendor->status),
+                    'rawSubscriptionStatus' => strtolower((string) ($vendor->subscription_status ?: 'active')),
+                    'subscriptionExpiresAt' => $vendor->subscription_expires_at?->format('Y-m-d') ?? '',
+                    'subscription' => $vendor->subscriptionSummary(),
+                    'approveUrl' => route('admin.vendors.approve', $vendor->id),
+                    'updateUrl' => route('admin.vendors.update', $vendor->id),
+                    'deleteUrl' => route('admin.vendors.destroy', $vendor->id),
+                ];
+            });
 
         $renewals = VendorSubscriptionRenewal::query()
             ->with('vendor.user:id,name,email')
@@ -70,6 +98,11 @@ class VendorController extends Controller
                 'shop' => __('Shop'),
                 'user' => __('User'),
                 'email' => __('Email'),
+                'phone' => __('Phone'),
+                'verification' => __('Verification'),
+                'emailVerified' => __('Email verified'),
+                'phoneVerified' => __('Phone verified'),
+                'notVerified' => __('Not verified'),
                 'transactionId' => __('Transaction ID'),
                 'status' => __('Status'),
                 'subscription' => __('Subscription'),
