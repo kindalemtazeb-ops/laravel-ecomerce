@@ -54,7 +54,7 @@ class OrderController extends Controller
                 'customer' => $order->recipient_name ?: ($order->user?->name ?? $order->user?->email ?? __('Guest')),
                 'email' => $order->user?->email,
                 'status' => ucfirst(strtolower($order->status)),
-                'paymentMethod' => $order->payment_method,
+                'paymentMethod' => $order->paymentMethodLabel(),
                 'transactionId' => $order->transaction_id,
                 'paymentScreenshotUrl' => $order->paymentScreenshotUrl(),
                 'paymentVerificationState' => $order->paymentVerificationState(),

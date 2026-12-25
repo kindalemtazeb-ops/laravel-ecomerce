@@ -1,6 +1,6 @@
 <script setup>
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import AppLayout from '../Layouts/AppLayout.vue';
 import { isValidPersonName, isValidPhoneNumber } from '../utils/validation';
 
@@ -35,6 +35,14 @@ const props = defineProps({
         type: Array,
         required: true,
     },
+    telebirrAccount: {
+        type: Object,
+        default: () => ({ account_name: 'Kindalem Tazeb Belete', account_number: '0919967772' }),
+    },
+    cbeAccount: {
+        type: Object,
+        default: () => ({ bank_name: 'Commercial Bank of Ethiopia', account_name: 'Kindalem Tazeb Belete', account_number: '1000284950123' }),
+    },
     manualPaymentMethods: {
         type: Object,
         required: true,
@@ -66,8 +74,27 @@ const addressPreview = computed(() => {
 });
 const phonePreview = computed(() => form.phone.trim() || props.labels.notEntered);
 const selectedManualPayment = computed(() => props.manualPaymentMethods[form.payment_method] ?? null);
-const requiresScreenshot = computed(() => ['telebirr', 'cbe_birr', 'bank_transfer'].includes(form.payment_method));
+const requiresScreenshot = computed(() => ['telebirr', 'cbe', 'cbe_birr', 'bank_transfer'].includes(form.payment_method));
 const deliveryCollapsed = ref(false);
+const screenshotPreviewUrl = ref('');
+
+function handleScreenshotChange(event) {
+    const file = event.target.files?.[0] ?? null;
+    if (screenshotPreviewUrl.value) {
+        URL.revokeObjectURL(screenshotPreviewUrl.value);
+        screenshotPreviewUrl.value = '';
+    }
+    form.payment_screenshot = file;
+    if (file && file.type?.startsWith('image/')) {
+        screenshotPreviewUrl.value = URL.createObjectURL(file);
+    }
+}
+
+onBeforeUnmount(() => {
+    if (screenshotPreviewUrl.value) {
+        URL.revokeObjectURL(screenshotPreviewUrl.value);
+    }
+});
 const clientNameError = computed(() => {
     if (!form.recipient_name.trim()) return '';
     return isValidPersonName(form.recipient_name)
@@ -266,8 +293,19 @@ function submitOrder() {
                                 <p class="text-[11px] text-yellow-800 dark:text-yellow-300">{{ labels.sendPayment }}</p>
                             </div>
                             <div class="flex flex-wrap gap-x-6 gap-y-1 rounded-lg border border-yellow-200 bg-white px-3 py-2 text-xs dark:border-yellow-700/40 dark:bg-slate-900">
-                                <p>{{ labels.name }} <strong class="text-teal-800 dark:text-amber-300">Kindalem Tazeb Belete</strong></p>
-                                <p>{{ labels.number }} <strong class="text-teal-800 dark:text-amber-300">0919967772</strong></p>
+                                <p>{{ labels.name }} <strong class="text-teal-800 dark:text-amber-300">{{ telebirrAccount?.account_name || 'Kindalem Tazeb Belete' }}</strong></p>
+                                <p>{{ labels.number }} <strong class="text-teal-800 dark:text-amber-300">{{ telebirrAccount?.account_number || '0919967772' }}</strong></p>
+                            </div>
+                        </div>
+                        <div v-else-if="form.payment_method === 'cbe'" class="space-y-2 rounded-xl border border-teal-200 bg-teal-50/70 p-3 dark:border-teal-700/50 dark:bg-teal-950/30">
+                            <div class="flex flex-wrap items-baseline justify-between gap-2">
+                                <h3 class="text-xs font-bold text-teal-900 dark:text-teal-200">{{ labels.cbeInstructions || $t('CBE payment instructions') }}</h3>
+                                <p class="text-[11px] text-teal-800 dark:text-teal-300">{{ labels.sendPayment }}</p>
+                            </div>
+                            <div class="grid gap-1 rounded-lg border border-teal-200 bg-white px-3 py-2 text-xs dark:border-teal-700/40 dark:bg-slate-900 sm:grid-cols-2">
+                                <p>{{ labels.bank }} <strong class="text-teal-800 dark:text-amber-300">{{ $t(cbeAccount?.bank_name || 'Commercial Bank of Ethiopia') }}</strong></p>
+                                <p>{{ labels.accountName }} <strong class="text-teal-800 dark:text-amber-300">{{ cbeAccount?.account_name || 'Kindalem Tazeb Belete' }}</strong></p>
+                                <p class="sm:col-span-2">{{ labels.accountNumber }} <strong class="font-mono text-teal-800 dark:text-amber-300">{{ cbeAccount?.account_number || '1000284950123' }}</strong></p>
                             </div>
                         </div>
                         <div v-else-if="form.payment_method === 'cash_on_delivery'" class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-700/50 dark:bg-emerald-950/30">
@@ -291,9 +329,9 @@ function submitOrder() {
                             </div>
                         </div>
 
-                        <div v-if="requiresScreenshot" class="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-900/60">
+                        <div class="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-900/60">
                             <label for="payment_screenshot" class="block text-xs font-bold text-slate-800 dark:text-slate-100">
-                                {{ labels.paymentScreenshot }} <span class="text-rose-600">*</span>
+                                {{ labels.paymentScreenshot }} <span v-if="requiresScreenshot" class="text-rose-600">*</span>
                             </label>
                             <p class="text-xs text-slate-600 dark:text-slate-300">{{ labels.paymentScreenshotHint }}</p>
                             <input
@@ -302,8 +340,15 @@ function submitOrder() {
                                 accept="image/jpeg,image/png,image/webp"
                                 :required="requiresScreenshot"
                                 class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-amber-300 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-slate-950 hover:file:bg-amber-400 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
-                                @change="form.payment_screenshot = $event.target.files?.[0] ?? null"
+                                @change="handleScreenshotChange"
                             >
+                            <div v-if="screenshotPreviewUrl" class="flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-800">
+                                <img :src="screenshotPreviewUrl" :alt="labels.paymentScreenshotPreview || labels.paymentScreenshot" class="h-16 w-16 shrink-0 rounded-md border border-slate-200 object-cover dark:border-slate-600">
+                                <div class="min-w-0 text-xs">
+                                    <p class="font-bold text-slate-800 dark:text-slate-100">{{ labels.paymentScreenshotPreview || $t('Selected payment screenshot preview') }}</p>
+                                    <p class="truncate text-slate-500 dark:text-slate-400">{{ form.payment_screenshot?.name }}</p>
+                                </div>
+                            </div>
                             <p v-if="form.errors.payment_screenshot" class="text-xs font-medium text-red-700 dark:text-rose-400">
                                 {{ form.errors.payment_screenshot }}
                             </p>
@@ -311,8 +356,8 @@ function submitOrder() {
                     </section>
                 </div>
 
-                <aside class="lg:col-span-5">
-                    <section class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800 lg:sticky lg:top-20">
+                <aside class="lg:col-span-5 lg:sticky lg:top-28 lg:self-start">
+                    <section class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
                         <h2 class="border-b border-slate-200 pb-2 text-sm font-bold text-slate-900 dark:border-slate-700 dark:text-white">
                             {{ labels.orderSummary }}
                         </h2>

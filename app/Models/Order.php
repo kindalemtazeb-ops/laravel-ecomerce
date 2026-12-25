@@ -71,6 +71,19 @@ class Order extends Model
         };
     }
 
+    public function paymentMethodLabel(): string
+    {
+        return match ($this->payment_method) {
+            'telebirr' => __('Telebirr'),
+            'cbe' => __('Commercial Bank of Ethiopia (CBE)'),
+            'cbe_birr' => __('CBE Birr'),
+            'bank_transfer' => __('Bank transfer'),
+            'cash_on_delivery' => __('Cash on delivery'),
+            'chapa' => 'Chapa',
+            default => (string) ($this->payment_method ?: '—'),
+        };
+    }
+
     /**
      * @return array{soldBy: string, sourceType: string, revenueStatus: string}
      */

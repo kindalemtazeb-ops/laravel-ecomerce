@@ -40,7 +40,7 @@ class OrderController extends Controller
                 'trackingNumber' => $order->tracking_number,
                 'createdAt' => $order->created_at->locale(app()->getLocale())->translatedFormat('M d, Y · H:i'),
                 'status' => ucfirst(strtolower($order->status)),
-                'paymentMethod' => $order->payment_method,
+                'paymentMethod' => $order->paymentMethodLabel(),
                 'paymentScreenshotUrl' => $order->paymentScreenshotUrl(),
                 'paymentVerificationState' => $order->paymentVerificationState(),
                 'paymentVerificationLabel' => $order->paymentVerificationLabel(),

@@ -6,7 +6,10 @@ use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use App\Models\Vendor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -188,6 +191,105 @@ class CheckoutPaymentMethodsTest extends TestCase
         $this->assertSame('pending', $order->status);
         $this->assertNull($order->transaction_id);
         $this->assertSame(1, $product->fresh()->stock);
+    }
+
+    public function test_cbe_payment_with_screenshot_is_visible_in_admin_and_vendor_orders(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $vendorUser = User::factory()->create([
+            'role' => 'vendor',
+            'status' => 'approved',
+            'email_verified_at' => now(),
+            'vendor_phone_country_code' => '+251',
+            'vendor_phone_number' => '911223344',
+            'vendor_phone_verified_at' => now(),
+            'two_factor_verified' => true,
+            'vendor_onboarding_agreed_at' => now(),
+            'vendor_onboarding_completed_at' => now(),
+            'vendor_business_information_completed_at' => now(),
+            'vendor_primary_contact_completed_at' => now(),
+        ]);
+        $vendor = Vendor::create([
+            'user_id' => $vendorUser->id,
+            'shop_name' => 'Abebe Tech',
+            'phone' => '0911223344',
+            'status' => 'approved',
+            'subscription_status' => 'active',
+            'approved_at' => now(),
+            'subscription_expires_at' => now()->addDays(30),
+        ]);
+        $category = Category::query()->firstOrCreate(
+            ['slug' => 'electronics'],
+            ['name' => 'Electronics'],
+        );
+        $product = Product::create([
+            'category_id' => $category->id,
+            'vendor_id' => $vendor->id,
+            'name' => 'Vendor Phone',
+            'slug' => 'vendor-phone',
+            'price' => 1500,
+            'stock' => 5,
+            'status' => 'approved',
+        ]);
+
+        $customer = User::factory()->create();
+        $cart = [
+            $product->id => [
+                'name' => $product->name,
+                'price' => $product->price,
+                'quantity' => 1,
+            ],
+        ];
+
+        $this->actingAs($customer)
+            ->withSession(['cart' => $cart])
+            ->get(route('checkout.index'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Checkout')
+                ->where('paymentMethods', static fn ($methods): bool => collect($methods)->contains('value', 'cbe') && collect($methods)->contains('value', 'telebirr'))
+                ->where('cbeAccount.bank_name', 'Commercial Bank of Ethiopia')
+                ->etc());
+
+        $this->actingAs($customer)
+            ->withSession(['cart' => $cart])
+            ->post(route('checkout.store'), [
+                'recipient_name' => 'Abebe Kebede',
+                'country' => 'Ethiopia',
+                'city' => 'Addis Ababa',
+                'shipping_address' => 'Bole Road',
+                'phone' => '0912345678',
+                'payment_method' => 'cbe',
+                'payment_screenshot' => UploadedFile::fake()->createWithContent(
+                    'cbe-proof.png',
+                    base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='),
+                ),
+            ])->assertRedirect(route('orders.index', absolute: false));
+
+        $order = Order::query()->where('user_id', $customer->id)->firstOrFail();
+        $this->assertSame('cbe', $order->payment_method);
+        $this->assertNotNull($order->payment_screenshot);
+        Storage::disk('public')->assertExists($order->payment_screenshot);
+
+        $this->actingAs($admin)
+            ->get(route('admin.orders.index'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Admin/Orders')
+                ->where('orders.data.0.paymentMethod', __('Commercial Bank of Ethiopia (CBE)'))
+                ->where('orders.data.0.paymentScreenshotUrl', $order->paymentScreenshotUrl())
+                ->etc());
+
+        $this->actingAs($vendorUser)
+            ->get(route('vendor.orders.index'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Vendor/Orders')
+                ->where('orders.data.0.paymentMethod', __('Commercial Bank of Ethiopia (CBE)'))
+                ->where('orders.data.0.paymentScreenshotUrl', $order->paymentScreenshotUrl())
+                ->etc());
     }
 
     private function createProductWithStock(): Product

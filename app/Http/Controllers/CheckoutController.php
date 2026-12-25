@@ -76,7 +76,8 @@ class CheckoutController extends Controller
             'cartIsAvailable' => $cartIsAvailable,
             'storeUrl' => route('checkout.store'),
             'paymentMethods' => [
-                ['value' => 'telebirr', 'label' => 'Telebirr'],
+                ['value' => 'telebirr', 'label' => __('Telebirr')],
+                ['value' => 'cbe', 'label' => __('Commercial Bank of Ethiopia (CBE)')],
                 ['value' => 'chapa', 'label' => 'Chapa'],
                 ...collect($manualPaymentMethods)->map(
                     static fn (array $method, string $key): array => [
@@ -86,6 +87,8 @@ class CheckoutController extends Controller
                 )->values()->all(),
                 ['value' => 'cash_on_delivery', 'label' => __('Cash on delivery')],
             ],
+            'telebirrAccount' => config('payments.telebirr'),
+            'cbeAccount' => config('payments.cbe'),
             'manualPaymentMethods' => (object) $manualPaymentMethods,
             'labels' => [
                 'pageTitle' => __('Checkout'),
@@ -107,7 +110,9 @@ class CheckoutController extends Controller
                 'choosePaymentMethod' => __('Choose a payment method'),
                 'paymentScreenshot' => __('Payment screenshot proof'),
                 'paymentScreenshotHint' => __('Upload a clear screenshot (JPG, PNG, WEBP up to 4 MB) after sending ETB payment.'),
+                'paymentScreenshotPreview' => __('Selected payment screenshot preview'),
                 'telebirrInstructions' => __('Telebirr payment instructions'),
+                'cbeInstructions' => __('CBE payment instructions'),
                 'cashOnDeliveryInstructions' => __('Pay when your order is delivered.'),
                 'paymentInstructions' => __('Payment instructions'),
                 'sendPayment' => __('Send the payment to the account below:'),
@@ -144,7 +149,7 @@ class CheckoutController extends Controller
             'phone' => ['required', 'string', 'max:20', new ValidPhoneNumber($request->input('country'))],
             'payment_method' => [
                 'required',
-                Rule::in(array_merge(['chapa', 'telebirr', 'cash_on_delivery'], array_keys($manualPaymentMethods))),
+                Rule::in(array_merge(['chapa', 'telebirr', 'cbe', 'cash_on_delivery'], array_keys($manualPaymentMethods))),
             ],
             'transaction_id' => ['nullable', 'string', 'max:120', Rule::unique('orders', 'transaction_id')],
             'payment_screenshot' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:4096'],
@@ -212,13 +217,13 @@ class CheckoutController extends Controller
                 $totalAmount += (float) $product->price * $quantity;
             }
 
-            $isDirectVerification = in_array($validated['payment_method'], ['telebirr', 'cbe_birr', 'bank_transfer'], true);
+            $isDirectVerification = in_array($validated['payment_method'], ['telebirr', 'cbe', 'cbe_birr', 'bank_transfer'], true);
 
             $order = Order::create([
                 'user_id' => $user->id,
-                'recipient_name' => $validated['recipient_name'] ?: $user->name,
-                'country' => $validated['country'] ?: 'Ethiopia',
-                'city' => $validated['city'] ?: null,
+                'recipient_name' => ($validated['recipient_name'] ?? null) ?: $user->name,
+                'country' => ($validated['country'] ?? null) ?: 'Ethiopia',
+                'city' => $validated['city'] ?? null,
                 'total_price' => $totalAmount,
                 'status' => 'pending',
                 'delivery_status' => $isDirectVerification ? 'Pending Payment' : 'Order Placed',
@@ -256,7 +261,7 @@ class CheckoutController extends Controller
             return $this->processTelebirrPayment($order, $totalAmount);
         }
 
-        if (array_key_exists($validated['payment_method'], $manualPaymentMethods)) {
+        if ($validated['payment_method'] === 'cbe' || array_key_exists($validated['payment_method'], $manualPaymentMethods)) {
             return $this->processManualPayment();
         }
 
