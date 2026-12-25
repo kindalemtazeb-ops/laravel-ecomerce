@@ -82,8 +82,8 @@
                 'summary' => __('Every order receives a unique HC tracking number with live status milestones from Payment Approved and Packed to In Transit and Delivered.'),
                 'ctaLabel' => __('Check delivery status'),
                 'ctaUrl' => route('track-order.index'),
-                'image' => '/images/about/express-delivery.jpg',
-                'video' => '/media/about-delivery.mp4',
+                'image' => file_exists(public_path('images/about/image_45ef74.jpg')) ? '/images/about/image_45ef74.jpg' : '/images/about/express-delivery.jpg',
+                'video' => '/media/delivery.mp4',
             ],
             [
                 'tag' => __('Seller Growth'),
@@ -91,8 +91,8 @@
                 'summary' => __('Verified sellers manage inventory, monitor ETB revenue per product, and publish or update listings immediately while their monthly plan is active.'),
                 'ctaLabel' => __('Become a seller'),
                 'ctaUrl' => route('vendor.register'),
-                'image' => '/images/about/ethiopia-trade-network.jpg',
-                'video' => '/media/about-sellers.mp4',
+                'image' => file_exists(public_path('images/about/image_45ca27.jpg')) ? '/images/about/image_45ca27.jpg' : '/images/about/ethiopia-trade-network.jpg',
+                'video' => '/media/market.mp4',
             ],
             [
                 'tag' => __('Local Craft & Everyday Essentials'),
