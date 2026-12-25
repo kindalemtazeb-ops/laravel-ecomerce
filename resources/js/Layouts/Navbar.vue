@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
+import { translate } from '../composables/useI18n';
 import CategorySidebar from './CategorySidebar.vue';
 import LanguageSwitcher from '../Components/LanguageSwitcher.vue';
 import ThemeToggle from '../Components/ThemeToggle.vue';
@@ -111,8 +112,8 @@ const searchSuggestions = computed(() => {
         if (!q || name.toLowerCase().includes(q) || slug.includes(q)) {
             items.push({
                 id: `cat-${slug}`,
-                label: q ? `${searchTerm.value.trim()} in ${name}` : name,
-                sublabel: q ? null : 'Category',
+                label: q ? translate(':query in :category', { query: searchTerm.value.trim(), category: name }) : name,
+                sublabel: q ? null : translate('Category'),
                 category: slug,
                 query: q ? searchTerm.value.trim() : '',
                 isRecent: false,
@@ -347,7 +348,7 @@ function closeAccountMenu() {
                                         {{ item.label }}
                                     </span>
                                     <span v-if="item.sublabel" class="shrink-0 text-xs text-slate-500">
-                                        in {{ item.sublabel }}
+                                        {{ item.sublabel }}
                                     </span>
                                 </button>
 

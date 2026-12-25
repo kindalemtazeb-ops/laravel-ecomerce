@@ -15,7 +15,7 @@ const { isDark, toggleTheme } = useTheme();
     <button
         type="button"
         :aria-pressed="isDark"
-        :aria-label="isDark ? 'Switch to light mode' : 'Switch to dark mode'"
+        :aria-label="isDark ? $t('Switch to light mode') : $t('Switch to dark mode')"
         class="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
         :class="
             variant === 'header'
@@ -48,6 +48,6 @@ const { isDark, toggleTheme } = useTheme();
         >
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z" />
         </svg>
-        <span>{{ isDark ? 'Light' : 'Dark' }}</span>
+        <span>{{ isDark ? $t('Light') : $t('Dark') }}</span>
     </button>
 </template>

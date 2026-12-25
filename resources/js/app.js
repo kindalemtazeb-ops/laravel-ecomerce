@@ -15,7 +15,7 @@ function syncThemeToggleButtons() {
         const label = button.querySelector('[data-theme-label]');
         const icon = button.querySelector('[data-theme-icon]');
         if (label) {
-            label.textContent = isDark.value ? 'Light' : 'Dark';
+            label.textContent = translate(isDark.value ? 'Light' : 'Dark');
         }
         if (icon) {
             icon.textContent = isDark.value ? '☀️' : '🌙';
