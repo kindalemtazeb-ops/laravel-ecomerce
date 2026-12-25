@@ -943,5 +943,8 @@
     "Luggage & Bags": "Shaanxaa fi Boorsaa",
     "Office & School Supplies": "Meeshaalee Waajjiraa fi Mana Barumsaa",
     "Pet Supplies": "Meeshaalee Bineensota Manaa",
-    "Toys & Games": "Meeshaalee Taphaa"
+    "Toys & Games": "Meeshaalee Taphaa",
+    "Buyer details": "Odeeffannoo bitataa",
+    "Low stock (:count)": "Kuusaa xiqqaa (:count)",
+    "In stock (:count)": "Kuusaa keessa jira (:count)"
 }

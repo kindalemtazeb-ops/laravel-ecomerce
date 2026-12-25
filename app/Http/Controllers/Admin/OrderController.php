@@ -32,7 +32,7 @@ class OrderController extends Controller
         $orders = Order::query()
             ->with([
                 'user:id,name,email',
-                'items.product:id,vendor_id,name',
+                'items.product:id,vendor_id,name,slug,stock',
                 'items.product.vendor:id,shop_name',
                 'trackingEvents' => static fn (HasMany $query) => $query->oldest('created_at')->oldest('id'),
             ])
@@ -74,9 +74,25 @@ class OrderController extends Controller
                 'trackingUrl' => route('track-order.index', ['tracking_number' => $order->tracking_number]),
                 'items' => $order->items->map(static fn ($item): array => [
                     'id' => $item->id,
+                    'productId' => $item->product_id,
+                    'sku' => $item->product?->slug ?: ($item->product_id ? 'HC-'.$item->product_id : '—'),
                     'name' => $item->product?->name ?? __('Item no longer available'),
                     'quantity' => $item->quantity,
                     'price' => (float) $item->price,
+                    'lineSubtotal' => round((float) $item->price * (int) $item->quantity, 2),
+                    'stock' => $item->product?->stock,
+                    'stockLabel' => match (true) {
+                        $item->product === null => __('Unavailable'),
+                        $item->product->stock <= 0 => __('Out of stock'),
+                        $item->product->stock <= 5 => __('Low stock (:count)', ['count' => $item->product->stock]),
+                        default => __('In stock (:count)', ['count' => $item->product->stock]),
+                    },
+                    'stockState' => match (true) {
+                        $item->product === null || $item->product->stock <= 0 => 'out',
+                        $item->product->stock <= 5 => 'low',
+                        default => 'ok',
+                    },
+                    'vendorId' => $item->product?->vendor_id,
                     'isPlatform' => $item->product?->vendor_id === null,
                     ...$order->itemSourceDetails($item),
                 ])->all(),
@@ -115,6 +131,8 @@ class OrderController extends Controller
                 'clear' => __('Clear'),
                 'order' => __('Order'),
                 'customer' => __('Customer'),
+                'buyerDetails' => __('Buyer details'),
+                'email' => __('Email'),
                 'placed' => __('Placed'),
                 'status' => __('Payment status'),
                 'total' => __('Total amount'),

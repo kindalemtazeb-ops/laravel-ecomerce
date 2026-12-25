@@ -943,5 +943,8 @@
     "Luggage & Bags": "Luggage & Bags",
     "Office & School Supplies": "Office & School Supplies",
     "Pet Supplies": "Pet Supplies",
-    "Toys & Games": "Toys & Games"
+    "Toys & Games": "Toys & Games",
+    "Buyer details": "Buyer details",
+    "Low stock (:count)": "Low stock (:count)",
+    "In stock (:count)": "In stock (:count)"
 }

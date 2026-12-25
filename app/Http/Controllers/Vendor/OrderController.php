@@ -22,11 +22,12 @@ class OrderController extends Controller
         $orders = Order::query()
             ->whereHas('items.product', static fn (Builder $query) => $query->where('vendor_id', $vendor->id))
             ->with([
+                'user:id,name,email',
                 'items' => static fn (HasMany $query) => $query->whereHas(
                     'product',
                     static fn (Builder $productQuery) => $productQuery->where('vendor_id', $vendor->id),
                 ),
-                'items.product:id,vendor_id,name',
+                'items.product:id,vendor_id,name,slug,stock',
                 'items.product.vendor:id,shop_name',
                 'trackingEvents' => static fn (HasMany $query) => $query->oldest('created_at')->oldest('id'),
             ])
@@ -34,6 +35,8 @@ class OrderController extends Controller
             ->paginate(15)
             ->through(static fn (Order $order): array => [
                 'id' => $order->id,
+                'customer' => $order->recipient_name ?: ($order->user?->name ?? $order->user?->email ?? __('Guest')),
+                'email' => $order->user?->email,
                 'trackingNumber' => $order->tracking_number,
                 'createdAt' => $order->created_at->locale(app()->getLocale())->translatedFormat('M d, Y · H:i'),
                 'status' => ucfirst(strtolower($order->status)),
@@ -50,9 +53,25 @@ class OrderController extends Controller
                 'updateUrl' => route('vendor.orders.tracking.update', $order->id),
                 'items' => $order->items->map(static fn ($item): array => [
                     'id' => $item->id,
+                    'productId' => $item->product_id,
+                    'sku' => $item->product?->slug ?: ($item->product_id ? 'HC-'.$item->product_id : '—'),
                     'name' => $item->product?->name ?? __('Item no longer available'),
                     'quantity' => $item->quantity,
                     'price' => (float) $item->price,
+                    'lineSubtotal' => round((float) $item->price * (int) $item->quantity, 2),
+                    'stock' => $item->product?->stock,
+                    'stockLabel' => match (true) {
+                        $item->product === null => __('Unavailable'),
+                        $item->product->stock <= 0 => __('Out of stock'),
+                        $item->product->stock <= 5 => __('Low stock (:count)', ['count' => $item->product->stock]),
+                        default => __('In stock (:count)', ['count' => $item->product->stock]),
+                    },
+                    'stockState' => match (true) {
+                        $item->product === null || $item->product->stock <= 0 => 'out',
+                        $item->product->stock <= 5 => 'low',
+                        default => 'ok',
+                    },
+                    'vendorId' => $item->product?->vendor_id,
                     ...$order->itemSourceDetails($item),
                 ])->all(),
                 'events' => $order->trackingEvents->map(static fn ($event): array => [
@@ -71,6 +90,9 @@ class OrderController extends Controller
                 'pageTitle' => __('Manage orders'),
                 'intro' => __('Update shipment status and location for orders containing your products.'),
                 'order' => __('Order'),
+                'customer' => __('Customer'),
+                'buyerDetails' => __('Buyer details'),
+                'email' => __('Email'),
                 'placed' => __('Placed'),
                 'tracking' => __('Tracking number'),
                 'deliveryStatus' => __('Delivery status'),

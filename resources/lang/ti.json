@@ -414,7 +414,7 @@
     "Pagination": "መገላበጢ ገጽ",
     "Ad": "መወዓውዒ",
     "Sponsored": "ዝተደገፈ",
-    "Unavailable": "የለን",
+    "Unavailable": "ኣይርከብን",
     "Specifications": "ዝርዝር መግለጺ",
     "Buy now": "ሕጂ ግዛእ",
     "View image": "ምስሊ ርአ",
@@ -943,5 +943,8 @@
     "Luggage & Bags": "ሻንጣታትን ቦርሳታትን",
     "Office & School Supplies": "ኣቑሑ ቤት ጽሕፈትን ቤት ትምህርትን",
     "Pet Supplies": "ኣቑሑ እንስሳ ዘቤት",
-    "Toys & Games": "መጻወቲታትን ጸወታታትን"
+    "Toys & Games": "መጻወቲታትን ጸወታታትን",
+    "Buyer details": "ዝርዝራት ዓዳጊ",
+    "Low stock (:count)": "ውሑድ ክምችት (:count)",
+    "In stock (:count)": "ኣብ ክምችት ኣሎ (:count)"
 }

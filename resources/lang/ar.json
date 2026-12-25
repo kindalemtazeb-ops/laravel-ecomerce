@@ -943,5 +943,8 @@
     "Luggage & Bags": "الحقائب والأمتعة",
     "Office & School Supplies": "مستلزمات المكتب والمدرسة",
     "Pet Supplies": "مستلزمات الحيوانات الأليفة",
-    "Toys & Games": "الألعاب"
+    "Toys & Games": "الألعاب",
+    "Buyer details": "بيانات المشتري",
+    "Low stock (:count)": "مخزون منخفض (:count)",
+    "In stock (:count)": "متوفر (:count)"
 }

@@ -414,7 +414,7 @@
     "Pagination": "ገጽ ማዞሪያ",
     "Ad": "ማስታወቂያ",
     "Sponsored": "ስፖንሰር የተደረገ",
-    "Unavailable": "የለም",
+    "Unavailable": "አይገኝም",
     "Specifications": "ዝርዝር መግለጫዎች",
     "Buy now": "አሁን ይግዙ",
     "View image": "ምስል ይመልከቱ",
@@ -943,5 +943,8 @@
     "Luggage & Bags": "ሻንጣዎች እና ቦርሳዎች",
     "Office & School Supplies": "የቢሮ እና የትምህርት ቤት ዕቃዎች",
     "Pet Supplies": "የቤት እንስሳት ዕቃዎች",
-    "Toys & Games": "መጫወቻዎች እና ጨዋታዎች"
+    "Toys & Games": "መጫወቻዎች እና ጨዋታዎች",
+    "Buyer details": "የገዢ ዝርዝሮች",
+    "Low stock (:count)": "ዝቅተኛ ክምችት (:count)",
+    "In stock (:count)": "በክምችት ውስጥ (:count)"
 }

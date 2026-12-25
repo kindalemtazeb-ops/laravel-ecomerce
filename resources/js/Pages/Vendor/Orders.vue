@@ -73,28 +73,64 @@ function saveTracking(order) {
 
             <div class="grid gap-5 lg:grid-cols-2">
                 <section class="grid content-start gap-3">
-                    <dl class="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
-                        <div>
-                            <dt class="font-semibold text-slate-500">{{ labels.address }}</dt>
-                            <dd class="mt-0.5 text-slate-800">{{ order.shippingAddress }}</dd>
-                        </div>
-                        <div>
-                            <dt class="font-semibold text-slate-500">{{ labels.phone }}</dt>
-                            <dd class="mt-0.5 font-semibold text-slate-800">{{ order.phone }}</dd>
-                        </div>
-                        <div class="col-span-2">
-                            <dt class="font-semibold text-slate-500">{{ labels.paymentMethod }}</dt>
-                            <dd class="mt-0.5 font-semibold text-slate-800">{{ order.paymentMethod || '—' }}</dd>
-                        </div>
-                    </dl>
-                    <h2 class="text-xs font-extrabold uppercase tracking-wide text-slate-500">{{ labels.items }}</h2>
-                    <ul class="grid gap-1.5">
-                        <li v-for="item in order.items" :key="item.id" class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-700 dark:bg-slate-900/60">
+                        <p class="mb-2 text-[11px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ labels.buyerDetails || $t('Buyer details') }}</p>
+                        <dl class="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
                             <div>
-                                <span class="font-bold text-slate-900">{{ item.name }} × {{ item.quantity }}</span>
-                                <span class="ml-2 text-slate-600">{{ $t('Sold by:') }} <strong>{{ item.soldBy }}</strong></span>
+                                <dt class="font-semibold text-slate-500 dark:text-slate-400">{{ labels.customer || $t('Customer') }}</dt>
+                                <dd class="mt-0.5 font-bold text-slate-900 dark:text-slate-100">{{ order.customer || '—' }}</dd>
                             </div>
-                            <span class="font-semibold text-slate-700">{{ (item.price * item.quantity).toFixed(2) }} ETB · {{ item.revenueStatus }}</span>
+                            <div>
+                                <dt class="font-semibold text-slate-500 dark:text-slate-400">{{ labels.email || $t('Email') }}</dt>
+                                <dd class="mt-0.5 break-all font-semibold text-slate-800 dark:text-slate-200">{{ order.email || '—' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="font-semibold text-slate-500 dark:text-slate-400">{{ labels.phone }}</dt>
+                                <dd class="mt-0.5 font-mono font-semibold text-slate-800 dark:text-slate-200">{{ order.phone || '—' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="font-semibold text-slate-500 dark:text-slate-400">{{ labels.tracking }}</dt>
+                                <dd class="mt-0.5 font-mono font-bold text-slate-900 dark:text-slate-100">{{ order.trackingNumber || '—' }}</dd>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <dt class="font-semibold text-slate-500 dark:text-slate-400">{{ labels.paymentMethod }}</dt>
+                                <dd class="mt-0.5 font-semibold text-slate-800 dark:text-slate-200">{{ order.paymentMethod || '—' }}</dd>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <dt class="font-semibold text-slate-500 dark:text-slate-400">{{ labels.address }}</dt>
+                                <dd class="mt-0.5 text-slate-800 dark:text-slate-300">{{ order.shippingAddress || '—' }}</dd>
+                            </div>
+                        </dl>
+                    </div>
+                    <h2 class="text-xs font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ labels.items }}</h2>
+                    <ul class="grid gap-2">
+                        <li v-for="item in order.items" :key="item.id" class="grid gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs dark:border-slate-700 dark:bg-slate-900/60">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="font-bold text-slate-900 dark:text-slate-100">{{ item.name }}</span>
+                                    <span class="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+                                        #{{ item.productId || '—' }} · {{ item.sku }}
+                                    </span>
+                                </div>
+                                <span
+                                    class="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                                    :class="item.stockState === 'out'
+                                        ? 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-200'
+                                        : (item.stockState === 'low'
+                                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200'
+                                            : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200')"
+                                >
+                                    {{ item.stockLabel }}
+                                </span>
+                            </div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-slate-600 dark:text-slate-300">
+                                <span>
+                                    {{ $t('Sold by:') }} <strong>{{ item.soldBy }}</strong><template v-if="item.vendorId"> (#{{ item.vendorId }})</template> · {{ item.sourceType }}
+                                </span>
+                                <span class="font-semibold text-slate-700 dark:text-slate-200">
+                                    {{ item.price.toFixed(2) }} × {{ item.quantity }} = <strong>{{ (item.lineSubtotal ?? (item.price * item.quantity)).toFixed(2) }} ETB</strong> · {{ item.revenueStatus }}
+                                </span>
+                            </div>
                         </li>
                     </ul>
                     <div v-if="order.paymentScreenshotUrl" class="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
