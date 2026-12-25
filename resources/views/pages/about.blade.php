@@ -36,7 +36,7 @@
         .about-motion-1 { animation: aboutMotionZoomPanLeft 9.5s ease-in-out infinite alternate; will-change: transform; }
         .about-motion-2 { animation: aboutMotionDriftUp 9s ease-in-out infinite alternate; will-change: transform; }
         .about-motion-3 { animation: aboutMotionZoomOutPan 10s ease-in-out infinite alternate; will-change: transform; }
-        .is-motion-paused [data-reel-bg] {
+        .is-motion-paused [data-reel-bg] img {
             animation-play-state: paused !important;
         }
         @media (prefers-reduced-motion: reduce) {
@@ -54,20 +54,8 @@
     @include('layouts.storefront-header')
 
     @php
-        $videoRelativePath = collect(['media/about-reel.mp4', 'media/about-hero.mp4', 'media/video_1.mp4'])
+        $globalVideoPath = collect(['media/about-reel.mp4', 'media/about-hero.mp4', 'media/video_1.mp4'])
             ->first(static fn (string $rel): bool => file_exists(public_path($rel)));
-        $hasHeroVideo = $videoRelativePath !== null;
-
-        $reelImages = collect([
-            'images/about/city-skyline.jpg',
-            'images/about/fulfillment-hub.jpg',
-            'images/about/express-delivery.jpg',
-            'images/about/ethiopia-trade-network.jpg',
-        ])
-            ->filter(static fn (string $rel): bool => file_exists(public_path($rel)))
-            ->map(static fn (string $rel): string => '/'.$rel)
-            ->values()
-            ->all();
 
         $slides = [
             [
@@ -76,6 +64,8 @@
                 'summary' => __('HabeshaCart is a trusted multi-vendor marketplace in Ethiopia. We help sellers reach more people online and help shoppers find quality products with confidence.'),
                 'ctaLabel' => __('Explore the marketplace'),
                 'ctaUrl' => route('products.index'),
+                'image' => '/images/about/city-skyline.jpg',
+                'video' => '/media/about-market.mp4',
             ],
             [
                 'tag' => __('Verified ETB Payments'),
@@ -83,6 +73,8 @@
                 'summary' => __('Shoppers pay in ETB via Telebirr or local bank transfer and upload payment screenshots directly at checkout for fast admin verification.'),
                 'ctaLabel' => __('Track an order'),
                 'ctaUrl' => route('track-order.index'),
+                'image' => '/images/about/fulfillment-hub.jpg',
+                'video' => '/media/about-payments.mp4',
             ],
             [
                 'tag' => __('End-to-End Logistics'),
@@ -90,6 +82,8 @@
                 'summary' => __('Every order receives a unique HC tracking number with live status milestones from Payment Approved and Packed to In Transit and Delivered.'),
                 'ctaLabel' => __('Check delivery status'),
                 'ctaUrl' => route('track-order.index'),
+                'image' => '/images/about/express-delivery.jpg',
+                'video' => '/media/about-delivery.mp4',
             ],
             [
                 'tag' => __('Seller Growth'),
@@ -97,6 +91,8 @@
                 'summary' => __('Verified sellers manage inventory, monitor ETB revenue per product, and publish or update listings immediately while their monthly plan is active.'),
                 'ctaLabel' => __('Become a seller'),
                 'ctaUrl' => route('vendor.register'),
+                'image' => '/images/about/ethiopia-trade-network.jpg',
+                'video' => '/media/about-sellers.mp4',
             ],
             [
                 'tag' => __('Local Craft & Everyday Essentials'),
@@ -104,6 +100,8 @@
                 'summary' => __('Discover curated departments tailored for Ethiopian households, students, and businesses—backed by responsive local support.'),
                 'ctaLabel' => __('Help & support'),
                 'ctaUrl' => route('help.index'),
+                'image' => '/images/about/city-skyline.jpg',
+                'video' => '/media/about-reel.mp4',
             ],
         ];
     @endphp
@@ -190,39 +188,49 @@
             aria-label="{{ __('About HabeshaCart spotlight') }}"
             class="relative w-full overflow-hidden bg-[#071f1a] shadow-lg"
         >
-            <!-- Full-Bleed Looping Background Layer (Video if present, else verified image reel) -->
+            <!-- Full-Bleed Looping Background Layer (Per-slide Video if present, else Ken Burns Image) -->
             <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-                @if ($hasHeroVideo)
-                    <video
-                        autoplay
-                        loop
-                        muted
-                        playsinline
-                        data-hero-video
-                        class="absolute inset-0 h-full w-full object-cover"
+                @foreach ($slides as $bgIndex => $bgSlide)
+                    @php
+                        $slideVideoRel = ltrim((string) ($bgSlide['video'] ?? ''), '/');
+                        $resolvedVideo = ($slideVideoRel !== '' && file_exists(public_path($slideVideoRel)))
+                            ? '/' . $slideVideoRel
+                            : ($globalVideoPath !== null ? '/' . $globalVideoPath : null);
+                    @endphp
+                    <div
+                        data-reel-bg
+                        class="absolute inset-0 h-full w-full transition-opacity duration-1000 ease-in-out {{ $bgIndex === 0 ? 'opacity-100' : 'opacity-0' }}"
                     >
-                        <source src="{{ asset($videoRelativePath) }}" type="video/mp4">
-                    </video>
-                @elseif (count($reelImages) > 0)
-                    @foreach ($reelImages as $bgIndex => $bgSrc)
                         <img
-                            src="{{ $bgSrc }}"
+                            src="{{ $bgSlide['image'] }}"
                             alt=""
-                            data-reel-bg
-                            class="about-motion-{{ $bgIndex % 4 }} absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ease-in-out {{ $bgIndex === 0 ? 'opacity-100' : 'opacity-0' }}"
+                            class="about-motion-{{ $bgIndex % 4 }} h-full w-full object-cover"
                         >
-                    @endforeach
-                @endif
+                        @if ($resolvedVideo !== null)
+                            <video
+                                src="{{ $resolvedVideo }}"
+                                autoplay
+                                loop
+                                muted
+                                playsinline
+                                preload="metadata"
+                                data-hero-video
+                                onerror="this.remove()"
+                                class="absolute inset-0 h-full w-full object-cover"
+                            ></video>
+                        @endif
+                    </div>
+                @endforeach
                 <div class="absolute inset-0 bg-gradient-to-r from-[#071f1a]/80 via-[#071f1a]/45 to-transparent"></div>
             </div>
 
             <!-- Anchored Foreground Content -->
-            <div class="relative z-10 mx-auto min-h-[26rem] max-w-7xl px-6 sm:min-h-[30rem] lg:px-10">
+            <div class="relative z-10 mx-auto grid min-h-[420px] max-w-7xl items-center px-6 py-12 sm:py-16 lg:min-h-[500px] lg:px-10">
                 @foreach ($slides as $index => $slide)
                     <article
                         data-spotlight-slide
                         aria-hidden="{{ $index === 0 ? 'false' : 'true' }}"
-                        class="absolute inset-0 flex flex-col justify-center gap-4 px-6 text-white transition-all duration-700 lg:max-w-3xl lg:px-10 {{ $index === 0 ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-2 pointer-events-none' }}"
+                        class="col-start-1 row-start-1 flex flex-col justify-center gap-4 text-white transition-all duration-700 lg:max-w-3xl {{ $index === 0 ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-2 pointer-events-none' }}"
                     >
                         <span class="w-fit rounded-full border border-amber-300/50 bg-slate-950/45 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-amber-300 backdrop-blur-xs">
                             {{ $slide['tag'] }}
@@ -570,15 +578,15 @@
                 }
 
                 function updateToggleUi() {
-                    var heroVideo = spotlight.querySelector('[data-hero-video]');
+                    var heroVideos = Array.from(spotlight.querySelectorAll('[data-hero-video]'));
                     spotlight.classList.toggle('is-motion-paused', isPaused);
-                    if (heroVideo) {
+                    heroVideos.forEach(function (videoEl) {
                         if (isPaused) {
-                            heroVideo.pause();
+                            videoEl.pause();
                         } else {
-                            heroVideo.play().catch(function () {});
+                            videoEl.play().catch(function () {});
                         }
-                    }
+                    });
                     if (toggleBtn) {
                         toggleBtn.setAttribute('aria-pressed', String(isPaused));
                     }
