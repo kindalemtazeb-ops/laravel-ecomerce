@@ -39,10 +39,10 @@
         $hasHeroVideo = $videoRelativePath !== null;
 
         $reelImages = collect([
-            'images/about/city-skyline.svg',
-            'images/about/fulfillment-hub.svg',
-            'images/about/express-delivery.svg',
-            'images/about/ethiopia-trade-network.svg',
+            'images/about/city-skyline.jpg',
+            'images/about/fulfillment-hub.jpg',
+            'images/about/express-delivery.jpg',
+            'images/about/ethiopia-trade-network.jpg',
         ])
             ->filter(static fn (string $rel): bool => file_exists(public_path($rel)))
             ->map(static fn (string $rel): string => '/'.$rel)
@@ -53,7 +53,7 @@
             [
                 'tag' => __('Ethiopian Marketplace'),
                 'title' => __('Empowering trusted local stores across Ethiopia'),
-                'summary' => __('HabeshaCart connects verified Ethiopian merchants with shoppers nationwide—from Addis Ababa to regional cities—with transparent pricing in ETB.'),
+                'summary' => __('HabeshaCart is a trusted multi-vendor marketplace in Ethiopia. We help sellers reach more people online and help shoppers find quality products with confidence.'),
                 'ctaLabel' => __('Explore the marketplace'),
                 'ctaUrl' => route('products.index'),
             ],
@@ -302,7 +302,7 @@
         <section aria-label="{{ __('Feature spotlight') }}" class="relative mt-12 w-full overflow-hidden bg-[#071f1a]">
             <div class="relative min-h-[22rem] w-full sm:min-h-[26rem]">
                 <img
-                    src="/images/about/ethiopia-trade-network.svg"
+                    src="/images/about/ethiopia-trade-network.jpg"
                     alt="{{ __('HabeshaCart nationwide trade and payment trust network') }}"
                     class="absolute inset-0 h-full w-full object-cover"
                 >
@@ -343,25 +343,25 @@
         @php
             $stories = [
                 [
-                    'image' => '/images/about/city-skyline.svg',
+                    'image' => '/images/about/city-skyline.jpg',
                     'category' => __('Verified Sellers'),
                     'title' => __('How verified Ethiopian merchants launch and grow storefronts on HabeshaCart'),
                     'url' => route('vendor.register'),
                 ],
                 [
-                    'image' => '/images/about/fulfillment-hub.svg',
+                    'image' => '/images/about/fulfillment-hub.jpg',
                     'category' => __('ETB Payments'),
                     'title' => __('Inside our Telebirr and bank screenshot verification workflow for safer checkout'),
                     'url' => route('products.index'),
                 ],
                 [
-                    'image' => '/images/about/express-delivery.svg',
+                    'image' => '/images/about/express-delivery.jpg',
                     'category' => __('Order Tracking'),
                     'title' => __('Following every HC order from payment approval and packing to doorstep delivery'),
                     'url' => route('track-order.index'),
                 ],
                 [
-                    'image' => '/images/about/ethiopia-trade-network.svg',
+                    'image' => '/images/about/ethiopia-trade-network.jpg',
                     'category' => __('Seller Support'),
                     'title' => __('30-day seller subscriptions with instant publishing and dedicated operations support'),
                     'url' => route('help.index'),
