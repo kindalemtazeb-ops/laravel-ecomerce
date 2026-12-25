@@ -8,7 +8,7 @@ return [
     'cbe' => [
         'bank_name' => env('CBE_BANK_NAME', 'Commercial Bank of Ethiopia'),
         'account_name' => env('CBE_ACCOUNT_NAME', 'Kindalem Tazeb Belete'),
-        'account_number' => env('CBE_ACCOUNT_NUMBER', '1000284950123'),
+        'account_number' => env('CBE_ACCOUNT_NUMBER', '1000774355654'),
     ],
     'manual_methods' => [
         'cbe_birr' => [

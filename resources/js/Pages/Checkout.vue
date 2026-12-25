@@ -1,6 +1,6 @@
 <script setup>
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import AppLayout from '../Layouts/AppLayout.vue';
 import { isValidPersonName, isValidPhoneNumber } from '../utils/validation';
 
@@ -41,7 +41,7 @@ const props = defineProps({
     },
     cbeAccount: {
         type: Object,
-        default: () => ({ bank_name: 'Commercial Bank of Ethiopia', account_name: 'Kindalem Tazeb Belete', account_number: '1000284950123' }),
+        default: () => ({ bank_name: 'Commercial Bank of Ethiopia', account_name: 'Kindalem Tazeb Belete', account_number: '1000774355654' }),
     },
     manualPaymentMethods: {
         type: Object,
@@ -90,6 +90,16 @@ function handleScreenshotChange(event) {
     }
 }
 
+watch(requiresScreenshot, (needed) => {
+    if (!needed) {
+        if (screenshotPreviewUrl.value) {
+            URL.revokeObjectURL(screenshotPreviewUrl.value);
+            screenshotPreviewUrl.value = '';
+        }
+        form.payment_screenshot = null;
+    }
+});
+
 onBeforeUnmount(() => {
     if (screenshotPreviewUrl.value) {
         URL.revokeObjectURL(screenshotPreviewUrl.value);
@@ -127,10 +137,19 @@ function submitOrder() {
     <Head :title="labels.pageTitle" />
 
     <main class="mx-auto max-w-6xl px-4 py-4 sm:px-6">
-        <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200 pb-3 dark:border-slate-700">
-            <div>
-                <span class="text-[11px] font-bold uppercase tracking-[0.16em] text-teal-800 dark:text-amber-400">HabeshaCart</span>
-                <h1 class="text-xl font-black text-slate-950 dark:text-white sm:text-2xl">{{ labels.pageTitle }}</h1>
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3 dark:border-slate-700">
+            <div class="flex items-center gap-3">
+                <Link
+                    :href="page.props.storefront.links.cart"
+                    class="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+                >
+                    <span aria-hidden="true">&larr;</span>
+                    <span>{{ labels.backToCart || $t('Back to cart') }}</span>
+                </Link>
+                <div>
+                    <span class="text-[11px] font-bold uppercase tracking-[0.16em] text-teal-800 dark:text-amber-400">HabeshaCart</span>
+                    <h1 class="text-xl font-black text-slate-950 dark:text-white sm:text-2xl">{{ labels.pageTitle }}</h1>
+                </div>
             </div>
             <p class="text-xs text-slate-500 dark:text-slate-400 sm:text-sm">{{ labels.intro }}</p>
         </div>
@@ -305,7 +324,7 @@ function submitOrder() {
                             <div class="grid gap-1 rounded-lg border border-teal-200 bg-white px-3 py-2 text-xs dark:border-teal-700/40 dark:bg-slate-900 sm:grid-cols-2">
                                 <p>{{ labels.bank }} <strong class="text-teal-800 dark:text-amber-300">{{ $t(cbeAccount?.bank_name || 'Commercial Bank of Ethiopia') }}</strong></p>
                                 <p>{{ labels.accountName }} <strong class="text-teal-800 dark:text-amber-300">{{ cbeAccount?.account_name || 'Kindalem Tazeb Belete' }}</strong></p>
-                                <p class="sm:col-span-2">{{ labels.accountNumber }} <strong class="font-mono text-teal-800 dark:text-amber-300">{{ cbeAccount?.account_number || '1000284950123' }}</strong></p>
+                                <p class="sm:col-span-2">{{ labels.accountNumber }} <strong class="font-mono text-teal-800 dark:text-amber-300">{{ cbeAccount?.account_number || '1000774355654' }}</strong></p>
                             </div>
                         </div>
                         <div v-else-if="form.payment_method === 'cash_on_delivery'" class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-700/50 dark:bg-emerald-950/30">
@@ -329,9 +348,9 @@ function submitOrder() {
                             </div>
                         </div>
 
-                        <div class="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-900/60">
+                        <div v-if="requiresScreenshot" class="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-900/60">
                             <label for="payment_screenshot" class="block text-xs font-bold text-slate-800 dark:text-slate-100">
-                                {{ labels.paymentScreenshot }} <span v-if="requiresScreenshot" class="text-rose-600">*</span>
+                                {{ labels.paymentScreenshot }} <span class="text-rose-600">*</span>
                             </label>
                             <p class="text-xs text-slate-600 dark:text-slate-300">{{ labels.paymentScreenshotHint }}</p>
                             <input

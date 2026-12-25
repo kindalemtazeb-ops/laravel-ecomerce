@@ -128,6 +128,7 @@ class CheckoutController extends Controller
                 'each' => __('each'),
                 'unavailableItems' => __('Please update or remove unavailable items before checkout.'),
                 'returnToCart' => __('Return to cart'),
+                'backToCart' => __('Back to cart'),
                 'subtotal' => __('Subtotal'),
                 'shipping' => __('Shipping'),
                 'free' => __('Free'),
@@ -152,7 +153,13 @@ class CheckoutController extends Controller
                 Rule::in(array_merge(['chapa', 'telebirr', 'cbe', 'cash_on_delivery'], array_keys($manualPaymentMethods))),
             ],
             'transaction_id' => ['nullable', 'string', 'max:120', Rule::unique('orders', 'transaction_id')],
-            'payment_screenshot' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:4096'],
+            'payment_screenshot' => [
+                Rule::requiredIf(static fn (): bool => in_array($request->input('payment_method'), ['telebirr', 'cbe'], true)),
+                'nullable',
+                'image',
+                'mimes:jpeg,png,jpg,webp',
+                'max:4096',
+            ],
         ], [
             'shipping_address.required' => __('Enter a shipping address.'),
             'shipping_address.max' => __('The shipping address may not be greater than :max characters.'),
@@ -160,6 +167,7 @@ class CheckoutController extends Controller
             'phone.max' => __('The phone number may not be greater than :max characters.'),
             'payment_method.required' => __('Choose a payment method.'),
             'payment_method.in' => __('Choose a valid payment method.'),
+            'payment_screenshot.required' => __('Upload a payment screenshot proof.'),
             'payment_screenshot.image' => __('The payment screenshot must be a valid image.'),
             'payment_screenshot.mimes' => __('The payment screenshot must be a JPG, PNG, or WEBP file.'),
             'payment_screenshot.max' => __('The payment screenshot must not exceed 4 MB.'),
@@ -172,7 +180,8 @@ class CheckoutController extends Controller
         }
 
         $user = Auth::user();
-        $screenshotPath = $request->hasFile('payment_screenshot')
+        $acceptsScreenshot = in_array($validated['payment_method'], ['telebirr', 'cbe', 'cbe_birr', 'bank_transfer'], true);
+        $screenshotPath = ($acceptsScreenshot && $request->hasFile('payment_screenshot'))
             ? $request->file('payment_screenshot')->store('payments', 'public')
             : null;
         $formattedAddress = collect([
@@ -243,6 +252,10 @@ class CheckoutController extends Controller
                 ]);
 
                 $product->decrement('stock', $quantity);
+            }
+
+            if ($validated['payment_method'] !== 'chapa') {
+                session()->forget('cart');
             }
 
             return $order;

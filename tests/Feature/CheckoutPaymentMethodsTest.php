@@ -251,7 +251,19 @@ class CheckoutPaymentMethodsTest extends TestCase
                 ->component('Checkout')
                 ->where('paymentMethods', static fn ($methods): bool => collect($methods)->contains('value', 'cbe') && collect($methods)->contains('value', 'telebirr'))
                 ->where('cbeAccount.bank_name', 'Commercial Bank of Ethiopia')
+                ->where('cbeAccount.account_number', '1000774355654')
                 ->etc());
+
+        $this->actingAs($customer)
+            ->withSession(['cart' => $cart])
+            ->post(route('checkout.store'), [
+                'recipient_name' => 'Abebe Kebede',
+                'country' => 'Ethiopia',
+                'city' => 'Addis Ababa',
+                'shipping_address' => 'Bole Road',
+                'phone' => '0912345678',
+                'payment_method' => 'cbe',
+            ])->assertSessionHasErrors('payment_screenshot');
 
         $this->actingAs($customer)
             ->withSession(['cart' => $cart])
@@ -271,6 +283,8 @@ class CheckoutPaymentMethodsTest extends TestCase
         $order = Order::query()->where('user_id', $customer->id)->firstOrFail();
         $this->assertSame('cbe', $order->payment_method);
         $this->assertNotNull($order->payment_screenshot);
+        $this->assertSame(4, $product->fresh()->stock);
+        $this->assertSame([], session('cart', []));
         Storage::disk('public')->assertExists($order->payment_screenshot);
 
         $this->actingAs($admin)
