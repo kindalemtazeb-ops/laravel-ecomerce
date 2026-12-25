@@ -5,6 +5,7 @@ import { createApp, h } from 'vue';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import Alpine from 'alpinejs';
 import { useTheme } from './composables/useTheme';
+import { translate } from './composables/useI18n';
 
 const { isDark, toggleTheme } = useTheme();
 
@@ -36,9 +37,9 @@ if (document.getElementById('app') && document.querySelector('script[data-page]'
     createInertiaApp({
         resolve: (name) => resolvePageComponent(`./Pages/${name}.vue`, import.meta.glob('./Pages/**/*.vue')),
         setup({ el, App, props, plugin }) {
-            createApp({ render: () => h(App, props) })
-                .use(plugin)
-                .mount(el);
+            const vueApp = createApp({ render: () => h(App, props) }).use(plugin);
+            vueApp.config.globalProperties.$t = (key, params = {}) => translate(key, params);
+            vueApp.mount(el);
         },
     });
 }

@@ -353,7 +353,7 @@ function deleteOrder(order) {
                     class="mb-2 ml-auto block rounded-lg bg-slate-900 px-3 py-1 text-xs font-bold text-white"
                     @click="lightboxUrl = null"
                 >
-                    ✕ Close
+                    ✕ {{ $t('Close') }}
                 </button>
                 <img :src="lightboxUrl" alt="Payment proof" class="max-h-[78vh] w-auto rounded-lg object-contain">
             </div>

@@ -24,7 +24,7 @@ function scrollToTop() {
             class="block w-full bg-[#37475A] px-4 py-3 text-center text-xs font-semibold text-white transition hover:bg-[#485769] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
             @click="scrollToTop"
         >
-            Back to top
+            {{ $t('Back to top') }}
         </button>
 
         <div class="mx-auto flex max-w-7xl flex-col items-center justify-center gap-3 px-4 py-6 text-center text-xs sm:px-6 lg:px-8">

@@ -405,7 +405,7 @@ function addToCart(product) {
                             @click="selectCategoryCard(cat.slug)"
                         >
                             <span class="text-xs font-bold text-slate-700">{{ cat.name }}</span>
-                            <span class="mt-1 text-[11px] font-semibold text-[#007185]">Browse category &rsaquo;</span>
+                            <span class="mt-1 text-[11px] font-semibold text-[#007185]">{{ $t('Browse category') }} &rsaquo;</span>
                         </button>
                     </div>
 
@@ -414,7 +414,7 @@ function addToCart(product) {
                         class="mt-4 w-fit text-xs font-semibold text-[#007185] hover:text-[#C7511F] hover:underline"
                         @click="selectCategoryCard(cat.slug)"
                     >
-                        See more in {{ cat.name }}
+                        {{ $t('See more in') }} {{ cat.name }}
                     </button>
                 </div>
             </section>

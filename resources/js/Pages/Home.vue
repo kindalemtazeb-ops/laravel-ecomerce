@@ -515,7 +515,7 @@ const quadCards = computed(() => {
             <button
                 v-if="maxHeroPage > 0"
                 type="button"
-                aria-label="Previous"
+                :aria-label="$t('Previous slide')"
                 class="absolute start-1.5 top-1/2 z-30 flex h-16 w-10 -translate-y-1/2 items-center justify-center rounded-xs border border-slate-300/90 bg-white/95 text-slate-800 shadow-md transition hover:bg-white focus:outline-2 focus:outline-[#007185]"
                 @click.stop.prevent="prevHero"
             >
@@ -527,7 +527,7 @@ const quadCards = computed(() => {
             <button
                 v-if="maxHeroPage > 0"
                 type="button"
-                aria-label="Next"
+                :aria-label="$t('Next slide')"
                 class="absolute end-1.5 top-1/2 z-30 flex h-16 w-10 -translate-y-1/2 items-center justify-center rounded-xs border border-slate-300/90 bg-white/95 text-slate-800 shadow-md transition hover:bg-white focus:outline-2 focus:outline-[#007185]"
                 @click.stop.prevent="nextHero"
             >
@@ -610,7 +610,7 @@ const quadCards = computed(() => {
                 v-else
                 class="mx-auto mt-6 max-w-2xl rounded-md border border-slate-200 bg-white p-8 text-center shadow-sm"
             >
-                <h2 class="text-lg font-extrabold text-slate-900">No products found</h2>
+                <h2 class="text-lg font-extrabold text-slate-900">{{ $t('No products found') }}</h2>
                 <p class="mt-1 text-sm text-slate-600">
                     Try another keyword or clear your search filter.
                 </p>

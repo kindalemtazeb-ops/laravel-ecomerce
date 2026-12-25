@@ -154,7 +154,7 @@ function submit() {
                         <tr>
                             <th class="px-6 py-3">{{ labels.name }}</th>
                             <th class="px-6 py-3">{{ labels.email }}</th>
-                            <th class="px-6 py-3">Status</th>
+                            <th class="px-6 py-3">{{ $t('Status') }}</th>
                             <th class="px-6 py-3">{{ labels.addedOn }}</th>
                         </tr>
                     </thead>

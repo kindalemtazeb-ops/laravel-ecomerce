@@ -239,18 +239,18 @@ function rejectRenewal(renewal) {
                     <label class="grid gap-1 font-bold text-slate-700">
                         {{ labels.status }}
                         <select v-model="editVendorForm.status" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-                            <option value="pending">Pending</option>
-                            <option value="approved">Approved</option>
-                            <option value="rejected">Rejected</option>
+                            <option value="pending">{{ $t('Pending') }}</option>
+                            <option value="approved">{{ $t('Approved') }}</option>
+                            <option value="rejected">{{ $t('Rejected') }}</option>
                         </select>
                     </label>
                     <label class="grid gap-1 font-bold text-slate-700">
                         {{ labels.subscription }}
                         <select v-model="editVendorForm.subscription_status" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-                            <option value="active">Active</option>
-                            <option value="pending_renewal">Pending renewal</option>
+                            <option value="active">{{ $t('Active') }}</option>
+                            <option value="pending_renewal">{{ $t('Pending renewal') }}</option>
                             <option value="expired">Expired</option>
-                            <option value="rejected">Rejected</option>
+                            <option value="rejected">{{ $t('Rejected') }}</option>
                         </select>
                     </label>
                 </div>
@@ -285,7 +285,7 @@ function rejectRenewal(renewal) {
     >
         <div class="relative max-h-[90vh] max-w-3xl overflow-hidden rounded-2xl bg-white p-3 shadow-2xl">
             <button type="button" class="mb-2 ml-auto block rounded-lg bg-slate-900 px-3 py-1 text-xs font-bold text-white" @click="lightboxUrl = null">
-                ✕ Close
+                ✕ {{ $t('Close') }}
             </button>
             <img :src="lightboxUrl" alt="Renewal proof" class="max-h-[78vh] w-auto rounded-lg object-contain">
         </div>

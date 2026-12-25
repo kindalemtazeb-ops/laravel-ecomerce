@@ -92,7 +92,7 @@ function saveTracking(order) {
                         <li v-for="item in order.items" :key="item.id" class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
                             <div>
                                 <span class="font-bold text-slate-900">{{ item.name }} × {{ item.quantity }}</span>
-                                <span class="ml-2 text-slate-600">Sold by: <strong>{{ item.soldBy }}</strong></span>
+                                <span class="ml-2 text-slate-600">{{ $t('Sold by:') }} <strong>{{ item.soldBy }}</strong></span>
                             </div>
                             <span class="font-semibold text-slate-700">{{ (item.price * item.quantity).toFixed(2) }} ETB · {{ item.revenueStatus }}</span>
                         </li>
@@ -163,7 +163,7 @@ function saveTracking(order) {
                     class="mb-2 ml-auto block rounded-lg bg-slate-900 px-3 py-1 text-xs font-bold text-white"
                     @click="lightboxUrl = null"
                 >
-                    ✕ Close
+                    ✕ {{ $t('Close') }}
                 </button>
                 <img :src="lightboxUrl" alt="Payment proof" class="max-h-[78vh] w-auto rounded-lg object-contain">
             </div>

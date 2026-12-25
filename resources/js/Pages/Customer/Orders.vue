@@ -97,7 +97,7 @@ function formatPrice(price) {
                             <div class="grid gap-0.5">
                                 <span class="font-semibold">{{ item.name }} × {{ item.quantity }}</span>
                                 <span class="text-xs text-slate-600">
-                                    Sold by: <strong>{{ item.soldBy }}</strong> · {{ item.sourceType }}
+                                    {{ $t('Sold by:') }} <strong>{{ item.soldBy }}</strong> · {{ item.sourceType }}
                                 </span>
                             </div>
                             <span class="font-bold">{{ formatPrice(item.lineTotal) }}</span>
