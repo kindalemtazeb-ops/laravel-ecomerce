@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\Category;
 use App\Models\SupportMessage;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -47,36 +48,46 @@ class HandleInertiaRequests extends Middleware
      */
     private function storefrontData(Request $request): array
     {
-        $categories = Category::storefrontTree();
+        $locale = app()->getLocale();
         $locales = config('app.supported_locales', []);
 
-        return [
-            'categories' => $categories->map(fn (Category $category): array => [
-                'slug' => $category->slug,
-                'name' => __($category->name),
-                'url' => route('products.index', ['category' => $category->slug]),
-            ])->values()->all(),
-            'categoryTree' => $categories->whereNull('parent_id')->values()->map(
-                fn (Category $category): array => [
+        $cachedNav = Cache::remember("storefront_nav_data:{$locale}", 600, function () use ($locales): array {
+            $categories = Category::storefrontTree();
+
+            return [
+                'categories' => $categories->map(fn (Category $category): array => [
                     'slug' => $category->slug,
                     'name' => __($category->name),
                     'url' => route('products.index', ['category' => $category->slug]),
-                    'children' => $category->children->map(
-                        fn (Category $subcategory): array => [
-                            'slug' => $subcategory->slug,
-                            'name' => __($subcategory->name),
-                            'url' => route('products.index', [
-                                'category' => $category->slug,
-                                'subcategory' => $subcategory->slug,
-                            ]),
-                        ],
-                    )->values()->all(),
-                ],
-            )->all(),
+                ])->values()->all(),
+                'categoryTree' => $categories->whereNull('parent_id')->values()->map(
+                    fn (Category $category): array => [
+                        'slug' => $category->slug,
+                        'name' => __($category->name),
+                        'url' => route('products.index', ['category' => $category->slug]),
+                        'children' => $category->children->map(
+                            fn (Category $subcategory): array => [
+                                'slug' => $subcategory->slug,
+                                'name' => __($subcategory->name),
+                                'url' => route('products.index', [
+                                    'category' => $category->slug,
+                                    'subcategory' => $subcategory->slug,
+                                ]),
+                            ],
+                        )->values()->all(),
+                    ],
+                )->all(),
+                'languageUrls' => collect($locales)->keys()->mapWithKeys(
+                    fn (string $loc): array => [$loc => route('change.lang', $loc)],
+                )->all(),
+            ];
+        });
+
+        return [
+            'categories' => $cachedNav['categories'],
+            'categoryTree' => $cachedNav['categoryTree'],
             'locales' => $locales,
-            'languageUrls' => collect($locales)->keys()->mapWithKeys(
-                fn (string $locale): array => [$locale => route('change.lang', $locale)],
-            )->all(),
+            'languageUrls' => $cachedNav['languageUrls'],
             'links' => [
                 'home' => route('home'),
                 'shop' => route('products.index'),

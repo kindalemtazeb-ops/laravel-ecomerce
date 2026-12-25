@@ -494,6 +494,7 @@ const quadCards = computed(() => {
                             <img
                                 :src="banner.image"
                                 :alt="banner.title"
+                                decoding="async"
                                 class="max-h-64 w-full object-contain drop-shadow-[0_18px_28px_rgba(0,0,0,0.28)] transition duration-300 group-hover:scale-105 sm:max-h-72"
                                 @error="handleImgFallback"
                             >
@@ -576,6 +577,8 @@ const quadCards = computed(() => {
                                         v-if="tile.rawSrc"
                                         :src="tile.image"
                                         :alt="tile.label || card.title"
+                                        loading="lazy"
+                                        decoding="async"
                                         class="h-full w-full object-contain transition duration-200 group-hover:scale-105"
                                         @error="handleImgFallback"
                                     >

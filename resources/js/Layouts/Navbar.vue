@@ -25,6 +25,7 @@ const props = defineProps({
 });
 
 const page = usePage();
+const accountContainerRef = ref(null);
 const accountMenuOpen = ref(false);
 const categoryDrawerOpen = ref(false);
 const categoryButton = ref(null);
@@ -209,15 +210,28 @@ function handleDocumentClick(event) {
         searchDropdownOpen.value = false;
         activeSuggestionIndex.value = -1;
     }
+    if (accountContainerRef.value && !accountContainerRef.value.contains(event.target)) {
+        accountMenuOpen.value = false;
+    }
+}
+
+function handleDocumentKeydown(event) {
+    if (event.key === 'Escape') {
+        accountMenuOpen.value = false;
+        searchDropdownOpen.value = false;
+        activeSuggestionIndex.value = -1;
+    }
 }
 
 onMounted(() => {
     loadRecentSearches();
     document.addEventListener('click', handleDocumentClick);
+    document.addEventListener('keydown', handleDocumentKeydown);
 });
 
 onBeforeUnmount(() => {
     document.removeEventListener('click', handleDocumentClick);
+    document.removeEventListener('keydown', handleDocumentKeydown);
 });
 
 function openCategoryDrawer() {
@@ -355,7 +369,7 @@ function closeAccountMenu() {
                     class="order-2 ml-auto flex shrink-0 items-center gap-1 text-[10px] sm:gap-3 sm:text-xs lg:order-none lg:ml-0"
                     :aria-label="labels.mainNavigation"
                 >
-                    <div class="relative">
+                    <div ref="accountContainerRef" class="relative">
                         <button
                             type="button"
                             class="rounded py-1 text-left leading-tight hover:text-amber-300 sm:px-1"
@@ -490,7 +504,7 @@ function closeAccountMenu() {
                     <Link :href="`${links.shop}?sort=popular`" class="shrink-0 transition hover:text-amber-300">
                         {{ labels.popularProducts }}
                     </Link>
-                    <a :href="links.trackOrder" class="shrink-0 transition hover:text-amber-300">{{ labels.trackOrder }}</a>
+                    <Link :href="links.trackOrder" class="shrink-0 transition hover:text-amber-300">{{ labels.trackOrder }}</Link>
                     <a :href="links.contact" class="shrink-0 transition hover:text-amber-300">{{ labels.contactUs }}</a>
                     <a :href="links.help" class="shrink-0 transition hover:text-amber-300">{{ labels.help }}</a>
                     <a :href="links.vendorRegister" class="shrink-0 transition hover:text-amber-300">

@@ -333,6 +333,8 @@
                 <img
                     src="/images/about/ethiopia-trade-network.jpg"
                     alt="{{ __('HabeshaCart nationwide trade and payment trust network') }}"
+                    loading="lazy"
+                    decoding="async"
                     class="absolute inset-0 h-full w-full object-cover"
                 >
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-slate-950/25 to-transparent"></div>
@@ -427,6 +429,8 @@
                             <img
                                 src="{{ $story['image'] }}"
                                 alt="{{ $story['title'] }}"
+                                loading="lazy"
+                                decoding="async"
                                 class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                             >
                         </div>

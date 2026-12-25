@@ -35,6 +35,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
 if (document.getElementById('app') && document.querySelector('script[data-page]')) {
     createInertiaApp({
+        progress: {
+            color: '#F59E0B',
+            delay: 100,
+            showSpinner: false,
+        },
         resolve: (name) => resolvePageComponent(`./Pages/${name}.vue`, import.meta.glob('./Pages/**/*.vue')),
         setup({ el, App, props, plugin }) {
             const vueApp = createApp({ render: () => h(App, props) }).use(plugin);
