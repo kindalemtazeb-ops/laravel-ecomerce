@@ -64,7 +64,7 @@ const checkoutHref = computed(() => {
 
     const loginUrl = page.props.storefront?.links?.login || '/login';
 
-    return `${loginUrl}?redirect=${encodeURIComponent(props.checkoutUrl)}`;
+    return `${loginUrl}?redirect=${encodeURIComponent('/checkout')}`;
 });
 
 const displaySubtotal = computed(() =>

@@ -15,6 +15,9 @@
 
     <form method="POST" action="{{ route('register') }}">
         @csrf
+        @if (! empty($redirect))
+            <input type="hidden" name="redirect" value="{{ $redirect }}">
+        @endif
 
         <!-- Name -->
         <div>
@@ -94,6 +97,6 @@
 
     <p class="mt-6 text-center text-sm text-slate-600">
         {{ __('Already registered?') }}
-        <a class="font-bold text-indigo-700 hover:underline" href="{{ route('login') }}">{{ __('Sign in') }}</a>
+        <a class="font-bold text-indigo-700 hover:underline" href="{{ route('login', ! empty($redirect) ? ['redirect' => $redirect] : []) }}">{{ __('Sign in') }}</a>
     </p>
 </x-guest-layout>

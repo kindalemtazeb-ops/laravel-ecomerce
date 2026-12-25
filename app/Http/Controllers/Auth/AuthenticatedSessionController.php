@@ -28,7 +28,7 @@ class AuthenticatedSessionController extends Controller
             'urls' => [
                 'home' => route('home'),
                 'login' => route('login'),
-                'register' => route('register'),
+                'register' => route('register', $redirect !== null ? ['redirect' => $redirect] : []),
                 'forgotPassword' => route('password.request'),
                 'googleRedirect' => route('social.redirect', [
                     'provider' => 'google',
@@ -108,7 +108,22 @@ class AuthenticatedSessionController extends Controller
 
         $trimmed = trim($redirect);
 
-        if ($trimmed === '' || ! str_starts_with($trimmed, '/') || str_starts_with($trimmed, '//')) {
+        if ($trimmed === '') {
+            return null;
+        }
+
+        if (str_starts_with($trimmed, 'http://') || str_starts_with($trimmed, 'https://')) {
+            $parsed = parse_url($trimmed);
+            $host = $parsed['host'] ?? null;
+            if (! is_string($host) || $host !== request()->getHost()) {
+                return null;
+            }
+            $path = $parsed['path'] ?? '/';
+            $query = isset($parsed['query']) ? '?'.$parsed['query'] : '';
+            $trimmed = $path.$query;
+        }
+
+        if (! str_starts_with($trimmed, '/') || str_starts_with($trimmed, '//')) {
             return null;
         }
 

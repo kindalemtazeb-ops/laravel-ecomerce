@@ -31,6 +31,9 @@
     <div class="mt-6 grid gap-3">
         <form method="POST" action="{{ route('verification.code.verify') }}" class="space-y-3">
             @csrf
+            @if (request()->query('redirect'))
+                <input type="hidden" name="redirect" value="{{ request()->query('redirect') }}">
+            @endif
             <label for="code" class="block text-sm font-bold text-slate-700">{{ __('Enter verification code') }}</label>
             <input id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required autofocus
                    class="w-full rounded-lg border border-slate-300 px-4 py-3 text-center text-lg font-bold tracking-[0.4em] text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"

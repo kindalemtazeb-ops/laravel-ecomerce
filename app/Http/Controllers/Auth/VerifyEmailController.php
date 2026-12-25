@@ -15,15 +15,21 @@ class VerifyEmailController extends Controller
      */
     public function __invoke(EmailVerificationRequest $request): RedirectResponse
     {
+        $redirect = $this->sanitizeRedirect($request->query('redirect'));
+
         if ($request->user()->hasVerifiedEmail()) {
-            return redirect(route('dashboard', absolute: false));
+            return $redirect !== null
+                ? redirect($redirect)
+                : redirect()->intended(route('dashboard', absolute: false));
         }
 
         if ($request->user()->markEmailAsVerified()) {
             event(new Verified($request->user()));
         }
 
-        return redirect(route('dashboard', absolute: false));
+        return $redirect !== null
+            ? redirect($redirect)
+            : redirect()->intended(route('dashboard', absolute: false));
     }
 
     public function store(Request $request): RedirectResponse
@@ -32,9 +38,12 @@ class VerifyEmailController extends Controller
             'code' => ['required', 'digits:6'],
         ]);
         $user = $request->user();
+        $redirect = $this->sanitizeRedirect($request->input('redirect'));
 
         if ($user->hasVerifiedEmail()) {
-            return redirect(route('dashboard', absolute: false));
+            return $redirect !== null
+                ? redirect($redirect)
+                : redirect()->intended(route('dashboard', absolute: false));
         }
 
         if (! $user->verifyEmailVerificationCode($validated['code'])) {
@@ -47,6 +56,25 @@ class VerifyEmailController extends Controller
             event(new Verified($user));
         }
 
-        return redirect(route('dashboard', absolute: false))->with('status', 'email-verified');
+        $target = $redirect !== null
+            ? redirect($redirect)
+            : redirect()->intended(route('dashboard', absolute: false));
+
+        return $target->with('status', 'email-verified');
+    }
+
+    private function sanitizeRedirect(mixed $redirect): ?string
+    {
+        if (! is_string($redirect)) {
+            return null;
+        }
+
+        $trimmed = trim($redirect);
+
+        if ($trimmed === '' || ! str_starts_with($trimmed, '/') || str_starts_with($trimmed, '//') || str_starts_with($trimmed, '/vendor')) {
+            return null;
+        }
+
+        return $trimmed;
     }
 }

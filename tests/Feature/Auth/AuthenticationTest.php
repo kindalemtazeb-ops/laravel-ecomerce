@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\URL;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
@@ -122,6 +123,41 @@ class AuthenticationTest extends TestCase
         ])->assertRedirect('/checkout');
 
         $this->assertAuthenticatedAs($vendorUser);
+    }
+
+    public function test_guest_registration_and_email_verification_preserve_checkout_redirect(): void
+    {
+        $this->get(route('login', ['redirect' => '/checkout']))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Auth/Login')
+                ->where('urls.register', route('register', ['redirect' => '/checkout']))
+                ->etc());
+
+        $this->get(route('register', ['redirect' => '/checkout']))
+            ->assertOk()
+            ->assertSee('name="redirect" value="/checkout"', false);
+
+        $this->post(route('register'), [
+            'name' => 'Checkout Shopper',
+            'email' => 'checkout-shopper@example.com',
+            'password' => 'StrongPassword123!',
+            'password_confirmation' => 'StrongPassword123!',
+            'redirect' => '/checkout',
+        ])->assertRedirect('/checkout');
+
+        $user = User::where('email', 'checkout-shopper@example.com')->firstOrFail();
+        $user->forceFill(['email_verified_at' => null])->save();
+
+        $verificationUrl = URL::temporarySignedRoute(
+            'verification.verify',
+            now()->addMinutes(60),
+            ['id' => $user->id, 'hash' => sha1($user->email)]
+        );
+
+        $this->actingAs($user)
+            ->get($verificationUrl)
+            ->assertRedirect(route('checkout.index', absolute: false));
     }
 
     public function test_users_can_logout(): void

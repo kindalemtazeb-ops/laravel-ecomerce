@@ -19,9 +19,17 @@ class RegisteredUserController extends Controller
     /**
      * Display the registration view.
      */
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('auth.register');
+        $redirect = $this->sanitizeRedirect($request->query('redirect'));
+
+        if ($redirect !== null) {
+            $request->session()->put('url.intended', url($redirect));
+        }
+
+        return view('auth.register', [
+            'redirect' => $redirect ?? '',
+        ]);
     }
 
     /**
@@ -47,6 +55,28 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
+        $redirect = $this->sanitizeRedirect($request->input('redirect'));
+        if ($redirect !== null) {
+            $request->session()->put('url.intended', url($redirect));
+
+            return redirect($redirect);
+        }
+
         return redirect()->intended(route('dashboard', absolute: false));
+    }
+
+    private function sanitizeRedirect(mixed $redirect): ?string
+    {
+        if (! is_string($redirect)) {
+            return null;
+        }
+
+        $trimmed = trim($redirect);
+
+        if ($trimmed === '' || ! str_starts_with($trimmed, '/') || str_starts_with($trimmed, '//') || str_starts_with($trimmed, '/vendor')) {
+            return null;
+        }
+
+        return $trimmed;
     }
 }
