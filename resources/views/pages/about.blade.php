@@ -16,16 +16,36 @@
     </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
-        @keyframes aboutKenBurns {
-            0% { transform: scale(1.07) translate3d(-1%, -0.5%, 0); }
-            100% { transform: scale(1) translate3d(1%, 0.5%, 0); }
+        @keyframes aboutMotionZoomPanRight {
+            0% { transform: scale(1.04) translate3d(-1.5%, -0.6%, 0); }
+            100% { transform: scale(1.13) translate3d(1.6%, 0.6%, 0); }
         }
-        .about-ken-burns {
-            animation: aboutKenBurns 8s ease-in-out infinite alternate;
+        @keyframes aboutMotionZoomPanLeft {
+            0% { transform: scale(1.12) translate3d(1.6%, -0.5%, 0); }
+            100% { transform: scale(1.03) translate3d(-1.6%, 0.7%, 0); }
+        }
+        @keyframes aboutMotionDriftUp {
+            0% { transform: scale(1.05) translate3d(0.6%, 1.4%, 0); }
+            100% { transform: scale(1.14) translate3d(-0.8%, -1.4%, 0); }
+        }
+        @keyframes aboutMotionZoomOutPan {
+            0% { transform: scale(1.14) translate3d(-1.2%, 0.8%, 0); }
+            100% { transform: scale(1.03) translate3d(1.2%, -0.8%, 0); }
+        }
+        .about-motion-0 { animation: aboutMotionZoomPanRight 9s ease-in-out infinite alternate; will-change: transform; }
+        .about-motion-1 { animation: aboutMotionZoomPanLeft 9.5s ease-in-out infinite alternate; will-change: transform; }
+        .about-motion-2 { animation: aboutMotionDriftUp 9s ease-in-out infinite alternate; will-change: transform; }
+        .about-motion-3 { animation: aboutMotionZoomOutPan 10s ease-in-out infinite alternate; will-change: transform; }
+        .is-motion-paused [data-reel-bg] {
+            animation-play-state: paused !important;
         }
         @media (prefers-reduced-motion: reduce) {
-            .about-ken-burns {
+            .about-motion-0,
+            .about-motion-1,
+            .about-motion-2,
+            .about-motion-3 {
                 animation: none !important;
+                transform: none !important;
             }
         }
     </style>
@@ -34,7 +54,7 @@
     @include('layouts.storefront-header')
 
     @php
-        $videoRelativePath = collect(['media/about-hero.mp4', 'media/video_1.mp4'])
+        $videoRelativePath = collect(['media/about-reel.mp4', 'media/about-hero.mp4', 'media/video_1.mp4'])
             ->first(static fn (string $rel): bool => file_exists(public_path($rel)));
         $hasHeroVideo = $videoRelativePath !== null;
 
@@ -178,6 +198,7 @@
                         loop
                         muted
                         playsinline
+                        data-hero-video
                         class="absolute inset-0 h-full w-full object-cover"
                     >
                         <source src="{{ asset($videoRelativePath) }}" type="video/mp4">
@@ -188,7 +209,7 @@
                             src="{{ $bgSrc }}"
                             alt=""
                             data-reel-bg
-                            class="about-ken-burns absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ease-in-out {{ $bgIndex === 0 ? 'opacity-100' : 'opacity-0' }}"
+                            class="about-motion-{{ $bgIndex % 4 }} absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ease-in-out {{ $bgIndex === 0 ? 'opacity-100' : 'opacity-0' }}"
                         >
                     @endforeach
                 @endif
@@ -549,6 +570,15 @@
                 }
 
                 function updateToggleUi() {
+                    var heroVideo = spotlight.querySelector('[data-hero-video]');
+                    spotlight.classList.toggle('is-motion-paused', isPaused);
+                    if (heroVideo) {
+                        if (isPaused) {
+                            heroVideo.pause();
+                        } else {
+                            heroVideo.play().catch(function () {});
+                        }
+                    }
                     if (toggleBtn) {
                         toggleBtn.setAttribute('aria-pressed', String(isPaused));
                     }
