@@ -14,6 +14,10 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    discoveryProducts: {
+        type: Array,
+        default: () => [],
+    },
     categories: {
         type: Array,
         default: () => [],
@@ -171,6 +175,8 @@ const allCategories = computed(() => {
             id: cat.id ?? null,
             name: cat.name || slug,
             slug,
+            total_count: cat.total_count ?? null,
+            items: Array.isArray(cat.items) ? cat.items : (Array.isArray(cat.products_preview) ? cat.products_preview : null),
             children: Array.isArray(cat.children) ? cat.children : [],
         });
     }
@@ -372,19 +378,26 @@ function buildCardTiles(catSlug, matched) {
     });
 }
 
+function imageDedupeKey(src) {
+    const normalized = normalizeImageSrc(src || '')
+        .split('?')[0]
+        .replace(/^https?:\/\/[^/]+/i, '')
+        .replace(/^\/?(?:storage|public)\//i, '')
+        .replace(/^\/+/, '')
+        .toLowerCase();
+    const parts = normalized.split('/');
+    return parts[parts.length - 1] || normalized;
+}
+
 function pickUniqueCardProducts(candidates, limit = 4) {
     const picked = [];
     const seenIds = new Set();
-    const seenImages = new Set();
 
     for (const prod of candidates) {
         if (!prod || seenIds.has(prod.id)) continue;
-
-        const normalizedImg = normalizeImageSrc(prod?.image || '').toLowerCase();
-        if (!normalizedImg || seenImages.has(normalizedImg)) continue;
+        if (!normalizeImageSrc(prod?.image || '')) continue;
 
         seenIds.add(prod.id);
-        seenImages.add(normalizedImg);
         picked.push(prod);
 
         if (picked.length === limit) break;
@@ -394,33 +407,35 @@ function pickUniqueCardProducts(candidates, limit = 4) {
 }
 
 const quadCards = computed(() => {
-    const prods = props.featuredProducts;
-    const assignedProductIds = new Set();
+    const prods = props.discoveryProducts.length ? props.discoveryProducts : props.featuredProducts;
     const seenCardSlugs = new Set();
     const cards = [];
-    let cardIdx = 0;
 
     for (const cat of allCategories.value) {
         if (!seenCardSlugs.has(cat.slug)) {
-            const directMatches = prods.filter(
-                (p) => !assignedProductIds.has(p.id) && (p?.category_slug || '').toLowerCase().trim() === cat.slug.toLowerCase(),
-            );
-            const fallbackChildMatches = directMatches.length
-                ? []
-                : prods.filter(
-                      (p) => !assignedProductIds.has(p.id) && productBelongsToCategory(p, cat),
-                  );
+            const previewCandidates = Array.isArray(cat.items) && cat.items.length
+                ? cat.items
+                : null;
 
-            const matched = pickUniqueCardProducts([...directMatches, ...fallbackChildMatches], 4);
+            const directMatches = previewCandidates ?? prods.filter(
+                (p) => (p?.category_slug || '').toLowerCase().trim() === cat.slug.toLowerCase(),
+            );
+            const childMatches = !previewCandidates && directMatches.length < 4
+                ? prods.filter(
+                      (p) =>
+                          (p?.category_slug || '').toLowerCase().trim() !== cat.slug.toLowerCase()
+                          && productBelongsToCategory(p, cat),
+                  )
+                : [];
+
+            const matched = pickUniqueCardProducts([...directMatches, ...childMatches], 4);
             if (matched.length) {
-                for (const p of matched) {
-                    assignedProductIds.add(p.id);
-                }
                 seenCardSlugs.add(cat.slug);
 
                 cards.push({
                     slug: cat.slug,
                     title: cat.name,
+                    totalCount: cat.total_count ?? matched.length,
                     href: `${props.shopUrl}?category=${encodeURIComponent(cat.slug)}`,
                     tiles: buildCardTiles(cat.slug, matched),
                 });
@@ -431,21 +446,23 @@ const quadCards = computed(() => {
             const subSlug = (sub?.slug || '').trim();
             if (!subSlug || seenCardSlugs.has(subSlug)) continue;
 
-            const subMatches = prods.filter(
-                (p) => !assignedProductIds.has(p.id) && (p?.category_slug || '').toLowerCase().trim() === subSlug.toLowerCase(),
+            const subPreviewCandidates = Array.isArray(sub.items) && sub.items.length
+                ? sub.items
+                : (Array.isArray(sub.products_preview) && sub.products_preview.length ? sub.products_preview : null);
+
+            const subMatches = subPreviewCandidates ?? prods.filter(
+                (p) => (p?.category_slug || '').toLowerCase().trim() === subSlug.toLowerCase(),
             );
             const matchedSub = pickUniqueCardProducts(subMatches, 4);
             if (!matchedSub.length) continue;
 
-            for (const p of matchedSub) {
-                assignedProductIds.add(p.id);
-            }
             seenCardSlugs.add(subSlug);
 
             const subName = sub.name || subSlug;
             cards.push({
                 slug: subSlug,
                 title: subName,
+                totalCount: sub.total_count ?? matchedSub.length,
                 href: `${props.shopUrl}?category=${encodeURIComponent(cat.slug)}&subcategory=${encodeURIComponent(subSlug)}`,
                 tiles: buildCardTiles(subSlug, matchedSub),
             });
@@ -560,43 +577,73 @@ const quadCards = computed(() => {
                             </span>
                         </Link>
 
-                        <div
-                            class="grid gap-2.5"
-                            :class="card.tiles.length === 1 ? 'grid-cols-1' : 'grid-cols-2'"
-                        >
-                            <Link
-                                v-for="tile in card.tiles"
-                                :key="tile.key"
-                                :href="tile.href"
-                                class="group block min-w-0"
+                        <div class="flex flex-1 flex-col justify-center">
+                            <div
+                                v-if="card.tiles.length === 1"
+                                class="flex items-center justify-center py-2"
                             >
-                                <div
-                                    class="flex w-full items-center justify-center overflow-hidden rounded-md bg-slate-50 p-2 dark:bg-slate-800"
-                                    :class="card.tiles.length === 1 ? 'aspect-[4/3]' : 'aspect-square'"
+                                <Link
+                                    :href="card.tiles[0].href"
+                                    class="group block w-full max-w-[240px] min-w-0"
                                 >
-                                    <img
-                                        v-if="tile.rawSrc"
-                                        :src="tile.image"
-                                        :alt="tile.label || card.title"
-                                        loading="lazy"
-                                        decoding="async"
-                                        class="h-full w-full object-contain transition duration-200 group-hover:scale-105"
-                                        @error="handleImgFallback"
-                                    >
-                                    <div
-                                        v-else
-                                        class="flex h-full w-full items-center justify-center px-2 text-center text-[11px] font-semibold text-slate-500 dark:text-slate-300"
-                                    >
-                                        {{ tile.label || $t('Browse') }}
+                                    <div class="flex max-h-44 w-full items-center justify-center overflow-hidden rounded-md bg-slate-50 p-2 dark:bg-slate-800">
+                                        <img
+                                            :src="card.tiles[0].image"
+                                            :alt="card.tiles[0].label || card.title"
+                                            loading="lazy"
+                                            decoding="async"
+                                            class="max-h-40 w-full object-contain transition duration-200 group-hover:scale-105"
+                                            @error="handleImgFallback"
+                                        >
                                     </div>
-                                </div>
-                                <p
-                                    v-if="tile.label"
-                                    class="mt-1.5 truncate text-xs font-medium text-slate-800 group-hover:text-[#C45500] dark:text-slate-200"
+                                    <p
+                                        v-if="card.tiles[0].label"
+                                        class="mt-1.5 truncate text-center text-xs font-medium text-slate-800 group-hover:text-[#C45500] dark:text-slate-200"
+                                    >
+                                        {{ card.tiles[0].label }}
+                                    </p>
+                                </Link>
+                            </div>
+
+                            <div
+                                v-else
+                                class="grid"
+                                :class="[
+                                    card.tiles.length === 3 ? 'grid-cols-3 gap-2 my-auto' : 'grid-cols-2 gap-2.5',
+                                    { 'my-auto': card.tiles.length === 2 },
+                                ]"
+                            >
+                                <Link
+                                    v-for="tile in card.tiles"
+                                    :key="tile.key"
+                                    :href="tile.href"
+                                    class="group block min-w-0"
                                 >
-                                    {{ tile.label }}
-                                </p>
-                            </Link>
+                                    <div class="flex aspect-square w-full items-center justify-center overflow-hidden rounded-md bg-slate-50 p-2 dark:bg-slate-800">
+                                        <img
+                                            v-if="tile.rawSrc"
+                                            :src="tile.image"
+                                            :alt="tile.label || card.title"
+                                            loading="lazy"
+                                            decoding="async"
+                                            class="h-full w-full object-contain transition duration-200 group-hover:scale-105"
+                                            @error="handleImgFallback"
+                                        >
+                                        <div
+                                            v-else
+                                            class="flex h-full w-full items-center justify-center px-2 text-center text-[11px] font-semibold text-slate-500 dark:text-slate-300"
+                                        >
+                                            {{ tile.label || $t('Browse') }}
+                                        </div>
+                                    </div>
+                                    <p
+                                        v-if="tile.label"
+                                        class="mt-1.5 truncate text-xs font-medium text-slate-800 group-hover:text-[#C45500] dark:text-slate-200"
+                                    >
+                                        {{ tile.label }}
+                                    </p>
+                                </Link>
+                            </div>
                         </div>
                     </div>
 

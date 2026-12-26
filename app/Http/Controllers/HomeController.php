@@ -367,11 +367,9 @@ class HomeController extends Controller
             $allHomeProducts = (clone $baseQuery)
                 ->orderByDesc('is_ad')
                 ->latest()
-                ->get()
-                ->filter(static fn (Product $product): bool => filled($product->imageUrl()))
-                ->values();
+                ->get();
 
-            $featuredProducts = $allHomeProducts->map(static fn (Product $product): array => [
+            $mapHomeProduct = static fn (Product $product): array => [
                 'id' => $product->id,
                 'name' => $product->name,
                 'slug' => $product->slug,
@@ -388,7 +386,16 @@ class HomeController extends Controller
                 'isSponsored' => $product->is_ad,
                 'href' => route('product.show', ['product' => $product->slug]),
                 'addToCartUrl' => route('cart.add', ['id' => $product->id]),
-            ])->values()->all();
+            ];
+
+            $featuredProducts = $allHomeProducts->map($mapHomeProduct)->values()->all();
+
+            $discoveryProducts = $allHomeProducts
+                ->filter(static fn (Product $product): bool => trim((string) $product->imageUrl()) !== '')
+                ->unique('id')
+                ->map($mapHomeProduct)
+                ->values()
+                ->all();
 
             $activeCategorySlugs = $allHomeProducts
                 ->flatMap(static fn (Product $product): array => array_filter([
@@ -402,18 +409,42 @@ class HomeController extends Controller
                 ->whereNull('parent_id')
                 ->filter(static fn (Category $category): bool => $activeCategorySlugs->contains($category->slug))
                 ->values()
-                ->map(static fn (Category $category): array => [
-                    'id' => $category->id,
-                    'name' => __($category->name),
-                    'slug' => $category->slug,
-                    'children' => $category->children
-                        ->filter(static fn (Category $subcategory): bool => $activeCategorySlugs->contains($subcategory->slug))
-                        ->map(static fn (Category $subcategory): array => [
-                            'id' => $subcategory->id,
-                            'name' => __($subcategory->name),
-                            'slug' => $subcategory->slug,
-                        ])->values()->all(),
-                ])
+                ->map(static function (Category $category) use ($allHomeProducts, $activeCategorySlugs, $mapHomeProduct): array {
+                    $childIds = $category->children->pluck('id')->all();
+                    $categoryProducts = $allHomeProducts
+                        ->filter(static fn (Product $product): bool => $product->category_id === $category->id || in_array($product->category_id, $childIds, true))
+                        ->unique('id')
+                        ->values();
+
+                    $previewItems = $categoryProducts->take(4)->map($mapHomeProduct)->values()->all();
+
+                    return [
+                        'id' => $category->id,
+                        'name' => __($category->name),
+                        'slug' => $category->slug,
+                        'total_count' => $categoryProducts->count(),
+                        'items' => $previewItems,
+                        'products_preview' => $previewItems,
+                        'children' => $category->children
+                            ->filter(static fn (Category $subcategory): bool => $activeCategorySlugs->contains($subcategory->slug))
+                            ->map(static function (Category $subcategory) use ($allHomeProducts, $mapHomeProduct): array {
+                                $subProducts = $allHomeProducts
+                                    ->where('category_id', $subcategory->id)
+                                    ->unique('id')
+                                    ->values();
+                                $subPreviewItems = $subProducts->take(4)->map($mapHomeProduct)->values()->all();
+
+                                return [
+                                    'id' => $subcategory->id,
+                                    'name' => __($subcategory->name),
+                                    'slug' => $subcategory->slug,
+                                    'total_count' => $subProducts->count(),
+                                    'items' => $subPreviewItems,
+                                    'products_preview' => $subPreviewItems,
+                                ];
+                            })->values()->all(),
+                    ];
+                })
                 ->all();
 
             $selectedCategory = $request->filled('category')
@@ -427,6 +458,7 @@ class HomeController extends Controller
                 'heroSlides' => $heroSlides,
                 'showcaseCards' => $showcaseCards,
                 'featuredProducts' => $featuredProducts,
+                'discoveryProducts' => $discoveryProducts,
                 'categories' => $homeCategories,
                 'shopUrl' => route('products.index'),
                 'labels' => [
