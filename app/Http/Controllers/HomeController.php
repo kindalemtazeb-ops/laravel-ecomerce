@@ -405,18 +405,44 @@ class HomeController extends Controller
                 ->unique()
                 ->values();
 
+            $dedupeCategoryPreview = static function ($products): array {
+                $seenImages = [];
+
+                return $products->filter(static function (Product $product) use (&$seenImages): bool {
+                    $imageUrl = (string) $product->imageUrl();
+                    if (trim($imageUrl) === '') {
+                        return false;
+                    }
+
+                    $urlPath = parse_url($imageUrl, PHP_URL_PATH) ?: $imageUrl;
+                    $normalizedPath = mb_strtolower(ltrim(preg_replace('#^(?:/?storage/|/?public/)#i', '', $urlPath), '/'));
+                    $basename = mb_strtolower(basename($normalizedPath));
+                    $dedupeKey = $basename !== '' ? $basename : $normalizedPath;
+
+                    if ($dedupeKey !== '' && isset($seenImages[$dedupeKey])) {
+                        return false;
+                    }
+
+                    if ($dedupeKey !== '') {
+                        $seenImages[$dedupeKey] = true;
+                    }
+
+                    return true;
+                })->values()->all();
+            };
+
             $homeCategories = $categories
                 ->whereNull('parent_id')
                 ->filter(static fn (Category $category): bool => $activeCategorySlugs->contains($category->slug))
                 ->values()
-                ->map(static function (Category $category) use ($allHomeProducts, $activeCategorySlugs, $mapHomeProduct): array {
+                ->map(static function (Category $category) use ($allHomeProducts, $activeCategorySlugs, $mapHomeProduct, $dedupeCategoryPreview): array {
                     $childIds = $category->children->pluck('id')->all();
                     $categoryProducts = $allHomeProducts
                         ->filter(static fn (Product $product): bool => $product->category_id === $category->id || in_array($product->category_id, $childIds, true))
                         ->unique('id')
                         ->values();
 
-                    $previewItems = $categoryProducts->take(4)->map($mapHomeProduct)->values()->all();
+                    $previewItems = collect($dedupeCategoryPreview($categoryProducts))->take(4)->map($mapHomeProduct)->values()->all();
 
                     return [
                         'id' => $category->id,
@@ -427,12 +453,12 @@ class HomeController extends Controller
                         'products_preview' => $previewItems,
                         'children' => $category->children
                             ->filter(static fn (Category $subcategory): bool => $activeCategorySlugs->contains($subcategory->slug))
-                            ->map(static function (Category $subcategory) use ($allHomeProducts, $mapHomeProduct): array {
+                            ->map(static function (Category $subcategory) use ($allHomeProducts, $mapHomeProduct, $dedupeCategoryPreview): array {
                                 $subProducts = $allHomeProducts
                                     ->where('category_id', $subcategory->id)
                                     ->unique('id')
                                     ->values();
-                                $subPreviewItems = $subProducts->take(4)->map($mapHomeProduct)->values()->all();
+                                $subPreviewItems = collect($dedupeCategoryPreview($subProducts))->take(4)->map($mapHomeProduct)->values()->all();
 
                                 return [
                                     'id' => $subcategory->id,

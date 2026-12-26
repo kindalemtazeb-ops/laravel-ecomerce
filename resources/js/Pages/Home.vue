@@ -392,12 +392,18 @@ function imageDedupeKey(src) {
 function pickUniqueCardProducts(candidates, limit = 4) {
     const picked = [];
     const seenIds = new Set();
+    const seenImages = new Set();
 
     for (const prod of candidates) {
         if (!prod || seenIds.has(prod.id)) continue;
-        if (!normalizeImageSrc(prod?.image || '')) continue;
+        const normalizedImg = normalizeImageSrc(prod?.image || '');
+        if (!normalizedImg) continue;
+
+        const imgBasename = imageDedupeKey(normalizedImg);
+        if (imgBasename && seenImages.has(imgBasename)) continue;
 
         seenIds.add(prod.id);
+        if (imgBasename) seenImages.add(imgBasename);
         picked.push(prod);
 
         if (picked.length === limit) break;
@@ -577,14 +583,14 @@ const quadCards = computed(() => {
                             </span>
                         </Link>
 
-                        <div class="flex flex-1 flex-col justify-center">
+                        <div class="flex flex-1 items-center">
                             <div
                                 v-if="card.tiles.length === 1"
-                                class="flex items-center justify-center py-2"
+                                class="flex w-full items-center justify-center py-2"
                             >
                                 <Link
                                     :href="card.tiles[0].href"
-                                    class="group block w-full max-w-[240px] min-w-0"
+                                    class="group block w-full max-w-[200px] min-w-0"
                                 >
                                     <div class="flex max-h-44 w-full items-center justify-center overflow-hidden rounded-md bg-slate-50 p-2 dark:bg-slate-800">
                                         <img
@@ -607,11 +613,7 @@ const quadCards = computed(() => {
 
                             <div
                                 v-else
-                                class="grid"
-                                :class="[
-                                    card.tiles.length === 3 ? 'grid-cols-3 gap-2 my-auto' : 'grid-cols-2 gap-2.5',
-                                    { 'my-auto': card.tiles.length === 2 },
-                                ]"
+                                class="grid w-full grid-cols-2 gap-2.5"
                             >
                                 <Link
                                     v-for="tile in card.tiles"
