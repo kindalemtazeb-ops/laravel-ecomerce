@@ -129,10 +129,10 @@ const dynamicSlideThemes = [
 ];
 
 const tileAccentBg = [
-    'bg-slate-50 dark:bg-slate-800/80',
-    'bg-sky-50/80 dark:bg-slate-800/80',
-    'bg-amber-50/70 dark:bg-slate-800/80',
-    'bg-rose-50/70 dark:bg-slate-800/80',
+    'bg-rose-100/90 dark:bg-rose-950/40',
+    'bg-sky-100/90 dark:bg-sky-950/40',
+    'bg-amber-100/90 dark:bg-amber-950/40',
+    'bg-indigo-100/90 dark:bg-indigo-950/40',
 ];
 
 function normalizeImageSrc(src) {
@@ -568,7 +568,7 @@ const quadCards = computed(() => {
                 <section
                     v-for="card in quadCards"
                     :key="card.slug"
-                    class="flex h-full min-w-0 flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900"
+                    class="flex h-full min-w-0 flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm transition-shadow hover:shadow-md dark:border-slate-700/80 dark:bg-slate-900"
                 >
                     <div class="flex flex-1 flex-col">
                         <Link
@@ -576,7 +576,7 @@ const quadCards = computed(() => {
                             :aria-label="card.title"
                             class="group mb-3 flex items-start justify-between gap-2 rounded-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
                         >
-                            <h2 class="text-lg font-extrabold leading-snug text-slate-950 transition-colors group-hover:text-teal-800 sm:text-xl dark:text-white dark:group-hover:text-teal-300">
+                            <h2 class="text-lg font-bold tracking-tight text-slate-900 transition-colors group-hover:text-teal-800 sm:text-xl dark:text-white dark:group-hover:text-teal-300">
                                 {{ card.title }}
                             </h2>
                             <span class="mt-1 shrink-0 text-slate-600 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-teal-800 dark:text-slate-400 dark:group-hover:text-teal-300">
@@ -595,19 +595,19 @@ const quadCards = computed(() => {
                                     :href="card.tiles[0].href"
                                     class="group block w-full max-w-[200px] min-w-0"
                                 >
-                                    <div class="flex max-h-44 w-full items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50 p-2 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-700 dark:bg-slate-800/80">
+                                    <div class="flex max-h-44 w-full items-center justify-center overflow-hidden rounded-xl bg-rose-100/90 p-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md dark:bg-rose-950/40">
                                         <img
                                             :src="card.tiles[0].image"
                                             :alt="card.tiles[0].label || card.title"
                                             loading="lazy"
                                             decoding="async"
-                                            class="max-h-40 w-full rounded-lg object-contain mix-blend-multiply transition duration-200 group-hover:scale-105 dark:mix-blend-normal"
+                                            class="max-h-40 w-full object-contain mix-blend-multiply transition duration-200 group-hover:scale-105 dark:mix-blend-normal"
                                             @error="handleImgFallback"
                                         >
                                     </div>
                                     <p
                                         v-if="card.tiles[0].label"
-                                        class="mt-1.5 truncate text-left text-xs font-medium text-slate-800 group-hover:text-[#C45500] dark:text-slate-200"
+                                        class="mt-1.5 truncate text-center text-xs font-medium text-slate-700 group-hover:text-[#C45500] dark:text-slate-200"
                                     >
                                         {{ card.tiles[0].label }}
                                     </p>
@@ -625,7 +625,7 @@ const quadCards = computed(() => {
                                     class="group block min-w-0"
                                 >
                                     <div
-                                        class="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 p-2 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-700"
+                                        class="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl p-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
                                         :class="tileAccentBg[tIdx % tileAccentBg.length]"
                                     >
                                         <img
@@ -634,7 +634,7 @@ const quadCards = computed(() => {
                                             :alt="tile.label || card.title"
                                             loading="lazy"
                                             decoding="async"
-                                            class="h-full w-full rounded-lg object-contain mix-blend-multiply transition duration-200 group-hover:scale-105 dark:mix-blend-normal"
+                                            class="h-full w-full object-contain mix-blend-multiply transition duration-200 group-hover:scale-105 dark:mix-blend-normal"
                                             @error="handleImgFallback"
                                         >
                                         <div
@@ -646,7 +646,7 @@ const quadCards = computed(() => {
                                     </div>
                                     <p
                                         v-if="tile.label"
-                                        class="mt-1.5 truncate text-left text-xs font-medium text-slate-800 group-hover:text-[#C45500] dark:text-slate-200"
+                                        class="mt-1.5 truncate text-left text-xs font-medium text-slate-700 group-hover:text-[#C45500] dark:text-slate-200"
                                     >
                                         {{ tile.label }}
                                     </p>
