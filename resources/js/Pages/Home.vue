@@ -479,11 +479,11 @@ const quadCards = computed(() => {
                         v-for="banner in page.slides"
                         :key="`${page.key}-${banner.id}`"
                         :href="banner.href"
-                        class="group relative flex min-h-[26rem] flex-col justify-between overflow-hidden p-6 pb-14 transition sm:min-h-[32rem]"
+                        class="group relative flex min-w-0 flex-col justify-between overflow-hidden p-5 pb-12 transition sm:p-6 sm:pb-14"
                         :class="banner.style.wrapper"
                     >
-                        <div class="relative z-10">
-                            <h1 class="text-3xl font-black leading-[1.04] tracking-tight drop-shadow-sm sm:text-[2.25rem]">
+                        <div class="relative z-10 min-w-0">
+                            <h1 class="text-2xl font-black leading-[1.08] tracking-tight drop-shadow-sm sm:text-[2rem] lg:text-[2.15rem]">
                                 {{ banner.title }}
                             </h1>
                             <p class="mt-1.5 text-sm font-medium drop-shadow-xs" :class="banner.style.subtext">
@@ -491,22 +491,22 @@ const quadCards = computed(() => {
                             </p>
                         </div>
 
-                        <div class="relative z-10 my-5 flex flex-1 items-center justify-center">
+                        <div class="relative z-10 my-4 flex h-44 w-full items-center justify-center overflow-hidden sm:h-52">
                             <img
                                 :src="banner.image"
                                 :alt="banner.title"
                                 decoding="async"
-                                class="max-h-64 w-full object-contain drop-shadow-[0_18px_28px_rgba(0,0,0,0.28)] transition duration-300 group-hover:scale-105 sm:max-h-72"
+                                class="h-full w-full object-contain p-2 drop-shadow-[0_18px_28px_rgba(0,0,0,0.28)] transition duration-300 group-hover:scale-105"
                                 @error="handleImgFallback"
                             >
                         </div>
 
                         <div
-                            class="relative z-10 flex items-center justify-between border-t border-white/25 pt-3 text-xs font-extrabold transition-colors group-hover:text-amber-300"
+                            class="relative z-10 flex min-w-0 items-center justify-between gap-2 border-t border-white/25 pt-3 text-xs font-extrabold transition-colors group-hover:text-amber-300"
                             :class="banner.style.footerText"
                         >
-                            <span>{{ banner.badgeLabel }}</span>
-                            <svg class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <span class="truncate">{{ banner.badgeLabel }}</span>
+                            <svg class="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6" />
                             </svg>
                         </div>
@@ -540,12 +540,12 @@ const quadCards = computed(() => {
         </section>
 
         <!-- 2. Overlapping 2x2 Category Cards (Amazon style) -->
-        <main class="relative z-10 mx-auto max-w-[1500px] px-4 sm:px-6" :class="heroBanners.length ? '-mt-9' : 'pt-8'">
-            <div v-if="quadCards.length" class="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <main class="relative z-10 mx-auto max-w-[1500px] px-4 sm:px-6" :class="heroBanners.length ? '-mt-6' : 'pt-8'">
+            <div v-if="quadCards.length" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <section
                     v-for="card in quadCards"
                     :key="card.slug"
-                    class="flex flex-col justify-between rounded-xs border border-slate-200/90 bg-white p-4 shadow-2xs sm:p-5"
+                    class="flex min-w-0 flex-col justify-between rounded-xs border border-slate-200/90 bg-white p-4 shadow-2xs sm:p-5"
                 >
                     <div>
                         <Link
@@ -571,8 +571,7 @@ const quadCards = computed(() => {
                                 class="group block"
                             >
                                 <div
-                                    class="relative aspect-square w-full overflow-hidden rounded-sm p-2"
-                                    :class="tile.accentClass"
+                                    class="relative aspect-square w-full overflow-hidden rounded-lg bg-white dark:bg-slate-800"
                                 >
                                     <img
                                         v-if="tile.rawSrc"
@@ -580,7 +579,7 @@ const quadCards = computed(() => {
                                         :alt="tile.label || card.title"
                                         loading="lazy"
                                         decoding="async"
-                                        class="h-full w-full object-contain transition duration-200 group-hover:scale-105"
+                                        class="h-full w-full object-contain p-2 transition duration-200 group-hover:scale-105"
                                         @error="handleImgFallback"
                                     >
                                     <div

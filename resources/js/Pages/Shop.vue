@@ -329,13 +329,13 @@ function addToCart(product) {
             <!-- Amazon-style 2x2 Category Showcase Cards (shown on main Shop view) -->
             <section
                 v-if="!hasActiveFilters && featuredCategoryCards.length"
-                class="mb-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-4"
+                class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
                 aria-label="Shop by category"
             >
                 <div
                     v-for="cat in featuredCategoryCards"
                     :key="cat.slug"
-                    class="flex flex-col justify-between bg-white p-5 shadow-xs"
+                    class="flex min-w-0 flex-col justify-between bg-white p-5 shadow-xs"
                 >
                     <div>
                         <div class="mb-3 flex items-center justify-between gap-2">
@@ -360,11 +360,11 @@ function addToCart(product) {
                                 class="group text-left"
                                 @click="selectCategoryCard(cat.slug, sub.slug)"
                             >
-                                <div class="aspect-square overflow-hidden rounded-md bg-slate-100 p-2">
+                                <div class="aspect-square w-full overflow-hidden rounded-lg bg-white">
                                     <img
                                         :src="ownImageSrc(cat.previews[sIdx]?.image)"
                                         :alt="sub.name"
-                                        class="h-full w-full object-contain transition duration-200 group-hover:scale-105"
+                                        class="h-full w-full object-contain p-2 transition duration-200 group-hover:scale-105"
                                         @error="handleBrokenImg($event, cat.previews[sIdx]?.image)"
                                     >
                                 </div>
@@ -381,11 +381,11 @@ function addToCart(product) {
                                 :href="item.href"
                                 class="group block"
                             >
-                                <div class="aspect-square overflow-hidden rounded-md bg-slate-100 p-2">
+                                <div class="aspect-square w-full overflow-hidden rounded-lg bg-white">
                                     <img
                                         :src="ownImageSrc(item.image)"
                                         :alt="item.name"
-                                        class="h-full w-full object-contain transition duration-200 group-hover:scale-105"
+                                        class="h-full w-full object-contain p-2 transition duration-200 group-hover:scale-105"
                                         @error="handleBrokenImg($event, item.image)"
                                     >
                                 </div>
@@ -554,18 +554,18 @@ function addToCart(product) {
                 <section :aria-label="labels.pageTitle" class="min-w-0">
                     <div
                         v-if="products.data.length"
-                        class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
+                        class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
                     >
                         <article
                             v-for="product in products.data"
                             :key="product.id"
-                            class="flex flex-col justify-between overflow-hidden rounded-lg border border-slate-200 bg-white transition hover:shadow-md"
+                            class="flex min-w-0 flex-col justify-between overflow-hidden rounded-lg border border-slate-200 bg-white transition hover:shadow-md"
                         >
                             <div>
                                 <!-- Image Box -->
                                 <Link
                                     :href="product.href"
-                                    class="relative flex aspect-square items-center justify-center bg-[#F7F7F7] p-4"
+                                    class="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-white"
                                     :aria-label="labels.viewProduct.replace(':product', product.name)"
                                 >
                                     <span
@@ -578,7 +578,7 @@ function addToCart(product) {
                                         :src="ownImageSrc(product.image)"
                                         :alt="product.name"
                                         loading="lazy"
-                                        class="h-full w-full object-contain transition duration-300 hover:scale-105"
+                                        class="h-full w-full object-contain p-2 transition duration-300 hover:scale-105"
                                         @error="handleBrokenImg($event, product.image)"
                                     >
                                 </Link>
