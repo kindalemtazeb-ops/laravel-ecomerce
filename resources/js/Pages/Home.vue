@@ -129,7 +129,10 @@ const dynamicSlideThemes = [
 ];
 
 const tileAccentBg = [
-    'bg-[#F7F8F8] dark:bg-slate-700/60',
+    'bg-slate-50 dark:bg-slate-800/80',
+    'bg-sky-50/80 dark:bg-slate-800/80',
+    'bg-amber-50/70 dark:bg-slate-800/80',
+    'bg-rose-50/70 dark:bg-slate-800/80',
 ];
 
 function normalizeImageSrc(src) {
@@ -565,9 +568,9 @@ const quadCards = computed(() => {
                 <section
                     v-for="card in quadCards"
                     :key="card.slug"
-                    class="flex h-full min-w-0 flex-col justify-between rounded-xs border border-slate-200/90 bg-white p-4 shadow-2xs sm:p-5 dark:border-slate-700 dark:bg-slate-900"
+                    class="flex h-full min-w-0 flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900"
                 >
-                    <div>
+                    <div class="flex flex-1 flex-col">
                         <Link
                             :href="card.href"
                             :aria-label="card.title"
@@ -592,19 +595,19 @@ const quadCards = computed(() => {
                                     :href="card.tiles[0].href"
                                     class="group block w-full max-w-[200px] min-w-0"
                                 >
-                                    <div class="flex max-h-44 w-full items-center justify-center overflow-hidden rounded-md bg-slate-50 p-2 dark:bg-slate-800">
+                                    <div class="flex max-h-44 w-full items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50 p-2 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-700 dark:bg-slate-800/80">
                                         <img
                                             :src="card.tiles[0].image"
                                             :alt="card.tiles[0].label || card.title"
                                             loading="lazy"
                                             decoding="async"
-                                            class="max-h-40 w-full object-contain transition duration-200 group-hover:scale-105"
+                                            class="max-h-40 w-full rounded-lg object-contain mix-blend-multiply transition duration-200 group-hover:scale-105 dark:mix-blend-normal"
                                             @error="handleImgFallback"
                                         >
                                     </div>
                                     <p
                                         v-if="card.tiles[0].label"
-                                        class="mt-1.5 truncate text-center text-xs font-medium text-slate-800 group-hover:text-[#C45500] dark:text-slate-200"
+                                        class="mt-1.5 truncate text-left text-xs font-medium text-slate-800 group-hover:text-[#C45500] dark:text-slate-200"
                                     >
                                         {{ card.tiles[0].label }}
                                     </p>
@@ -616,19 +619,22 @@ const quadCards = computed(() => {
                                 class="grid w-full grid-cols-2 gap-2.5"
                             >
                                 <Link
-                                    v-for="tile in card.tiles"
+                                    v-for="(tile, tIdx) in card.tiles"
                                     :key="tile.key"
                                     :href="tile.href"
                                     class="group block min-w-0"
                                 >
-                                    <div class="flex aspect-square w-full items-center justify-center overflow-hidden rounded-md bg-slate-50 p-2 dark:bg-slate-800">
+                                    <div
+                                        class="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 p-2 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-700"
+                                        :class="tileAccentBg[tIdx % tileAccentBg.length]"
+                                    >
                                         <img
                                             v-if="tile.rawSrc"
                                             :src="tile.image"
                                             :alt="tile.label || card.title"
                                             loading="lazy"
                                             decoding="async"
-                                            class="h-full w-full object-contain transition duration-200 group-hover:scale-105"
+                                            class="h-full w-full rounded-lg object-contain mix-blend-multiply transition duration-200 group-hover:scale-105 dark:mix-blend-normal"
                                             @error="handleImgFallback"
                                         >
                                         <div
@@ -640,7 +646,7 @@ const quadCards = computed(() => {
                                     </div>
                                     <p
                                         v-if="tile.label"
-                                        class="mt-1.5 truncate text-xs font-medium text-slate-800 group-hover:text-[#C45500] dark:text-slate-200"
+                                        class="mt-1.5 truncate text-left text-xs font-medium text-slate-800 group-hover:text-[#C45500] dark:text-slate-200"
                                     >
                                         {{ tile.label }}
                                     </p>
