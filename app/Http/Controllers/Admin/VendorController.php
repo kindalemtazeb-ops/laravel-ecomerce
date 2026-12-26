@@ -58,6 +58,16 @@ class VendorController extends Controller
                         default => __('Pending verification'),
                     },
                     'transactionId' => $vendor->transaction_id,
+                    'paymentMethod' => $vendor->payment_method,
+                    'paymentMethodLabel' => match (strtolower((string) $vendor->payment_method)) {
+                        'telebirr' => 'Telebirr',
+                        'cbe' => 'CBE Birr',
+                        'chapa' => 'Chapa',
+                        default => $vendor->payment_method ? ucfirst((string) $vendor->payment_method) : '—',
+                    },
+                    'paymentScreenshotUrl' => filled($vendor->payment_screenshot_path)
+                        ? '/storage/'.ltrim((string) $vendor->payment_screenshot_path, '/')
+                        : null,
                     'status' => ucfirst($vendor->status),
                     'rawStatus' => strtolower((string) $vendor->status),
                     'rawSubscriptionStatus' => strtolower((string) ($vendor->subscription_status ?: 'active')),
@@ -104,6 +114,8 @@ class VendorController extends Controller
                 'phoneVerified' => __('Phone verified'),
                 'notVerified' => __('Not verified'),
                 'transactionId' => __('Transaction ID'),
+                'paymentMethod' => __('Payment method'),
+                'paymentProof' => __('Payment proof'),
                 'status' => __('Status'),
                 'subscription' => __('Subscription'),
                 'remainingDays' => __('Remaining days'),

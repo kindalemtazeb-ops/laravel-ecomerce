@@ -99,7 +99,7 @@ function rejectRenewal(renewal) {
                         <th class="px-4 py-3">{{ labels.email }}</th>
                         <th class="px-4 py-3">{{ labels.phone || $t('Phone') }}</th>
                         <th class="px-4 py-3">{{ labels.verification || $t('Verification') }}</th>
-                        <th class="px-4 py-3">{{ labels.transactionId }}</th>
+                        <th class="px-4 py-3">{{ labels.paymentProof || labels.transactionId }}</th>
                         <th class="px-4 py-3">{{ labels.status }}</th>
                         <th class="px-4 py-3">{{ labels.subscription }}</th>
                         <th class="px-4 py-3">{{ labels.remainingDays }}</th>
@@ -126,7 +126,22 @@ function rejectRenewal(renewal) {
                                 {{ labels.phoneVerified || $t('Phone verified') }}: {{ vendor.phoneVerifiedAt || (labels.notVerified || $t('Not verified')) }}
                             </span>
                         </td>
-                        <td class="px-4 py-3 font-mono text-xs">{{ vendor.transactionId }}</td>
+                        <td class="px-4 py-3 text-xs">
+                            <div class="grid gap-1">
+                                <span class="inline-block w-fit rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-900">
+                                    {{ vendor.paymentMethodLabel || '—' }}
+                                </span>
+                                <span class="font-mono text-slate-800">{{ vendor.transactionId || '—' }}</span>
+                                <div v-if="vendor.paymentScreenshotUrl" class="mt-1 flex items-center gap-2">
+                                    <button type="button" @click="lightboxUrl = vendor.paymentScreenshotUrl">
+                                        <img :src="vendor.paymentScreenshotUrl" :alt="labels.paymentProof || 'Payment proof'" class="h-10 w-10 rounded-md border border-slate-200 object-cover">
+                                    </button>
+                                    <button type="button" class="text-[11px] font-bold text-teal-800 underline" @click="lightboxUrl = vendor.paymentScreenshotUrl">
+                                        {{ labels.viewScreenshot }}
+                                    </button>
+                                </div>
+                            </div>
+                        </td>
                         <td class="px-4 py-3">
                             <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold">{{ vendor.status }}</span>
                         </td>
