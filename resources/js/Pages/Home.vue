@@ -358,95 +358,36 @@ function prevHero() {
     heroSlideIndex.value = heroSlideIndex.value <= 0 ? maxHeroPage.value : heroSlideIndex.value - 1;
 }
 
-function buildCardTiles(catSlug, matched, cIdx, catName, subCategories = [], parentSlug = null) {
-    const tiles = matched.slice(0, 4).map((prod) => {
+function buildCardTiles(catSlug, matched) {
+    return matched.slice(0, 4).map((prod) => {
         const rawSrc = normalizeImageSrc(prod?.image || '');
 
         return {
             key: `${catSlug}-${prod.id}`,
             label: prod.name,
             rawSrc,
-            image: rawSrc || transparentBlank,
+            image: rawSrc,
             href: prod.href || `${props.shopUrl}?category=${encodeURIComponent(catSlug)}`,
         };
     });
-
-    const leadImage = tiles.find((tile) => tile.rawSrc)?.rawSrc || '';
-    const baseCategorySlug = parentSlug || catSlug;
-
-    for (const sub of subCategories) {
-        if (tiles.length >= 4) break;
-        const subSlug = (sub?.slug || '').trim();
-        if (!subSlug) continue;
-        const subName = sub?.name || subSlug;
-        const subHref = `${props.shopUrl}?category=${encodeURIComponent(baseCategorySlug)}&subcategory=${encodeURIComponent(subSlug)}`;
-        if (tiles.some((tile) => tile.href === subHref)) continue;
-
-        tiles.push({
-            key: `${catSlug}-sub-${subSlug}`,
-            label: subName,
-            rawSrc: leadImage,
-            image: leadImage || transparentBlank,
-            href: subHref,
-        });
-    }
-
-    const fallbackSlots = [
-        {
-            suffix: 'popular',
-            label: translate('Popular picks'),
-            href: `${props.shopUrl}?category=${encodeURIComponent(baseCategorySlug)}${parentSlug ? `&subcategory=${encodeURIComponent(catSlug)}` : ''}&sort=popular`,
-        },
-        {
-            suffix: 'newest',
-            label: translate('New arrivals'),
-            href: `${props.shopUrl}?category=${encodeURIComponent(baseCategorySlug)}${parentSlug ? `&subcategory=${encodeURIComponent(catSlug)}` : ''}&sort=newest`,
-        },
-        {
-            suffix: 'value',
-            label: translate('Best value'),
-            href: `${props.shopUrl}?category=${encodeURIComponent(baseCategorySlug)}${parentSlug ? `&subcategory=${encodeURIComponent(catSlug)}` : ''}&sort=price_asc`,
-        },
-        {
-            suffix: 'explore',
-            label: translate('Explore :name', { name: catName }),
-            href: `${props.shopUrl}?category=${encodeURIComponent(baseCategorySlug)}${parentSlug ? `&subcategory=${encodeURIComponent(catSlug)}` : ''}`,
-        },
-    ];
-
-    for (const slot of fallbackSlots) {
-        if (tiles.length >= 4) break;
-        tiles.push({
-            key: `${catSlug}-fallback-${slot.suffix}`,
-            label: slot.label,
-            rawSrc: leadImage,
-            image: leadImage || transparentBlank,
-            href: slot.href,
-        });
-    }
-
-    return tiles.slice(0, 4);
 }
 
 function pickUniqueCardProducts(candidates, limit = 4) {
     const picked = [];
-    const seenKeys = new Set();
-    const leftovers = [];
+    const seenIds = new Set();
+    const seenImages = new Set();
 
     for (const prod of candidates) {
-        const dedupeKey = `${(prod?.name || '').trim().toLowerCase()}|${normalizeImageSrc(prod?.image || '')}`;
-        if (!seenKeys.has(dedupeKey)) {
-            seenKeys.add(dedupeKey);
-            picked.push(prod);
-            if (picked.length === limit) return picked;
-        } else {
-            leftovers.push(prod);
-        }
-    }
+        if (!prod || seenIds.has(prod.id)) continue;
 
-    for (const prod of leftovers) {
-        if (picked.length >= limit) break;
+        const normalizedImg = normalizeImageSrc(prod?.image || '').toLowerCase();
+        if (!normalizedImg || seenImages.has(normalizedImg)) continue;
+
+        seenIds.add(prod.id);
+        seenImages.add(normalizedImg);
         picked.push(prod);
+
+        if (picked.length === limit) break;
     }
 
     return picked;
@@ -481,7 +422,7 @@ const quadCards = computed(() => {
                     slug: cat.slug,
                     title: cat.name,
                     href: `${props.shopUrl}?category=${encodeURIComponent(cat.slug)}`,
-                    tiles: buildCardTiles(cat.slug, matched, cardIdx++, cat.name, cat.children || []),
+                    tiles: buildCardTiles(cat.slug, matched),
                 });
             }
         }
@@ -506,7 +447,7 @@ const quadCards = computed(() => {
                 slug: subSlug,
                 title: subName,
                 href: `${props.shopUrl}?category=${encodeURIComponent(cat.slug)}&subcategory=${encodeURIComponent(subSlug)}`,
-                tiles: buildCardTiles(subSlug, matchedSub, cardIdx++, subName, [], cat.slug),
+                tiles: buildCardTiles(subSlug, matchedSub),
             });
         }
     }
@@ -619,14 +560,20 @@ const quadCards = computed(() => {
                             </span>
                         </Link>
 
-                        <div class="grid grid-cols-2 gap-2.5">
+                        <div
+                            class="grid gap-2.5"
+                            :class="card.tiles.length === 1 ? 'grid-cols-1' : 'grid-cols-2'"
+                        >
                             <Link
                                 v-for="tile in card.tiles"
                                 :key="tile.key"
                                 :href="tile.href"
                                 class="group block min-w-0"
                             >
-                                <div class="flex aspect-square w-full items-center justify-center overflow-hidden rounded-md bg-slate-50 p-2 dark:bg-slate-800">
+                                <div
+                                    class="flex w-full items-center justify-center overflow-hidden rounded-md bg-slate-50 p-2 dark:bg-slate-800"
+                                    :class="card.tiles.length === 1 ? 'aspect-[4/3]' : 'aspect-square'"
+                                >
                                     <img
                                         v-if="tile.rawSrc"
                                         :src="tile.image"

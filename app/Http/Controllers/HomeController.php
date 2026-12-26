@@ -367,7 +367,9 @@ class HomeController extends Controller
             $allHomeProducts = (clone $baseQuery)
                 ->orderByDesc('is_ad')
                 ->latest()
-                ->get();
+                ->get()
+                ->filter(static fn (Product $product): bool => filled($product->imageUrl()))
+                ->values();
 
             $featuredProducts = $allHomeProducts->map(static fn (Product $product): array => [
                 'id' => $product->id,
@@ -388,18 +390,29 @@ class HomeController extends Controller
                 'addToCartUrl' => route('cart.add', ['id' => $product->id]),
             ])->values()->all();
 
+            $activeCategorySlugs = $allHomeProducts
+                ->flatMap(static fn (Product $product): array => array_filter([
+                    $product->category?->slug,
+                    $product->category?->parent?->slug,
+                ]))
+                ->unique()
+                ->values();
+
             $homeCategories = $categories
                 ->whereNull('parent_id')
+                ->filter(static fn (Category $category): bool => $activeCategorySlugs->contains($category->slug))
                 ->values()
                 ->map(static fn (Category $category): array => [
                     'id' => $category->id,
                     'name' => __($category->name),
                     'slug' => $category->slug,
-                    'children' => $category->children->map(static fn (Category $subcategory): array => [
-                        'id' => $subcategory->id,
-                        'name' => __($subcategory->name),
-                        'slug' => $subcategory->slug,
-                    ])->values()->all(),
+                    'children' => $category->children
+                        ->filter(static fn (Category $subcategory): bool => $activeCategorySlugs->contains($subcategory->slug))
+                        ->map(static fn (Category $subcategory): array => [
+                            'id' => $subcategory->id,
+                            'name' => __($subcategory->name),
+                            'slug' => $subcategory->slug,
+                        ])->values()->all(),
                 ])
                 ->all();
 
