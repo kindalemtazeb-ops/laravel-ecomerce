@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Mail\VendorEmailVerificationCode;
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -26,7 +27,14 @@ class VendorVerificationService
             'vendor_email_otp_attempts',
         );
 
-        Mail::to($user->email)->send(new VendorEmailVerificationCode($code));
+        try {
+            Mail::to($user->email)->send(new VendorEmailVerificationCode($code));
+        } catch (Throwable $exception) {
+            Log::warning('Vendor email verification dispatch failed.', [
+                'user_id' => $user->id,
+                'error' => $exception->getMessage(),
+            ]);
+        }
 
         return $code;
     }
@@ -39,6 +47,13 @@ class VendorVerificationService
             'vendor_phone_otp_expires_at',
             'vendor_phone_otp_attempts',
         );
+
+        $cacheKey = $this->phoneOtpCacheKey($user);
+        Cache::put($cacheKey, [
+            'hash' => $user->vendor_phone_otp_hash,
+            'expires_at' => now()->addMinutes(self::CODE_LIFETIME_MINUTES)->timestamp,
+            'attempts' => 0,
+        ], now()->addMinutes(self::CODE_LIFETIME_MINUTES));
 
         $smsSent = false;
         $emailSent = false;
@@ -66,6 +81,7 @@ class VendorVerificationService
                 'vendor_phone_otp_expires_at',
                 'vendor_phone_otp_attempts',
             );
+            Cache::forget($cacheKey);
 
             return null;
         }
@@ -87,7 +103,14 @@ class VendorVerificationService
 
         if (filled($user->email)) {
             try {
-                Mail::to($user->email)->send(new VendorEmailVerificationCode($code));
+                try {
+            Mail::to($user->email)->send(new VendorEmailVerificationCode($code));
+        } catch (Throwable $exception) {
+            Log::warning('Vendor email verification dispatch failed.', [
+                'user_id' => $user->id,
+                'error' => $exception->getMessage(),
+            ]);
+        }
                 $emailSent = true;
             } catch (Throwable $exception) {
                 Log::warning('Vendor 2FA dual-channel email dispatch failed.', [
@@ -143,13 +166,89 @@ class VendorVerificationService
 
     public function verifyPhoneCode(User $user, string $code): bool
     {
-        return $this->verifyCode(
-            $user,
-            $code,
-            'vendor_phone_otp_hash',
-            'vendor_phone_otp_expires_at',
-            'vendor_phone_otp_attempts',
-        );
+        return $this->verifyPhoneCodeWithReason($user, $code)['verified'];
+    }
+
+    /**
+     * @return array{verified: bool, reason: string|null}
+     */
+    public function verifyPhoneCodeWithReason(User $user, string $code): array
+    {
+        $user->refresh();
+        $cleanCode = preg_replace('/\D+/', '', $code) ?? '';
+        $cacheKey = $this->phoneOtpCacheKey($user);
+
+        if ($cleanCode === '' || strlen($cleanCode) !== 6) {
+            return ['verified' => false, 'reason' => 'mismatch'];
+        }
+
+        $hash = $user->vendor_phone_otp_hash;
+        $expiresAt = $user->vendor_phone_otp_expires_at;
+        $attempts = (int) $user->vendor_phone_otp_attempts;
+
+        if (! is_string($hash) || $hash === '' || ! $expiresAt) {
+            $cached = Cache::get($cacheKey);
+            if (is_array($cached) && is_string($cached['hash'] ?? null) && isset($cached['expires_at'])) {
+                $hash = $cached['hash'];
+                $expiresAt = now()->setTimestamp((int) $cached['expires_at']);
+                $attempts = (int) ($cached['attempts'] ?? 0);
+            }
+        }
+
+        if (! is_string($hash) || $hash === '' || ! $expiresAt) {
+            $this->clearCode($user, 'vendor_phone_otp_hash', 'vendor_phone_otp_expires_at', 'vendor_phone_otp_attempts');
+            Cache::forget($cacheKey);
+
+            return ['verified' => false, 'reason' => 'missing_otp'];
+        }
+
+        if ($expiresAt->isPast()) {
+            $this->clearCode($user, 'vendor_phone_otp_hash', 'vendor_phone_otp_expires_at', 'vendor_phone_otp_attempts');
+            Cache::forget($cacheKey);
+
+            return ['verified' => false, 'reason' => 'expired'];
+        }
+
+        if ($attempts >= self::MAX_CODE_ATTEMPTS) {
+            $this->clearCode($user, 'vendor_phone_otp_hash', 'vendor_phone_otp_expires_at', 'vendor_phone_otp_attempts');
+            Cache::forget($cacheKey);
+
+            return ['verified' => false, 'reason' => 'too_many_attempts'];
+        }
+
+        if (! Hash::check($cleanCode, $hash)) {
+            $attempts++;
+
+            if ($attempts >= self::MAX_CODE_ATTEMPTS) {
+                $this->clearCode($user, 'vendor_phone_otp_hash', 'vendor_phone_otp_expires_at', 'vendor_phone_otp_attempts');
+                Cache::forget($cacheKey);
+
+                return ['verified' => false, 'reason' => 'too_many_attempts'];
+            }
+
+            $user->forceFill(['vendor_phone_otp_attempts' => $attempts])->save();
+            if (is_array($cached = Cache::get($cacheKey))) {
+                $cached['attempts'] = $attempts;
+                Cache::put($cacheKey, $cached, $expiresAt);
+            }
+
+            return ['verified' => false, 'reason' => 'mismatch'];
+        }
+
+        $this->clearCode($user, 'vendor_phone_otp_hash', 'vendor_phone_otp_expires_at', 'vendor_phone_otp_attempts');
+        Cache::forget($cacheKey);
+
+        return ['verified' => true, 'reason' => null];
+    }
+
+    private function phoneOtpCacheKey(User $user): string
+    {
+        $e164 = $this->smsService->normalizePhoneNumber(
+            (string) ($user->vendor_phone_number ?? ''),
+            $user->vendor_phone_country_code,
+        ) ?: (string) ($user->vendor_phone_number ?? '');
+
+        return 'vendor-phone-otp:'.$user->id.':'.$e164;
     }
 
     public function verifyTwoFactorCode(User $user, string $code): bool

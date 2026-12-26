@@ -59,6 +59,7 @@ class AdminAuthenticatedSessionController extends Controller
 
         $request->authenticate();
 
+        $request->session()->forget('url.intended');
         $request->session()->regenerate();
 
         return redirect()->route('admin.dashboard');

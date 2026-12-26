@@ -363,50 +363,97 @@
                     @else
                         <section class="grid gap-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
                             @if ($activeStep === 'payment-information')
+                                <?php
+                                    $selectedChannel = session('vendor_selected_payment_method', 'telebirr');
+                                    if (! in_array($selectedChannel, ['telebirr', 'chapa', 'cbe'], true)) {
+                                        $selectedChannel = 'telebirr';
+                                    }
+                                ?>
                                 <div>
-                                    <h3 class="text-lg font-extrabold text-slate-950">Payment information</h3>
-                                    <p class="mt-1 text-sm leading-6 text-slate-600">Submit your seller subscription payment reference for review.</p>
+                                    <h3 class="text-lg font-extrabold text-slate-950">{{ __('Payment information') }}</h3>
+                                    <p class="mt-1 text-sm leading-6 text-slate-600">{{ __('Select your preferred payment method for the 500 ETB monthly seller subscription.') }}</p>
                                 </div>
-                                <div class="grid gap-3 sm:grid-cols-3">
-                                    <div class="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm">
-                                        <p class="font-bold text-slate-800">Telebirr</p>
-                                        <p class="mt-1 text-xs font-semibold text-emerald-800">Available · 500 ETB subscription</p>
-                                    </div>
-                                    <div class="rounded-lg border border-slate-200 p-4 text-sm">
-                                        <p class="font-bold text-slate-800">Chapa</p>
-                                        <p class="mt-1 text-xs font-semibold text-slate-500">Contact seller support</p>
-                                    </div>
-                                    <div class="rounded-lg border border-slate-200 p-4 text-sm">
-                                        <p class="font-bold text-slate-800">CBE Birr</p>
-                                        <p class="mt-1 text-xs font-semibold text-slate-500">Contact seller support</p>
-                                    </div>
+                                <div class="grid gap-3 sm:grid-cols-3" data-setup-payment-channels>
+                                    <button type="button" data-channel="telebirr"
+                                            class="rounded-xl border p-4 text-left text-sm transition focus:outline-none focus:ring-2 focus:ring-amber-400 {{ $selectedChannel === 'telebirr' ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-200' : 'border-slate-200 bg-white hover:border-slate-300' }}">
+                                        <p class="font-bold text-slate-900">Telebirr</p>
+                                        <p class="mt-1 text-xs font-semibold text-emerald-800">{{ __('Manual proof · 500 ETB') }}</p>
+                                    </button>
+                                    <button type="button" data-channel="chapa"
+                                            class="rounded-xl border p-4 text-left text-sm transition focus:outline-none focus:ring-2 focus:ring-amber-400 {{ $selectedChannel === 'chapa' ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-200' : 'border-slate-200 bg-white hover:border-slate-300' }}">
+                                        <p class="font-bold text-slate-900">Chapa</p>
+                                        <p class="mt-1 text-xs font-semibold text-indigo-700">{{ __('Direct checkout · 500 ETB') }}</p>
+                                    </button>
+                                    <button type="button" data-channel="cbe"
+                                            class="rounded-xl border p-4 text-left text-sm transition focus:outline-none focus:ring-2 focus:ring-amber-400 {{ $selectedChannel === 'cbe' ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-200' : 'border-slate-200 bg-white hover:border-slate-300' }}">
+                                        <p class="font-bold text-slate-900">CBE Birr</p>
+                                        <p class="mt-1 text-xs font-semibold text-amber-800">{{ __('Bank transfer · 500 ETB') }}</p>
+                                    </button>
                                 </div>
                                 <div class="rounded-lg border border-amber-200 bg-amber-50 p-4">
-                                    <p class="font-extrabold text-amber-950">Seller subscription: 500 ETB</p>
-                                    <p class="mt-1 text-sm text-slate-700">Subscription status:
+                                    <p class="font-extrabold text-amber-950">{{ __('Seller subscription: 500 ETB') }}</p>
+                                    <p class="mt-1 text-sm text-slate-700">{{ __('Subscription status:') }}
                                         <strong>
                                             @if ($vendor?->status === 'approved')
-                                                Approved
+                                                {{ __('Approved') }}
                                             @elseif ($vendor?->status === 'pending')
-                                                Payment submitted — Pending approval
+                                                {{ __('Payment submitted — Pending approval') }}
                                             @else
-                                                Payment not submitted
+                                                {{ __('Payment not submitted') }}
                                             @endif
                                         </strong>
                                     </p>
                                     @if ($vendor?->transaction_id)
-                                        <p class="mt-1 text-sm text-slate-700">Transaction reference: <strong>{{ $vendor->transaction_id }}</strong></p>
+                                        <p class="mt-1 text-sm text-slate-700">{{ __('Transaction reference:') }} <strong>{{ $vendor->transaction_id }}</strong></p>
                                     @endif
                                 </div>
                                 @if (! $businessInformationComplete)
-                                    <p class="text-sm font-semibold text-slate-600">Complete Business Information before continuing to payment.</p>
-                                    <a href="{{ route('vendor.setup.index', ['step' => 'business-information']) }}" class="w-fit text-sm font-bold text-indigo-700 underline">Go to Business Information</a>
+                                    <p class="text-sm font-semibold text-slate-600">{{ __('Complete Business Information before continuing to payment.') }}</p>
+                                    <a href="{{ route('vendor.setup.index', ['step' => 'business-information']) }}" class="w-fit text-sm font-bold text-indigo-700 underline">{{ __('Go to Business Information') }}</a>
                                 @elseif (! $primaryContactComplete)
-                                    <p class="text-sm font-semibold text-slate-600">Complete Primary Contact before continuing to payment.</p>
-                                    <a href="{{ route('vendor.setup.index', ['step' => 'primary-contact']) }}" class="w-fit text-sm font-bold text-indigo-700 underline">Go to Primary Contact</a>
+                                    <p class="text-sm font-semibold text-slate-600">{{ __('Complete Primary Contact before continuing to payment.') }}</p>
+                                    <a href="{{ route('vendor.setup.index', ['step' => 'primary-contact']) }}" class="w-fit text-sm font-bold text-indigo-700 underline">{{ __('Go to Primary Contact') }}</a>
                                 @else
-                                    <a href="{{ route('vendor.payment') }}" class="inline-flex min-h-11 w-fit items-center justify-center rounded-full border border-amber-400 bg-amber-300 px-7 py-2.5 font-extrabold text-slate-950 hover:bg-amber-400">Continue to subscription payment</a>
+                                    <a href="{{ route('vendor.payment', ['method' => $selectedChannel]) }}" data-continue-payment-link
+                                       class="inline-flex min-h-11 w-fit items-center justify-center rounded-full border border-amber-400 bg-amber-300 px-7 py-2.5 font-extrabold text-slate-950 hover:bg-amber-400">
+                                        {{ __('Continue to subscription payment') }}
+                                    </a>
                                 @endif
+                                <script>
+                                    (function () {
+                                        var container = document.querySelector('[data-setup-payment-channels]');
+                                        var continueLink = document.querySelector('[data-continue-payment-link]');
+                                        if (!container) return;
+                                        var buttons = container.querySelectorAll('[data-channel]');
+                                        var baseUrl = @json(route('vendor.payment'));
+                                        function selectChannel(channel) {
+                                            buttons.forEach(function (btn) {
+                                                var active = btn.getAttribute('data-channel') === channel;
+                                                btn.classList.toggle('border-emerald-500', active);
+                                                btn.classList.toggle('bg-emerald-50', active);
+                                                btn.classList.toggle('ring-2', active);
+                                                btn.classList.toggle('ring-emerald-200', active);
+                                                btn.classList.toggle('border-slate-200', !active);
+                                                btn.classList.toggle('bg-white', !active);
+                                            });
+                                            if (continueLink) {
+                                                continueLink.setAttribute('href', baseUrl + '?method=' + encodeURIComponent(channel));
+                                            }
+                                            try { sessionStorage.setItem('vendor_payment_method', channel); } catch (e) {}
+                                        }
+                                        buttons.forEach(function (btn) {
+                                            btn.addEventListener('click', function () {
+                                                selectChannel(btn.getAttribute('data-channel'));
+                                            });
+                                        });
+                                        try {
+                                            var saved = sessionStorage.getItem('vendor_payment_method');
+                                            if (saved && ['telebirr', 'chapa', 'cbe'].indexOf(saved) !== -1) {
+                                                selectChannel(saved);
+                                            }
+                                        } catch (e) {}
+                                    })();
+                                </script>
                             @else
                                 <div>
                                     <h3 class="text-lg font-extrabold text-slate-950">{{ $steps[$activeStep] }}</h3>

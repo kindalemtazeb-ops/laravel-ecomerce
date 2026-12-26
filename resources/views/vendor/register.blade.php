@@ -39,7 +39,7 @@
         <div>
             <label for="name" class="block text-sm font-semibold text-slate-800">{{ __('Your name') }}</label>
             <input id="name" name="name" type="text" value="{{ old('name') }}" autocomplete="name" required
-                   class="mt-1 block w-full rounded-lg border-slate-300 shadow-sm focus:border-amber-400 focus:ring-amber-400">
+                   class="mt-1 block w-full rounded-lg shadow-sm focus:border-amber-400 focus:ring-amber-400 {{ $errors->has('name') ? 'border-red-400' : 'border-slate-300' }}">
             @error('name')
                 <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
             @enderror
@@ -48,16 +48,23 @@
         <div>
             <label for="email" class="block text-sm font-semibold text-slate-800">{{ __('Email') }}</label>
             <input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="email" required
-                   class="mt-1 block w-full rounded-lg border-slate-300 shadow-sm focus:border-amber-400 focus:ring-amber-400">
+                   class="mt-1 block w-full rounded-lg shadow-sm focus:border-amber-400 focus:ring-amber-400 {{ $errors->has('email') ? 'border-red-400' : 'border-slate-300' }}">
             @error('email')
                 <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
             @enderror
+            @if (session('vendor_existing_login_url'))
+                <p class="mt-1.5 text-sm">
+                    <a href="{{ session('vendor_existing_login_url') }}" class="font-bold text-indigo-700 underline hover:text-indigo-900">
+                        {{ __('Account exists — Sign in to continue verification') }}
+                    </a>
+                </p>
+            @endif
         </div>
 
         <div>
             <label for="password" class="block text-sm font-semibold text-slate-800">{{ __('Password') }}</label>
             <input id="password" name="password" type="password" minlength="6" autocomplete="new-password" required
-                   class="mt-1 block w-full rounded-lg border-slate-300 shadow-sm focus:border-amber-400 focus:ring-amber-400">
+                   class="mt-1 block w-full rounded-lg shadow-sm focus:border-amber-400 focus:ring-amber-400 {{ $errors->has('password') ? 'border-red-400' : 'border-slate-300' }}">
             <p class="mt-1 text-xs text-slate-500">{{ __('Passwords must be at least 6 characters.') }}</p>
             @error('password')
                 <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
@@ -66,8 +73,11 @@
 
         <div>
             <label for="password_confirmation" class="block text-sm font-semibold text-slate-800">{{ __('Re-enter password') }}</label>
-            <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required
-                   class="mt-1 block w-full rounded-lg border-slate-300 shadow-sm focus:border-amber-400 focus:ring-amber-400">
+            <input id="password_confirmation" name="password_confirmation" type="password" minlength="6" autocomplete="new-password" required
+                   class="mt-1 block w-full rounded-lg shadow-sm focus:border-amber-400 focus:ring-amber-400 {{ $errors->has('password_confirmation') || $errors->has('password') ? 'border-red-400' : 'border-slate-300' }}">
+            @error('password_confirmation')
+                <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
+            @enderror
         </div>
 
         <section class="rounded-xl border border-amber-200 bg-amber-50 p-4" aria-labelledby="security-puzzle-title">

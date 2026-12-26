@@ -2,8 +2,17 @@
     @include('vendor.partials.onboarding-progress', ['currentStep' => 2, 'isApproved' => false])
 
     <div class="mb-5">
-        <p class="text-xs font-bold uppercase tracking-[0.14em] text-indigo-700">{{ __('Email verification') }}</p>
-        <h1 class="mt-1 text-xl font-extrabold text-slate-950">{{ __('Verify email address') }}</h1>
+        <div class="flex items-start justify-between gap-3">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-[0.14em] text-indigo-700">{{ __('Email verification') }}</p>
+                <h1 class="mt-1 text-xl font-extrabold text-slate-950">{{ __('Verify email address') }}</h1>
+            </div>
+            <a href="{{ route('home') }}" onclick="document.body.classList.remove('overflow-hidden')" class="group -mr-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-amber-400" aria-label="{{ __('Close') }}">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </a>
+        </div>
         @if ($codeAvailable)
             <p class="mt-2 text-sm leading-5 text-slate-600">
                 {{ __('We sent a 6-digit security code to') }} <strong class="text-slate-800">{{ $email }}</strong>.
@@ -21,7 +30,7 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ route('vendor.verification.email.verify') }}" class="grid gap-4">
+    <form method="POST" action="{{ route('vendor.verification.email.verify') }}" class="grid gap-4" data-verify-form>
         @csrf
         <div>
             <label for="code" class="block text-sm font-semibold text-slate-800">{{ __('Enter security code') }}</label>
@@ -32,7 +41,7 @@
                 <p class="mt-1 text-sm font-semibold text-rose-700">{{ $message }}</p>
             @enderror
         </div>
-        <button type="submit" class="w-full rounded-full border border-amber-400 bg-amber-300 px-4 py-3 font-extrabold text-slate-950 shadow-sm transition hover:bg-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2">
+        <button type="submit" data-verify-submit class="w-full rounded-full border border-amber-400 bg-amber-300 px-4 py-3 font-extrabold text-slate-950 shadow-sm transition hover:bg-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 disabled:opacity-60">
             {{ __('Verify') }}
         </button>
     </form>
@@ -44,4 +53,24 @@
             <button type="submit" class="font-semibold text-indigo-700 hover:underline">{{ __('Resend code') }}</button>
         </form>
     </div>
+
+    <script>
+        (function () {
+            document.body.classList.remove('overflow-hidden');
+            var form = document.querySelector('[data-verify-form]');
+            var btn = document.querySelector('[data-verify-submit]');
+            if (form && btn) {
+                var defaultText = btn.textContent;
+                form.addEventListener('submit', function () {
+                    btn.disabled = true;
+                    btn.textContent = @json(__('Verifying...'));
+                });
+                window.addEventListener('pageshow', function () {
+                    btn.disabled = false;
+                    btn.textContent = defaultText;
+                    document.body.classList.remove('overflow-hidden');
+                });
+            }
+        })();
+    </script>
 </x-guest-layout>

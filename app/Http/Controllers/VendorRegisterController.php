@@ -13,6 +13,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class VendorRegisterController extends Controller
@@ -20,9 +22,9 @@ class VendorRegisterController extends Controller
     // የነጋዴ መመዝገቢያ ፎርም ማሳያ
     public function showRegisterForm(Request $request): View
     {
-        $targetNumber = $request->session()->get('vendor_registration_challenge');
+        $targetNumber = filter_var($request->session()->get('vendor_registration_challenge'), FILTER_VALIDATE_INT);
 
-        if (! is_int($targetNumber) || $targetNumber < 1 || $targetNumber > 9) {
+        if ($targetNumber === false || $targetNumber < 1 || $targetNumber > 9) {
             $targetNumber = random_int(1, 9);
             $request->session()->put('vendor_registration_challenge', $targetNumber);
         }
@@ -41,16 +43,62 @@ class VendorRegisterController extends Controller
     {
         $request->validate([
             'name' => ['required', 'string', 'max:255', new ValidPersonName],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
+            'email' => ['required', 'string', 'email', 'max:255'],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
             'security_answer' => ['required', 'integer', 'between:1,9'],
         ]);
 
-        $expectedAnswer = $request->session()->get('vendor_registration_challenge');
+        $expectedAnswer = filter_var($request->session()->get('vendor_registration_challenge'), FILTER_VALIDATE_INT);
 
-        if (! is_int($expectedAnswer) || (int) $request->input('security_answer') !== $expectedAnswer) {
+        if ($expectedAnswer === false || (int) $request->input('security_answer') !== $expectedAnswer) {
             return redirect()->route('vendor.register')
                 ->withErrors(['security_answer' => __('The security puzzle answer did not match. Please try again.')])
+                ->withInput($request->except(['password', 'password_confirmation']));
+        }
+
+        $existingUser = User::where('email', $request->input('email'))->first();
+
+        if ($existingUser) {
+            $isIncompleteVendor = $existingUser->role === 'vendor' && (
+                ! $existingUser->hasVerifiedEmail()
+                || ! $existingUser->vendor_phone_verified_at
+                || ! $existingUser->vendor_onboarding_completed_at
+                || ! Vendor::where('user_id', $existingUser->id)->exists()
+            );
+
+            if ($isIncompleteVendor && Hash::check((string) $request->input('password'), $existingUser->password)) {
+                $request->session()->forget('vendor_registration_challenge');
+                Auth::login($existingUser);
+                $request->session()->regenerate();
+
+                if (! $existingUser->hasVerifiedEmail()) {
+                    $verification->issueEmailCode($existingUser);
+
+                    return redirect()->route('vendor.verification.email')
+                        ->with('success', __('Welcome back. Verify your email to continue.'));
+                }
+
+                if (! $existingUser->vendor_phone_verified_at) {
+                    return redirect()->route('vendor.verification.phone')
+                        ->with('success', __('Welcome back. Verify your mobile number to continue.'));
+                }
+
+                if (! $existingUser->vendor_onboarding_completed_at) {
+                    return redirect()->route('vendor.onboarding.welcome');
+                }
+
+                return redirect()->route('vendor.payment');
+            }
+
+            if ($isIncompleteVendor) {
+                return redirect()->route('vendor.register')
+                    ->withErrors(['email' => __('An account with this email already exists and has pending verification.')])
+                    ->with('vendor_existing_login_url', route('login', ['intent' => 'vendor']))
+                    ->withInput($request->except(['password', 'password_confirmation']));
+            }
+
+            return redirect()->route('vendor.register')
+                ->withErrors(['email' => __('validation.unique', ['attribute' => __('email')])])
                 ->withInput($request->except(['password', 'password_confirmation']));
         }
 
@@ -73,7 +121,7 @@ class VendorRegisterController extends Controller
     }
 
     // የክፍያ ገጽ ማሳያ
-    public function showPaymentForm(): View|RedirectResponse
+    public function showPaymentForm(Request $request): View|RedirectResponse
     {
         $user = Auth::user();
 
@@ -89,7 +137,22 @@ class VendorRegisterController extends Controller
             return redirect()->route('vendor.dashboard');
         }
 
-        return view('vendor.payment');
+        $requestedMethod = strtolower((string) $request->query('method', $request->session()->get('vendor_selected_payment_method', 'telebirr')));
+        $selectedMethod = in_array($requestedMethod, ['telebirr', 'cbe', 'chapa'], true) ? $requestedMethod : 'telebirr';
+        $request->session()->put('vendor_selected_payment_method', $selectedMethod);
+
+        return view('vendor.payment', [
+            'selectedMethod' => $selectedMethod,
+            'telebirr' => config('payments.telebirr', [
+                'account_name' => 'Kindalem Tazeb Belete',
+                'account_number' => '0919967772',
+            ]),
+            'cbe' => config('payments.cbe', [
+                'bank_name' => 'Commercial Bank of Ethiopia',
+                'account_name' => 'Kindalem Tazeb Belete',
+                'account_number' => '1000774355654',
+            ]),
+        ]);
     }
 
     // ነጋዴው የክፍያ ትራንዛክሽን ቁጥር ሲልክ
@@ -101,8 +164,24 @@ class VendorRegisterController extends Controller
             abort(403, 'Only vendor accounts can submit vendor payment details.');
         }
 
+        $hasExplicitMethod = $request->filled('payment_method');
+        $method = strtolower((string) $request->input('payment_method', 'telebirr'));
+
         $validated = $request->validate([
-            'transaction_id' => ['required', 'string', 'max:255'],
+            'payment_method' => ['nullable', 'string', Rule::in(['telebirr', 'cbe', 'chapa'])],
+            'transaction_id' => [
+                Rule::requiredIf(fn (): bool => $method !== 'chapa'),
+                'nullable',
+                'string',
+                'max:255',
+            ],
+            'payment_screenshot' => [
+                Rule::requiredIf(fn (): bool => $hasExplicitMethod && in_array($method, ['telebirr', 'cbe'], true)),
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:10240',
+            ],
         ]);
 
         $existingVendor = Vendor::where('user_id', $user->id)->first();
@@ -112,7 +191,16 @@ class VendorRegisterController extends Controller
                 ->with('success', __('Your vendor account is already approved.'));
         }
 
-        DB::transaction(function () use ($user, $validated) {
+        $transactionId = filled($validated['transaction_id'] ?? null)
+            ? trim((string) $validated['transaction_id'])
+            : ($method === 'chapa' ? 'CHAPA-'.strtoupper(Str::random(10)) : '');
+
+        $screenshotPath = $existingVendor?->payment_screenshot_path;
+        if ($request->hasFile('payment_screenshot')) {
+            $screenshotPath = $request->file('payment_screenshot')->store('vendor-payments', 'public');
+        }
+
+        DB::transaction(function () use ($user, $method, $transactionId, $screenshotPath) {
             $sms = app(SmsService::class);
             $phoneE164 = filled($user->vendor_phone_number)
                 ? $sms->normalizePhoneNumber((string) $user->vendor_phone_number, $user->vendor_phone_country_code)
@@ -128,7 +216,9 @@ class VendorRegisterController extends Controller
                 ['user_id' => $user->id],
                 [
                     'shop_name' => $user->name,
-                    'transaction_id' => $validated['transaction_id'],
+                    'transaction_id' => $transactionId,
+                    'payment_method' => $method,
+                    'payment_screenshot_path' => $method === 'chapa' ? null : $screenshotPath,
                     'phone_e164' => $phoneE164 ?: null,
                     'country_code' => $user->vendor_phone_country_code,
                     'verification_method' => $verificationMethod,
@@ -139,8 +229,14 @@ class VendorRegisterController extends Controller
             $user->update(['status' => 'pending']);
         });
 
+        $request->session()->put('vendor_selected_payment_method', $method);
+
+        $flashMessage = $method === 'chapa'
+            ? __('Chapa subscription payment submitted. Your account is now awaiting admin approval.')
+            : __('Your payment proof has been submitted. Please wait for admin approval.');
+
         return redirect()->route('vendor.dashboard')
-            ->with('success', 'የክፍያ መረጃዎ ተልኳል። አድሚኑ እስኪያጸድቅ ድረስ እባክዎ ይጠብቁ።');
+            ->with('success', $flashMessage);
     }
 
     // የነጋዴው ዳሽቦርድ ማሳያ እና ስታተስ ማረጋገጫ

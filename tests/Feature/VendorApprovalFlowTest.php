@@ -426,6 +426,76 @@ class VendorApprovalFlowTest extends TestCase
             ->assertRedirect(route('vendor.setup.index', ['step' => 'business-information'], false));
     }
 
+    public function test_vendor_can_submit_cbe_payment_with_screenshot_and_chapa_without_screenshot(): void
+    {
+        Storage::fake('public');
+
+        $cbeUser = User::factory()->create([
+            'role' => 'vendor',
+            'status' => 'pending',
+            'email_verified_at' => now(),
+            'vendor_phone_country_code' => '+251',
+            'vendor_phone_number' => '911000011',
+            'vendor_phone_verified_at' => now(),
+            'two_factor_verified' => true,
+            'two_factor_method' => 'mobile',
+            'vendor_onboarding_completed_at' => now(),
+            'vendor_business_information_completed_at' => now(),
+            'vendor_primary_contact_completed_at' => now(),
+        ]);
+
+        $this->actingAs($cbeUser)
+            ->get(route('vendor.payment', ['method' => 'cbe']))
+            ->assertOk()
+            ->assertSee('1000774355654');
+
+        // Explicit CBE submission without screenshot fails validation.
+        $this->post(route('vendor.payment.submit'), [
+            'payment_method' => 'cbe',
+            'transaction_id' => 'CBE-TXN-7788',
+        ])->assertSessionHasErrors(['payment_screenshot']);
+
+        $validPng = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=');
+
+        $this->post(route('vendor.payment.submit'), [
+            'payment_method' => 'cbe',
+            'transaction_id' => 'CBE-TXN-7788',
+            'payment_screenshot' => UploadedFile::fake()->createWithContent('cbe-receipt.png', $validPng),
+        ])->assertRedirect(route('vendor.dashboard', absolute: false));
+
+        $cbeVendor = Vendor::where('user_id', $cbeUser->id)->firstOrFail();
+        $this->assertSame('cbe', $cbeVendor->payment_method);
+        $this->assertSame('CBE-TXN-7788', $cbeVendor->transaction_id);
+        $this->assertNotNull($cbeVendor->payment_screenshot_path);
+        Storage::disk('public')->assertExists($cbeVendor->payment_screenshot_path);
+
+        // Chapa succeeds without screenshot and auto-generates reference if omitted.
+        $chapaUser = User::factory()->create([
+            'role' => 'vendor',
+            'status' => 'pending',
+            'email_verified_at' => now(),
+            'vendor_phone_country_code' => '+251',
+            'vendor_phone_number' => '911000012',
+            'vendor_phone_verified_at' => now(),
+            'two_factor_verified' => true,
+            'two_factor_method' => 'mobile',
+            'vendor_onboarding_completed_at' => now(),
+            'vendor_business_information_completed_at' => now(),
+            'vendor_primary_contact_completed_at' => now(),
+        ]);
+
+        $this->actingAs($chapaUser)
+            ->post(route('vendor.payment.submit'), [
+                'payment_method' => 'chapa',
+                'transaction_id' => '',
+            ])->assertRedirect(route('vendor.dashboard', absolute: false));
+
+        $chapaVendor = Vendor::where('user_id', $chapaUser->id)->firstOrFail();
+        $this->assertSame('chapa', $chapaVendor->payment_method);
+        $this->assertStringStartsWith('CHAPA-', $chapaVendor->transaction_id);
+        $this->assertNull($chapaVendor->payment_screenshot_path);
+    }
+
     private function latestSmsOtp(string $expectedRecipient): string
     {
         $recorded = Http::recorded(

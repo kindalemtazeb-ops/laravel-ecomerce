@@ -29,7 +29,7 @@ class VendorVerificationController extends Controller
         ]);
     }
 
-    public function verifyEmail(Request $request, VendorVerificationService $verification): RedirectResponse
+    public function verifyEmail(Request $request, VendorVerificationService $verification): RedirectResponse|\Illuminate\Http\JsonResponse
     {
         $request->validate([
             'code' => ['required', 'digits:6'],
@@ -38,8 +38,17 @@ class VendorVerificationController extends Controller
         $user = $this->vendor($request);
 
         if (! $verification->verifyEmailCode($user, (string) $request->input('code'))) {
+            $error = __('That code is invalid or expired. Request a new code and try again.');
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => $error,
+                    'errors' => ['code' => [$error]],
+                ], 422);
+            }
+
             return back()->withErrors([
-                'code' => __('That code is invalid or expired. Request a new code and try again.'),
+                'code' => $error,
             ]);
         }
 
@@ -47,7 +56,16 @@ class VendorVerificationController extends Controller
             event(new Verified($user));
         }
 
-        return redirect()->route('vendor.verification.phone')
+        $redirectUrl = route('vendor.verification.phone');
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'verified' => true,
+                'redirect' => $redirectUrl,
+            ]);
+        }
+
+        return redirect($redirectUrl)
             ->with('success', __('Email verified. Add a mobile number to continue.'));
     }
 
@@ -219,20 +237,34 @@ class VendorVerificationController extends Controller
 
     public function verifyPhoneCode(Request $request, VendorVerificationService $verification): RedirectResponse
     {
+        $cleanCode = preg_replace('/\D+/', '', (string) $request->input('code')) ?? '';
+        $request->merge(['code' => $cleanCode]);
+
         $request->validate([
             'code' => ['required', 'digits:6'],
         ]);
 
         $user = $this->vendor($request);
+        $user->refresh();
 
-        if (
-            ! $user->hasVerifiedEmail()
-            || ! $user->vendor_phone_number
-            || $user->vendor_phone_verified_at
-            || ! $verification->verifyPhoneCode($user, (string) $request->input('code'))
-        ) {
+        if (! $user->hasVerifiedEmail() || ! $user->vendor_phone_number || $user->vendor_phone_verified_at) {
             return back()->withErrors([
-                'code' => __('That code is invalid or expired. Request a new code and try again.'),
+                'code' => __('No active phone verification session was found. Request a new code and try again.'),
+            ]);
+        }
+
+        $result = $verification->verifyPhoneCodeWithReason($user, $cleanCode);
+
+        if (! $result['verified']) {
+            $message = match ($result['reason']) {
+                'expired' => __('Your verification code has expired. Click Resend code to get a new one.'),
+                'too_many_attempts' => __('Too many incorrect attempts. Click Resend code to request a fresh code.'),
+                'missing_otp' => __('No active verification code was found. Click Resend code to generate a new one.'),
+                default => __('The verification code did not match. Check the latest code and try again.'),
+            };
+
+            return back()->withErrors([
+                'code' => $message,
             ]);
         }
 
@@ -242,7 +274,7 @@ class VendorVerificationController extends Controller
             'two_factor_method' => $user->two_factor_method ?: 'mobile',
         ])->save();
 
-        return redirect()->route('vendor.onboarding.welcome')
+        return $this->afterVerificationRedirect($user)
             ->with('success', __('Mobile number verified. Continue with seller onboarding.'));
     }
 
@@ -494,6 +526,19 @@ class VendorVerificationController extends Controller
 
         if (! $user->vendor_phone_verified_at) {
             return redirect()->route('vendor.verification.phone');
+        }
+
+        return $this->afterVerificationRedirect($user);
+    }
+
+    private function afterVerificationRedirect(User $user): RedirectResponse
+    {
+        if (
+            $user->vendor_onboarding_completed_at
+            && $user->vendor_business_information_completed_at
+            && $user->vendor_primary_contact_completed_at
+        ) {
+            return redirect()->route('vendor.payment');
         }
 
         return redirect()->route('vendor.onboarding.welcome');

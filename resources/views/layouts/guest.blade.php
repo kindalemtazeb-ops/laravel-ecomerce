@@ -36,7 +36,7 @@
                 <a href="{{ route('home') }}" class="mb-6 rounded focus:outline-none focus:ring-2 focus:ring-amber-400" aria-label="{{ __('HabeshaCart home') }}">
                     <span class="text-2xl font-black tracking-tight text-slate-950">HABESHA<span class="text-amber-500">CART</span></span>
                 </a>
-                <section class="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                <section class="w-full {{ request()->routeIs('vendor.*') ? 'max-w-xl' : 'max-w-md' }} overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                     <div class="border-b border-slate-200 px-6 py-5 sm:px-8">
                         <p class="text-xs font-bold uppercase tracking-[0.16em] text-indigo-700">{{ __('Your marketplace account') }}</p>
                         <p class="mt-1 text-sm text-slate-600">

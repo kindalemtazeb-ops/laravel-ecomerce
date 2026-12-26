@@ -20,7 +20,7 @@
         <span class="px-1 text-slate-300">/</span>
         {{ __('Step :current of :total', ['current' => $currentStep, 'total' => count($steps)]) }}
     </p>
-    <ol class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <ol class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         @foreach ($steps as $step)
             @php
                 $isComplete = $isApproved || $step['number'] < $currentStep;
@@ -28,14 +28,14 @@
             @endphp
             <li
                 @if ($isCurrent) aria-current="step" @endif
-                class="flex min-h-[52px] items-center gap-2 rounded-xl border px-3 py-2 text-[11px] font-semibold leading-tight sm:text-xs
+                class="flex min-h-[52px] min-w-0 items-center gap-1.5 rounded-xl border px-2.5 py-2 text-[11px] font-semibold leading-tight
                     {{ $isComplete ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : ($isCurrent ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-slate-200 bg-white text-slate-500') }}"
             >
-                <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-black sm:h-6 sm:w-6 sm:text-[11px]
+                <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-black
                     {{ $isComplete ? 'bg-emerald-600 text-white' : ($isCurrent ? 'bg-amber-400 text-slate-950' : 'bg-slate-100 text-slate-500') }}">
                     {{ $isComplete ? '✓' : $step['number'] }}
                 </span>
-                <span class="break-words">{{ $step['label'] }}</span>
+                <span class="min-w-0 flex-1 break-words leading-tight">{{ $step['label'] }}</span>
             </li>
         @endforeach
     </ol>

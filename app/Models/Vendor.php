@@ -16,6 +16,8 @@ class Vendor extends Model
         'user_id',
         'shop_name',
         'transaction_id',
+        'payment_method',
+        'payment_screenshot_path',
         'phone_e164',
         'country_code',
         'verification_method',
