@@ -94,7 +94,7 @@ class VendorApprovalFlowTest extends TestCase
             ->assertOk()
             ->assertSee('Step 3 of 4')
             ->assertSee('500 ETB')
-            ->assertSee('Telebirr transaction ID')
+            ->assertSee('Send 500 ETB to the Telebirr number above and upload your payment screenshot.')
             ->assertDontSee('store-search');
 
         $this->post(route('vendor.payment.submit'), [
@@ -459,13 +459,12 @@ class VendorApprovalFlowTest extends TestCase
 
         $this->post(route('vendor.payment.submit'), [
             'payment_method' => 'cbe',
-            'transaction_id' => 'CBE-TXN-7788',
             'payment_screenshot' => UploadedFile::fake()->createWithContent('cbe-receipt.png', $validPng),
         ])->assertRedirect(route('vendor.dashboard', absolute: false));
 
         $cbeVendor = Vendor::where('user_id', $cbeUser->id)->firstOrFail();
         $this->assertSame('cbe', $cbeVendor->payment_method);
-        $this->assertSame('CBE-TXN-7788', $cbeVendor->transaction_id);
+        $this->assertStringStartsWith('SCREENSHOT-', $cbeVendor->transaction_id);
         $this->assertNotNull($cbeVendor->payment_screenshot_path);
         Storage::disk('public')->assertExists($cbeVendor->payment_screenshot_path);
 

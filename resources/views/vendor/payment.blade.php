@@ -76,7 +76,7 @@
                 </div>
                 <p class="text-sm text-slate-700"><strong>{{ __('Account name:') }}</strong> {{ $telebirr['account_name'] ?? 'Kindalem Tazeb Belete' }}</p>
                 <p class="text-sm text-slate-700"><strong>{{ __('Telebirr number:') }}</strong> {{ $telebirr['account_number'] ?? '0919967772' }}</p>
-                <p class="mt-2 text-xs leading-5 text-slate-600">{{ __('Send 500 ETB, enter your transaction ID, and upload your payment screenshot.') }}</p>
+                <p class="mt-2 text-xs leading-5 text-slate-600">{{ __('Send 500 ETB to the Telebirr number above and upload your payment screenshot.') }}</p>
             </div>
 
             <div data-method-panel="cbe" class="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 {{ $activeMethod === 'cbe' ? '' : 'hidden' }}">
@@ -87,7 +87,7 @@
                 <p class="text-sm text-slate-700"><strong>{{ __('Bank:') }}</strong> {{ $cbe['bank_name'] ?? 'Commercial Bank of Ethiopia' }}</p>
                 <p class="text-sm text-slate-700"><strong>{{ __('Account name:') }}</strong> {{ $cbe['account_name'] ?? 'Kindalem Tazeb Belete' }}</p>
                 <p class="text-sm text-slate-700"><strong>{{ __('Account number:') }}</strong> {{ $cbe['account_number'] ?? '1000774355654' }}</p>
-                <p class="mt-2 text-xs leading-5 text-slate-600">{{ __('Transfer 500 ETB to the CBE account above, enter the transaction ID, and upload your payment screenshot.') }}</p>
+                <p class="mt-2 text-xs leading-5 text-slate-600">{{ __('Transfer 500 ETB to the CBE account above and upload your payment screenshot.') }}</p>
             </div>
 
             <div data-method-panel="chapa" class="mb-6 rounded-xl border border-indigo-200 bg-indigo-50 p-4 {{ $activeMethod === 'chapa' ? '' : 'hidden' }}">
@@ -102,13 +102,10 @@
                 @csrf
                 <input type="hidden" name="payment_method" id="payment_method_input" value="{{ $activeMethod }}">
 
-                <div>
-                    <label for="transaction_id" class="block text-sm font-semibold text-slate-800" data-txn-label>
-                        {{ $activeMethod === 'chapa' ? __('Payer reference (optional)') : ($activeMethod === 'cbe' ? __('CBE transaction ID') : __('Telebirr transaction ID')) }}
-                    </label>
+                <div data-chapa-reference-wrapper class="{{ $activeMethod === 'chapa' ? '' : 'hidden' }}">
+                    <label for="transaction_id" class="block text-sm font-semibold text-slate-800">{{ __('Payer reference (optional)') }}</label>
                     <input id="transaction_id" name="transaction_id" type="text" value="{{ old('transaction_id') }}"
-                           {{ $activeMethod === 'chapa' ? '' : 'required' }}
-                           autocomplete="off" placeholder="{{ __('e.g. TXN98765432') }}"
+                           autocomplete="off" placeholder="{{ __('e.g. CHAPA-REF-1234') }}"
                            class="mt-1 block w-full rounded-lg border-slate-300 shadow-sm focus:border-amber-400 focus:ring-amber-400">
                     @error('transaction_id')
                         <p class="mt-1 text-sm font-semibold text-rose-700">{{ $message }}</p>
@@ -142,23 +139,19 @@
                 var tabs = document.querySelectorAll('[data-method-tab]');
                 var panels = document.querySelectorAll('[data-method-panel]');
                 var methodInput = document.getElementById('payment_method_input');
-                var txnInput = document.getElementById('transaction_id');
-                var txnLabel = document.querySelector('[data-txn-label]');
+                var txnWrap = document.querySelector('[data-chapa-reference-wrapper]');
                 var screenshotWrap = document.querySelector('[data-screenshot-wrapper]');
                 var screenshotInput = document.getElementById('payment_screenshot');
                 var submitBtn = document.querySelector('[data-submit-payment-btn]');
 
                 var labels = {
                     telebirr: {
-                        txn: @json(__('Telebirr transaction ID')),
                         submit: @json(__('Submit payment for approval')),
                     },
                     cbe: {
-                        txn: @json(__('CBE transaction ID')),
                         submit: @json(__('Submit payment for approval')),
                     },
                     chapa: {
-                        txn: @json(__('Payer reference (optional)')),
                         submit: @json(__('Complete Chapa payment')),
                     },
                 };
@@ -182,10 +175,9 @@
                     });
 
                     var isChapa = method === 'chapa';
-                    if (txnInput) txnInput.required = !isChapa;
+                    if (txnWrap) txnWrap.classList.toggle('hidden', !isChapa);
                     if (screenshotWrap) screenshotWrap.classList.toggle('hidden', isChapa);
                     if (screenshotInput) screenshotInput.required = !isChapa;
-                    if (txnLabel) txnLabel.textContent = labels[method].txn;
                     if (submitBtn) submitBtn.textContent = labels[method].submit;
                     try { sessionStorage.setItem('vendor_payment_method', method); } catch (e) {}
                 }

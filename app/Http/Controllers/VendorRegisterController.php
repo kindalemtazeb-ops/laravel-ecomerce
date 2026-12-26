@@ -169,12 +169,7 @@ class VendorRegisterController extends Controller
 
         $validated = $request->validate([
             'payment_method' => ['nullable', 'string', Rule::in(['telebirr', 'cbe', 'chapa'])],
-            'transaction_id' => [
-                Rule::requiredIf(fn (): bool => $method !== 'chapa'),
-                'nullable',
-                'string',
-                'max:255',
-            ],
+            'transaction_id' => ['nullable', 'string', 'max:255'],
             'payment_screenshot' => [
                 Rule::requiredIf(fn (): bool => $hasExplicitMethod && in_array($method, ['telebirr', 'cbe'], true)),
                 'nullable',
@@ -193,7 +188,9 @@ class VendorRegisterController extends Controller
 
         $transactionId = filled($validated['transaction_id'] ?? null)
             ? trim((string) $validated['transaction_id'])
-            : ($method === 'chapa' ? 'CHAPA-'.strtoupper(Str::random(10)) : '');
+            : ($method === 'chapa'
+                ? 'CHAPA-'.strtoupper(Str::random(10))
+                : 'SCREENSHOT-'.now()->format('YmdHis'));
 
         $screenshotPath = $existingVendor?->payment_screenshot_path;
         if ($request->hasFile('payment_screenshot')) {
