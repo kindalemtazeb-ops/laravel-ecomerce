@@ -1017,5 +1017,12 @@
     "Phone verified": "ስልክ ተረጋግጧል",
     "Not verified": "አልተረጋገጠም",
     "Mobile number verified. Continue with seller onboarding.": "የሞባይል ቁጥርዎ ተረጋግጧል። ወደ ሻጭ ምዝገባ ይቀጥሉ።",
-    "Seller accounts still need to complete phone verification and seller setup.": "የሻጭ መለያዎች አሁንም የስልክ ማረጋገጫን እና የሻጭ ማዋቀር ሂደቱን ማጠናቀቅ አለባቸው።"
+    "Seller accounts still need to complete phone verification and seller setup.": "የሻጭ መለያዎች አሁንም የስልክ ማረጋገጫን እና የሻጭ ማዋቀር ሂደቱን ማጠናቀቅ አለባቸው።",
+    "Popular picks": "ታዋቂ ምርጫዎች",
+    "New arrivals": "አዲስ የገቡ",
+    "Best value": "ምርጥ ዋጋ",
+    "Explore :name": ":nameን ይመልከቱ",
+    "Browse": "ያስሱ",
+    "Try another keyword or clear your search filter.": "ሌላ ቃል ይሞክሩ ወይም የፍለጋ ማጣሪያውን ያጽዱ።",
+    "View all products": "ሁሉንም ምርቶች ይመልከቱ"
 }

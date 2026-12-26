@@ -358,8 +358,8 @@ function prevHero() {
     heroSlideIndex.value = heroSlideIndex.value <= 0 ? maxHeroPage.value : heroSlideIndex.value - 1;
 }
 
-function buildCardTiles(catSlug, matched, cIdx) {
-    return matched.map((prod, tIdx) => {
+function buildCardTiles(catSlug, matched, cIdx, catName, subCategories = [], parentSlug = null) {
+    const tiles = matched.slice(0, 4).map((prod) => {
         const rawSrc = normalizeImageSrc(prod?.image || '');
 
         return {
@@ -368,9 +368,64 @@ function buildCardTiles(catSlug, matched, cIdx) {
             rawSrc,
             image: rawSrc || transparentBlank,
             href: prod.href || `${props.shopUrl}?category=${encodeURIComponent(catSlug)}`,
-            accentClass: tileAccentBg[(cIdx + tIdx) % tileAccentBg.length],
         };
     });
+
+    const leadImage = tiles.find((tile) => tile.rawSrc)?.rawSrc || '';
+    const baseCategorySlug = parentSlug || catSlug;
+
+    for (const sub of subCategories) {
+        if (tiles.length >= 4) break;
+        const subSlug = (sub?.slug || '').trim();
+        if (!subSlug) continue;
+        const subName = sub?.name || subSlug;
+        const subHref = `${props.shopUrl}?category=${encodeURIComponent(baseCategorySlug)}&subcategory=${encodeURIComponent(subSlug)}`;
+        if (tiles.some((tile) => tile.href === subHref)) continue;
+
+        tiles.push({
+            key: `${catSlug}-sub-${subSlug}`,
+            label: subName,
+            rawSrc: leadImage,
+            image: leadImage || transparentBlank,
+            href: subHref,
+        });
+    }
+
+    const fallbackSlots = [
+        {
+            suffix: 'popular',
+            label: translate('Popular picks'),
+            href: `${props.shopUrl}?category=${encodeURIComponent(baseCategorySlug)}${parentSlug ? `&subcategory=${encodeURIComponent(catSlug)}` : ''}&sort=popular`,
+        },
+        {
+            suffix: 'newest',
+            label: translate('New arrivals'),
+            href: `${props.shopUrl}?category=${encodeURIComponent(baseCategorySlug)}${parentSlug ? `&subcategory=${encodeURIComponent(catSlug)}` : ''}&sort=newest`,
+        },
+        {
+            suffix: 'value',
+            label: translate('Best value'),
+            href: `${props.shopUrl}?category=${encodeURIComponent(baseCategorySlug)}${parentSlug ? `&subcategory=${encodeURIComponent(catSlug)}` : ''}&sort=price_asc`,
+        },
+        {
+            suffix: 'explore',
+            label: translate('Explore :name', { name: catName }),
+            href: `${props.shopUrl}?category=${encodeURIComponent(baseCategorySlug)}${parentSlug ? `&subcategory=${encodeURIComponent(catSlug)}` : ''}`,
+        },
+    ];
+
+    for (const slot of fallbackSlots) {
+        if (tiles.length >= 4) break;
+        tiles.push({
+            key: `${catSlug}-fallback-${slot.suffix}`,
+            label: slot.label,
+            rawSrc: leadImage,
+            image: leadImage || transparentBlank,
+            href: slot.href,
+        });
+    }
+
+    return tiles.slice(0, 4);
 }
 
 function pickUniqueCardProducts(candidates, limit = 4) {
@@ -426,7 +481,7 @@ const quadCards = computed(() => {
                     slug: cat.slug,
                     title: cat.name,
                     href: `${props.shopUrl}?category=${encodeURIComponent(cat.slug)}`,
-                    tiles: buildCardTiles(cat.slug, matched, cardIdx++),
+                    tiles: buildCardTiles(cat.slug, matched, cardIdx++, cat.name, cat.children || []),
                 });
             }
         }
@@ -446,11 +501,12 @@ const quadCards = computed(() => {
             }
             seenCardSlugs.add(subSlug);
 
+            const subName = sub.name || subSlug;
             cards.push({
                 slug: subSlug,
-                title: sub.name || subSlug,
+                title: subName,
                 href: `${props.shopUrl}?category=${encodeURIComponent(cat.slug)}&subcategory=${encodeURIComponent(subSlug)}`,
-                tiles: buildCardTiles(subSlug, matchedSub, cardIdx++),
+                tiles: buildCardTiles(subSlug, matchedSub, cardIdx++, subName, [], cat.slug),
             });
         }
     }
@@ -541,11 +597,11 @@ const quadCards = computed(() => {
 
         <!-- 2. Overlapping 2x2 Category Cards (Amazon style) -->
         <main class="relative z-10 mx-auto max-w-[1500px] px-4 sm:px-6" :class="heroBanners.length ? '-mt-6' : 'pt-8'">
-            <div v-if="quadCards.length" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div v-if="quadCards.length" class="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <section
                     v-for="card in quadCards"
                     :key="card.slug"
-                    class="flex min-w-0 flex-col justify-between rounded-xs border border-slate-200/90 bg-white p-4 shadow-2xs sm:p-5"
+                    class="flex h-full min-w-0 flex-col justify-between rounded-xs border border-slate-200/90 bg-white p-4 shadow-2xs sm:p-5 dark:border-slate-700 dark:bg-slate-900"
                 >
                     <div>
                         <Link
@@ -553,10 +609,10 @@ const quadCards = computed(() => {
                             :aria-label="card.title"
                             class="group mb-3 flex items-start justify-between gap-2 rounded-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
                         >
-                            <h2 class="text-lg font-extrabold leading-snug text-slate-950 transition-colors group-hover:text-teal-800 sm:text-xl">
+                            <h2 class="text-lg font-extrabold leading-snug text-slate-950 transition-colors group-hover:text-teal-800 sm:text-xl dark:text-white dark:group-hover:text-teal-300">
                                 {{ card.title }}
                             </h2>
-                            <span class="mt-1 shrink-0 text-slate-600 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-teal-800">
+                            <span class="mt-1 shrink-0 text-slate-600 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-teal-800 dark:text-slate-400 dark:group-hover:text-teal-300">
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6" />
                                 </svg>
@@ -568,30 +624,28 @@ const quadCards = computed(() => {
                                 v-for="tile in card.tiles"
                                 :key="tile.key"
                                 :href="tile.href"
-                                class="group block"
+                                class="group block min-w-0"
                             >
-                                <div
-                                    class="relative aspect-square w-full overflow-hidden rounded-lg bg-white dark:bg-slate-800"
-                                >
+                                <div class="flex aspect-square w-full items-center justify-center overflow-hidden rounded-md bg-slate-50 p-2 dark:bg-slate-800">
                                     <img
                                         v-if="tile.rawSrc"
                                         :src="tile.image"
                                         :alt="tile.label || card.title"
                                         loading="lazy"
                                         decoding="async"
-                                        class="h-full w-full object-contain p-2 transition duration-200 group-hover:scale-105"
+                                        class="h-full w-full object-contain transition duration-200 group-hover:scale-105"
                                         @error="handleImgFallback"
                                     >
                                     <div
                                         v-else
-                                        class="flex h-full w-full items-center justify-center px-2 text-center text-[11px] font-semibold text-slate-500"
+                                        class="flex h-full w-full items-center justify-center px-2 text-center text-[11px] font-semibold text-slate-500 dark:text-slate-300"
                                     >
-                                        {{ tile.label || 'Browse' }}
+                                        {{ tile.label || $t('Browse') }}
                                     </div>
                                 </div>
                                 <p
                                     v-if="tile.label"
-                                    class="mt-1.5 line-clamp-2 text-xs font-medium leading-snug text-slate-800 group-hover:text-[#C45500]"
+                                    class="mt-1.5 truncate text-xs font-medium text-slate-800 group-hover:text-[#C45500] dark:text-slate-200"
                                 >
                                     {{ tile.label }}
                                 </p>
@@ -601,7 +655,7 @@ const quadCards = computed(() => {
 
                     <Link
                         :href="card.href"
-                        class="mt-4 inline-block text-xs font-semibold text-[#007185] hover:text-[#C7511F] hover:underline"
+                        class="mt-4 inline-block w-fit text-xs font-semibold text-[#007185] hover:text-[#C7511F] hover:underline dark:text-teal-400"
                     >
                         {{ labels.shopNow || $t('Shop now') }}
                     </Link>
@@ -611,17 +665,17 @@ const quadCards = computed(() => {
             <!-- Empty Search Results State -->
             <section
                 v-else
-                class="mx-auto mt-6 max-w-2xl rounded-md border border-slate-200 bg-white p-8 text-center shadow-sm"
+                class="mx-auto mt-6 max-w-2xl rounded-md border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900"
             >
-                <h2 class="text-lg font-extrabold text-slate-900">{{ $t('No products found') }}</h2>
-                <p class="mt-1 text-sm text-slate-600">
-                    Try another keyword or clear your search filter.
+                <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">{{ $t('No products found') }}</h2>
+                <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                    {{ $t('Try another keyword or clear your search filter.') }}
                 </p>
                 <Link
                     :href="shopUrl"
                     class="mt-4 inline-flex rounded-full bg-[#FFD814] px-5 py-2 text-xs font-bold text-slate-950 hover:bg-[#F7CA00]"
                 >
-                    View all products
+                    {{ $t('View all products') }}
                 </Link>
             </section>
         </main>
