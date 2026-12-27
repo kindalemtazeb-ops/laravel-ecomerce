@@ -103,15 +103,16 @@ const selectedCategory = computed(() => {
 const featuredCategoryCards = computed(() =>
     props.categories
         .map((category) => {
-            const categoryProducts = props.products.data.filter(
-                (p) =>
-                    hasValidImage(p.image) &&
-                    (
+            const sourceProducts = Array.isArray(category.preview_products)
+                ? category.preview_products
+                : props.products.data.filter(
+                    (p) =>
                         p.category_slug === category.slug ||
                         p.category === category.name ||
                         category.children?.some((c) => c.slug === p.category_slug || c.name === p.category)
-                    )
-            );
+                );
+
+            const categoryProducts = sourceProducts.filter((p) => hasValidImage(p.image));
 
             if (!categoryProducts.length) {
                 return null;
@@ -429,9 +430,9 @@ function tilePastelClass(index) {
                 {{ cartError }}
             </p>
 
-            <!-- Amazon-style 2x2 Category Showcase Cards (shown on main Shop view) -->
+            <!-- Amazon-style 2x2 Category Showcase Cards (shown on main Shop view, page 1 only) -->
             <section
-                v-if="!hasActiveFilters && featuredCategoryCards.length"
+                v-if="!hasActiveFilters && Number(products.current_page ?? 1) === 1 && featuredCategoryCards.length"
                 class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
                 aria-label="Shop by category"
             >

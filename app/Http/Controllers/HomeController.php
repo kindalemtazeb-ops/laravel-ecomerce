@@ -128,6 +128,17 @@ class HomeController extends Controller
             $categories = Category::storefrontTree()
                 ->whereNull('parent_id')
                 ->values();
+            $allShowcaseProducts = Product::query()
+                ->select(['id', 'category_id', 'name', 'slug', 'price', 'image', 'is_ad'])
+                ->where('status', 'approved')
+                ->where('stock', '>', 0)
+                ->whereNotNull('image')
+                ->where('image', '!=', '')
+                ->orderByDesc('is_ad')
+                ->latest()
+                ->get()
+                ->filter(static fn (Product $product): bool => filled($product->imageUrl()))
+                ->values();
             $vendors = Vendor::query()
                 ->whereHas('products', static function (Builder $query): void {
                     $query->where('status', 'approved')->where('stock', '>', 0);
@@ -137,14 +148,60 @@ class HomeController extends Controller
 
             return Inertia::render('Shop', [
                 'products' => $products,
-                'categories' => $categories->map(static fn (Category $category): array => [
-                    'slug' => $category->slug,
-                    'name' => __($category->name),
-                    'children' => $category->children->map(static fn (Category $subcategory): array => [
-                        'slug' => $subcategory->slug,
-                        'name' => __($subcategory->name),
-                    ])->values()->all(),
-                ])->values()->all(),
+                'categories' => $categories->map(static function (Category $category) use ($allShowcaseProducts): array {
+                    $childById = $category->children->keyBy('id');
+                    $catIds = array_merge([$category->id], $childById->keys()->all());
+                    $catProducts = $allShowcaseProducts
+                        ->whereIn('category_id', $catIds)
+                        ->values();
+
+                    $selected = collect();
+                    $usedIds = [];
+
+                    foreach ($category->children as $child) {
+                        if ($selected->count() >= 4) {
+                            break;
+                        }
+                        $match = $catProducts->firstWhere('category_id', $child->id);
+                        if ($match && ! isset($usedIds[$match->id])) {
+                            $usedIds[$match->id] = true;
+                            $selected->push($match);
+                        }
+                    }
+
+                    foreach ($catProducts as $product) {
+                        if ($selected->count() >= 4) {
+                            break;
+                        }
+                        if (isset($usedIds[$product->id])) {
+                            continue;
+                        }
+                        $usedIds[$product->id] = true;
+                        $selected->push($product);
+                    }
+
+                    return [
+                        'slug' => $category->slug,
+                        'name' => __($category->name),
+                        'children' => $category->children->map(static fn (Category $subcategory): array => [
+                            'slug' => $subcategory->slug,
+                            'name' => __($subcategory->name),
+                        ])->values()->all(),
+                        'preview_products' => $selected->map(static function (Product $product) use ($category, $childById): array {
+                            $child = $childById->get($product->category_id);
+
+                            return [
+                                'id' => $product->id,
+                                'name' => $product->name,
+                                'image' => $product->imageUrl(),
+                                'price' => $product->price,
+                                'category' => $child?->name ?? $category->name,
+                                'category_slug' => $child?->slug ?? $category->slug,
+                                'href' => route('product.show', ['product' => $product->slug]),
+                            ];
+                        })->values()->all(),
+                    ];
+                })->values()->all(),
                 'vendors' => $vendors->map(static fn (Vendor $vendor): array => [
                     'id' => $vendor->id,
                     'name' => $vendor->shop_name,
