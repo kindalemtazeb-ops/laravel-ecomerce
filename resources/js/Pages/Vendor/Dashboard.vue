@@ -86,7 +86,16 @@ function submitRenewal() {
 
         <header class="flex flex-wrap items-start justify-between gap-4">
             <div>
-                <p class="text-xs font-bold uppercase tracking-[0.18em] text-teal-800 dark:text-teal-400">{{ vendor.isApproved ? labels.approved : labels.pending }}</p>
+                <p
+                    class="text-xs font-bold uppercase tracking-[0.18em]"
+                    :class="vendor.rawStatus === 'approved'
+                        ? 'text-teal-800 dark:text-teal-400'
+                        : vendor.rawStatus === 'suspended' || vendor.rawStatus === 'rejected'
+                            ? 'text-rose-700 dark:text-rose-400'
+                            : 'text-amber-700 dark:text-amber-400'"
+                >
+                    {{ vendor.rawStatus === 'approved' ? labels.approved : vendor.rawStatus === 'suspended' ? (labels.suspended || vendor.status) : vendor.rawStatus === 'rejected' ? (labels.rejected || vendor.status) : labels.pending }}
+                </p>
                 <h1 class="mt-1 text-2xl font-black text-slate-950 dark:text-white">{{ vendor.shopName }}</h1>
                 <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">{{ labels.welcome }}</p>
             </div>
@@ -94,6 +103,19 @@ function submitRenewal() {
                 {{ labels.addProduct }}
             </Link>
         </header>
+
+        <div
+            v-if="vendor.rawStatus === 'suspended' || vendor.rawStatus === 'rejected'"
+            class="grid gap-1.5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-200"
+            role="alert"
+        >
+            <p class="font-bold">
+                {{ vendor.rawStatus === 'suspended' ? labels.suspendedNotice : labels.rejectedNotice }}
+            </p>
+            <p v-if="vendor.statusReason" class="text-xs">
+                <strong>{{ labels.adminNote }}:</strong> {{ vendor.statusReason }}
+            </p>
+        </div>
 
         <section class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex sm:items-center sm:justify-between dark:border-slate-700 dark:bg-slate-800">
             <div class="flex items-center gap-4">
@@ -115,7 +137,7 @@ function submitRenewal() {
             </form>
         </section>
 
-        <div v-if="!vendor.isApproved" class="grid gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+        <div v-if="vendor.rawStatus === 'pending'" class="grid gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
             <p>{{ labels.pendingNotice }}</p>
             <p v-if="vendor.transactionId">{{ labels.transactionId }}: <strong class="font-mono">{{ vendor.transactionId }}</strong></p>
             <div v-else class="grid gap-2">

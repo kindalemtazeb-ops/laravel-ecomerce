@@ -194,17 +194,25 @@ class HandleInertiaRequests extends Middleware
             $vendor = $user->vendor()->first();
 
             if ($vendor) {
-                $isApproved = $vendor->status === 'approved';
+                $rawStatus = strtolower(trim((string) $vendor->status));
+                $isApproved = $rawStatus === 'approved';
                 $isActiveSub = $vendor->hasActiveSubscription();
+
+                $statusLabel = match ($rawStatus) {
+                    'approved' => $isActiveSub ? __('Active') : __('Expired'),
+                    'suspended' => __('Suspended'),
+                    'rejected' => __('Rejected'),
+                    default => __('Pending'),
+                };
 
                 $vendorProfile = [
                     'shopName' => $vendor->shop_name ?: $user->name,
                     'photoUrl' => $vendor->profilePhotoUrl(),
+                    'rawStatus' => $rawStatus,
+                    'statusReason' => $vendor->status_reason,
                     'isApproved' => $isApproved,
                     'isSubscriptionActive' => $isActiveSub,
-                    'statusLabel' => $isApproved
-                        ? ($isActiveSub ? __('Active') : __('Expired'))
-                        : __('Pending'),
+                    'statusLabel' => $statusLabel,
                 ];
             }
         }

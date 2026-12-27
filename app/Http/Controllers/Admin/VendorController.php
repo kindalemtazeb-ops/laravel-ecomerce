@@ -70,6 +70,7 @@ class VendorController extends Controller
                         : null,
                     'status' => __(ucfirst($vendor->status)),
                     'rawStatus' => strtolower(trim((string) $vendor->status)),
+                    'statusReason' => $vendor->status_reason,
                     'rawSubscriptionStatus' => strtolower((string) ($vendor->subscription_status ?: 'active')),
                     'subscriptionExpiresAt' => $vendor->subscription_expires_at?->format('Y-m-d') ?? '',
                     'subscription' => $vendor->subscriptionSummary(),
@@ -156,6 +157,7 @@ class VendorController extends Controller
             $now = now();
             $vendor->update([
                 'status' => 'approved',
+                'status_reason' => null,
                 'subscription_status' => 'active',
                 'approved_at' => $vendor->approved_at ?? $now,
                 'subscription_expires_at' => $vendor->subscription_expires_at && $vendor->subscription_expires_at->isFuture()
@@ -169,6 +171,46 @@ class VendorController extends Controller
         });
 
         return back()->with('success', __('Vendor approved successfully.'));
+    }
+
+    public function reject(Request $request, Vendor $vendor): RedirectResponse
+    {
+        $validated = $request->validate([
+            'reason' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        DB::transaction(function () use ($vendor, $validated): void {
+            $reason = filled($validated['reason'] ?? null) ? trim((string) $validated['reason']) : null;
+            $vendor->update([
+                'status' => 'rejected',
+                'status_reason' => $reason,
+            ]);
+            $vendor->user?->update([
+                'status' => 'rejected',
+            ]);
+        });
+
+        return back()->with('success', __('Vendor rejected successfully.'));
+    }
+
+    public function suspend(Request $request, Vendor $vendor): RedirectResponse
+    {
+        $validated = $request->validate([
+            'reason' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        DB::transaction(function () use ($vendor, $validated): void {
+            $reason = filled($validated['reason'] ?? null) ? trim((string) $validated['reason']) : null;
+            $vendor->update([
+                'status' => 'suspended',
+                'status_reason' => $reason,
+            ]);
+            $vendor->user?->update([
+                'status' => 'suspended',
+            ]);
+        });
+
+        return back()->with('success', __('Vendor suspended successfully.'));
     }
 
     public function reject(Request $request, Vendor $vendor): RedirectResponse
@@ -270,6 +312,7 @@ class VendorController extends Controller
             $vendor->update([
                 'shop_name' => trim($validated['shop_name']),
                 'status' => $validated['status'],
+                'status_reason' => $validated['status'] === 'approved' ? null : $vendor->status_reason,
                 'subscription_status' => $validated['subscription_status'],
                 'approved_at' => $validated['status'] === 'approved' ? ($vendor->approved_at ?? now()) : $vendor->approved_at,
                 'subscription_expires_at' => $validated['subscription_expires_at'] ?? $vendor->subscription_expires_at,

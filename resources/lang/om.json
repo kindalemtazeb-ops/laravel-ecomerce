@@ -1100,5 +1100,8 @@
     "Suspend": "Dhorki",
     "Suspended": "Dhorkameera",
     "Vendor rejected successfully.": "Gurgurtaan milkaa’inaan kufaa ta’eera.",
-    "Vendor suspended successfully.": "Gurgurtaan milkaa’inaan dhorkameera."
+    "Vendor suspended successfully.": "Gurgurtaan milkaa’inaan dhorkameera.",
+    "Your store is currently suspended by admin.": "Suuqni keessan yeroo ammaa bulchaadhaan dhorkameera.",
+    "Your vendor application was rejected.": "Iyyanni daldalaa keessanii kufaa ta’eera.",
+    "Admin note": "Yaadannoo bulchaa"
 }

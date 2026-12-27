@@ -23,6 +23,7 @@ class Vendor extends Model
         'country_code',
         'verification_method',
         'status',
+        'status_reason',
         'subscription_status',
         'approved_at',
         'subscription_expires_at',

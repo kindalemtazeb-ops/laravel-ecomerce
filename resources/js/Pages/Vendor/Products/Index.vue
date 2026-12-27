@@ -22,6 +22,16 @@ const props = defineProps({
         type: Boolean,
         required: true,
     },
+    vendorStatus: {
+        type: Object,
+        default: () => ({
+            rawStatus: 'approved',
+            statusLabel: 'Approved',
+            statusReason: null,
+            isApproved: true,
+            isActiveSubscription: true,
+        }),
+    },
     labels: {
         type: Object,
         required: true,
@@ -48,20 +58,45 @@ function removeProduct(product) {
     <section class="mx-auto grid max-w-6xl gap-5">
         <header class="flex flex-wrap items-center justify-between gap-3">
             <div>
-                <h1 class="text-2xl font-black text-slate-950">{{ labels.pageTitle }}</h1>
-                <p class="mt-1 text-sm text-slate-600">{{ labels.productCount }}</p>
+                <div class="flex flex-wrap items-center gap-2">
+                    <h1 class="text-2xl font-black text-slate-950 dark:text-white">{{ labels.pageTitle }}</h1>
+                    <span
+                        class="rounded-full px-2.5 py-0.5 text-xs font-bold"
+                        :class="vendorStatus.isApproved && vendorStatus.isActiveSubscription
+                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                            : vendorStatus.rawStatus === 'suspended' || vendorStatus.rawStatus === 'rejected'
+                                ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
+                                : 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300'"
+                    >
+                        {{ vendorStatus.statusLabel }}
+                    </span>
+                </div>
+                <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">{{ labels.productCount }}</p>
             </div>
             <Link v-if="canManage" :href="createUrl" class="rounded-full bg-amber-300 px-5 py-3 text-sm font-extrabold text-slate-950 hover:bg-amber-400">
                 {{ labels.addProduct }}
             </Link>
-            <Link v-else :href="renewUrl" class="rounded-full bg-rose-700 px-5 py-3 text-sm font-extrabold text-white hover:bg-rose-800">
+            <Link v-else-if="vendorStatus.isApproved" :href="renewUrl" class="rounded-full bg-rose-700 px-5 py-3 text-sm font-extrabold text-white hover:bg-rose-800">
                 {{ labels.renewCta }}
             </Link>
         </header>
 
-        <div v-if="!canManage" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
-            <span>{{ labels.expiredNotice }}</span>
-            <Link :href="renewUrl" class="font-bold underline">{{ labels.renewCta }}</Link>
+        <div v-if="!canManage" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-200">
+            <div class="grid gap-1">
+                <span>
+                    {{ vendorStatus.rawStatus === 'suspended'
+                        ? labels.suspendedNotice
+                        : vendorStatus.rawStatus === 'rejected'
+                            ? labels.rejectedNotice
+                            : !vendorStatus.isApproved
+                                ? labels.pendingNotice
+                                : labels.expiredNotice }}
+                </span>
+                <span v-if="vendorStatus.statusReason" class="text-xs font-semibold">
+                    {{ labels.adminNote }}: {{ vendorStatus.statusReason }}
+                </span>
+            </div>
+            <Link v-if="vendorStatus.isApproved" :href="renewUrl" class="font-bold underline">{{ labels.renewCta }}</Link>
         </div>
 
         <div v-if="products.data.length" class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">

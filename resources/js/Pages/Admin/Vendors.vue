@@ -158,7 +158,7 @@ function rejectRenewal(renewal) {
                         </td>
                         <td class="px-4 py-3">
                             <span
-                                class="rounded-full px-2.5 py-1 text-xs font-bold"
+                                class="inline-block rounded-full px-2.5 py-1 text-xs font-bold"
                                 :class="vendor.rawStatus === 'approved'
                                     ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
                                     : vendor.rawStatus === 'rejected' || vendor.rawStatus === 'suspended'
@@ -167,6 +167,9 @@ function rejectRenewal(renewal) {
                             >
                                 {{ vendor.status }}
                             </span>
+                            <p v-if="vendor.statusReason" class="mt-1 max-w-[180px] truncate text-[11px] text-rose-700 dark:text-rose-400" :title="vendor.statusReason">
+                                {{ vendor.statusReason }}
+                            </p>
                         </td>
                         <td class="px-4 py-3 text-xs">
                             <span class="block font-bold text-slate-800 dark:text-slate-100">{{ vendor.subscription?.status }}</span>

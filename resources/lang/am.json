@@ -1100,5 +1100,8 @@
     "Suspend": "አግድ",
     "Suspended": "ታግዷል",
     "Vendor rejected successfully.": "ነጋዴው በተሳካ ሁኔታ ተቀባይነት አጥቷል።",
-    "Vendor suspended successfully.": "ነጋዴው በተሳካ ሁኔታ ታግዷል።"
+    "Vendor suspended successfully.": "ነጋዴው በተሳካ ሁኔታ ታግዷል።",
+    "Your store is currently suspended by admin.": "መደብርዎ በአሁኑ ጊዜ በአስተዳዳሪው ታግዷል።",
+    "Your vendor application was rejected.": "የነጋዴ ማመልከቻዎ ተቀባይነት አላገኘም።",
+    "Admin note": "የአስተዳዳሪ ማስታወሻ"
 }
