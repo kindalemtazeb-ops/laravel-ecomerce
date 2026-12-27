@@ -576,7 +576,7 @@ const quadCards = computed(() => {
                             :aria-label="card.title"
                             class="group mb-3 flex items-start justify-between gap-2 rounded-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
                         >
-                            <h2 class="text-lg font-bold tracking-tight text-slate-900 transition-colors group-hover:text-teal-800 sm:text-xl dark:text-white dark:group-hover:text-teal-300">
+                            <h2 class="line-clamp-1 text-lg font-bold tracking-tight text-slate-900 transition-colors group-hover:text-teal-800 sm:text-xl dark:text-white dark:group-hover:text-teal-300">
                                 {{ card.title }}
                             </h2>
                             <span class="mt-1 shrink-0 text-slate-600 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-teal-800 dark:text-slate-400 dark:group-hover:text-teal-300">
@@ -586,50 +586,19 @@ const quadCards = computed(() => {
                             </span>
                         </Link>
 
-                        <div class="flex flex-1 items-center">
-                            <div
-                                v-if="card.tiles.length === 1"
-                                class="flex w-full items-center justify-center py-2"
+                        <div class="grid flex-1 grid-cols-2 grid-rows-2 gap-3">
+                            <template
+                                v-for="(tile, tIdx) in Array.from({ length: 4 }, (_, idx) => card.tiles[idx] ?? null)"
+                                :key="tile?.key ?? `empty-${card.slug}-${tIdx}`"
                             >
                                 <Link
-                                    :href="card.tiles[0].href"
-                                    class="group block w-full max-w-[200px] min-w-0"
-                                >
-                                    <div class="flex max-h-44 w-full items-center justify-center overflow-hidden rounded-xl bg-rose-100/90 p-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md dark:bg-rose-950/40">
-                                        <img
-                                            :src="card.tiles[0].image"
-                                            :alt="card.tiles[0].label || card.title"
-                                            loading="lazy"
-                                            decoding="async"
-                                            class="max-h-40 w-full object-contain mix-blend-multiply transition duration-200 group-hover:scale-105 dark:mix-blend-normal"
-                                            @error="handleImgFallback"
-                                        >
-                                    </div>
-                                    <p
-                                        v-if="card.tiles[0].label"
-                                        class="mt-1.5 truncate text-center text-xs font-medium text-slate-700 group-hover:text-[#C45500] dark:text-slate-200"
-                                    >
-                                        {{ card.tiles[0].label }}
-                                    </p>
-                                </Link>
-                            </div>
-
-                            <div
-                                v-else
-                                class="grid w-full grid-cols-2 gap-2.5"
-                            >
-                                <Link
-                                    v-for="(tile, tIdx) in card.tiles"
-                                    :key="tile.key"
+                                    v-if="tile && tile.rawSrc"
                                     :href="tile.href"
-                                    class="group block min-w-0"
+                                    :class="tileAccentBg[tIdx % tileAccentBg.length]"
+                                    class="group flex h-full min-w-0 flex-col items-center justify-between rounded-xl border border-black/5 p-2.5 text-center transition hover:-translate-y-0.5 hover:shadow-md dark:border-white/5"
                                 >
-                                    <div
-                                        class="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl p-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
-                                        :class="tileAccentBg[tIdx % tileAccentBg.length]"
-                                    >
+                                    <div class="flex h-24 w-full items-center justify-center overflow-hidden sm:h-28">
                                         <img
-                                            v-if="tile.rawSrc"
                                             :src="tile.image"
                                             :alt="tile.label || card.title"
                                             loading="lazy"
@@ -637,21 +606,24 @@ const quadCards = computed(() => {
                                             class="h-full w-full object-contain mix-blend-multiply transition duration-200 group-hover:scale-105 dark:mix-blend-normal"
                                             @error="handleImgFallback"
                                         >
-                                        <div
-                                            v-else
-                                            class="flex h-full w-full items-center justify-center px-2 text-center text-[11px] font-semibold text-slate-500 dark:text-slate-300"
-                                        >
-                                            {{ tile.label || $t('Browse') }}
-                                        </div>
                                     </div>
-                                    <p
+                                    <span
                                         v-if="tile.label"
-                                        class="mt-1.5 truncate text-left text-xs font-medium text-slate-700 group-hover:text-[#C45500] dark:text-slate-200"
+                                        class="mt-2 line-clamp-1 block w-full text-xs font-medium text-slate-700 group-hover:text-[#C45500] dark:text-slate-200"
                                     >
                                         {{ tile.label }}
-                                    </p>
+                                    </span>
                                 </Link>
-                            </div>
+
+                                <div
+                                    v-else
+                                    :class="tileAccentBg[tIdx % tileAccentBg.length]"
+                                    class="flex h-full flex-col items-center justify-center rounded-xl border border-black/5 p-2.5 dark:border-white/5"
+                                    aria-hidden="true"
+                                >
+                                    <div class="h-24 w-full sm:h-28" />
+                                </div>
+                            </template>
                         </div>
                     </div>
 
