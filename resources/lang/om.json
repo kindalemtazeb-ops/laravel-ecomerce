@@ -1095,5 +1095,10 @@
     "Scroll or pinch to zoom": "Guddisuuf gadi-ol harkisi ykn qabi",
     "Apply": "Hojiirra oolchi",
     "Clear price filter": "Calallii gatii haqi",
-    "No products match the selected price range.": "Meeshaan daangaa gatii filatame waliin walsimu hin jiru."
+    "No products match the selected price range.": "Meeshaan daangaa gatii filatame waliin walsimu hin jiru.",
+    "Restore / Re-approve": "Deebisi / Irra deebi’ii mirkaneessi",
+    "Suspend": "Dhorki",
+    "Suspended": "Dhorkameera",
+    "Vendor rejected successfully.": "Gurgurtaan milkaa’inaan kufaa ta’eera.",
+    "Vendor suspended successfully.": "Gurgurtaan milkaa’inaan dhorkameera."
 }

@@ -1095,5 +1095,10 @@
     "Scroll or pinch to zoom": "ለማጉላት ያሸብልሉ ወይም ይቆንጥጡ",
     "Apply": "ተግብር",
     "Clear price filter": "የዋጋ ማጣሪያን አጽዳ",
-    "No products match the selected price range.": "ከተመረጠው የዋጋ ክልል ጋር የሚዛመዱ ምርቶች የሉም።"
+    "No products match the selected price range.": "ከተመረጠው የዋጋ ክልል ጋር የሚዛመዱ ምርቶች የሉም።",
+    "Restore / Re-approve": "መልስ / ዳግም አጽድቅ",
+    "Suspend": "አግድ",
+    "Suspended": "ታግዷል",
+    "Vendor rejected successfully.": "ነጋዴው በተሳካ ሁኔታ ተቀባይነት አጥቷል።",
+    "Vendor suspended successfully.": "ነጋዴው በተሳካ ሁኔታ ታግዷል።"
 }

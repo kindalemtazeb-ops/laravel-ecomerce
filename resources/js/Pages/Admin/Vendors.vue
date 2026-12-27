@@ -36,6 +36,18 @@ function approve(vendor) {
     router.patch(vendor.approveUrl, {}, { preserveScroll: true });
 }
 
+function rejectVendor(vendor) {
+    const reason = window.prompt(`${props.labels.rejectionReason || 'Rejection reason'} (${props.labels.optional || 'optional'})`, '');
+    if (reason === null) return;
+    router.patch(vendor.rejectUrl, { reason: reason.trim() }, { preserveScroll: true });
+}
+
+function suspendVendor(vendor) {
+    const reason = window.prompt(`${props.labels.rejectionReason || 'Reason'} (${props.labels.optional || 'optional'})`, '');
+    if (reason === null) return;
+    router.patch(vendor.suspendUrl, { reason: reason.trim() }, { preserveScroll: true });
+}
+
 function openEditVendor(vendor) {
     editingVendor.value = vendor;
     editVendorForm.shop_name = vendor.shopName ?? '';
@@ -126,45 +138,77 @@ function rejectRenewal(renewal) {
                                 {{ labels.phoneVerified || $t('Phone verified') }}: {{ vendor.phoneVerifiedAt || (labels.notVerified || $t('Not verified')) }}
                             </span>
                         </td>
-                        <td class="px-4 py-3 text-xs">
-                            <div class="grid gap-1">
-                                <span class="inline-block w-fit rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-900">
+                        <td class="min-w-[170px] max-w-[230px] px-4 py-3 text-xs">
+                            <div class="flex flex-col gap-1.5">
+                                <span class="inline-block w-fit rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
                                     {{ vendor.paymentMethodLabel || '—' }}
                                 </span>
-                                <span class="font-mono text-slate-800">{{ vendor.transactionId || '—' }}</span>
-                                <div v-if="vendor.paymentScreenshotUrl" class="mt-1 flex items-center gap-2">
-                                    <button type="button" @click="lightboxUrl = vendor.paymentScreenshotUrl">
-                                        <img :src="vendor.paymentScreenshotUrl" :alt="labels.paymentProof || 'Payment proof'" class="h-10 w-10 rounded-md border border-slate-200 object-cover">
+                                <span class="truncate font-mono text-slate-800 dark:text-slate-200" :title="vendor.transactionId || ''">
+                                    {{ vendor.transactionId || '—' }}
+                                </span>
+                                <div v-if="vendor.paymentScreenshotUrl" class="flex min-w-0 items-center gap-2">
+                                    <button type="button" class="shrink-0" @click="lightboxUrl = vendor.paymentScreenshotUrl">
+                                        <img :src="vendor.paymentScreenshotUrl" :alt="labels.paymentProof || 'Payment proof'" class="h-10 w-10 rounded-md border border-slate-200 object-cover dark:border-slate-700">
                                     </button>
-                                    <button type="button" class="text-[11px] font-bold text-teal-800 underline" @click="lightboxUrl = vendor.paymentScreenshotUrl">
+                                    <button type="button" class="min-w-0 truncate text-[11px] font-bold text-teal-800 underline hover:text-teal-950 dark:text-teal-300" @click="lightboxUrl = vendor.paymentScreenshotUrl">
                                         {{ labels.viewScreenshot }}
                                     </button>
                                 </div>
                             </div>
                         </td>
                         <td class="px-4 py-3">
-                            <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold">{{ vendor.status }}</span>
+                            <span
+                                class="rounded-full px-2.5 py-1 text-xs font-bold"
+                                :class="vendor.rawStatus === 'approved'
+                                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                    : vendor.rawStatus === 'rejected' || vendor.rawStatus === 'suspended'
+                                        ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
+                                        : 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300'"
+                            >
+                                {{ vendor.status }}
+                            </span>
                         </td>
                         <td class="px-4 py-3 text-xs">
-                            <span class="block font-bold text-slate-800">{{ vendor.subscription?.status }}</span>
-                            <span class="text-slate-500">{{ vendor.subscription?.billingCycle }}</span>
+                            <span class="block font-bold text-slate-800 dark:text-slate-100">{{ vendor.subscription?.status }}</span>
+                            <span class="text-slate-500 dark:text-slate-400">{{ vendor.subscription?.billingCycle }}</span>
                         </td>
-                        <td class="px-4 py-3 text-xs font-bold text-teal-800">
+                        <td class="px-4 py-3 text-xs font-bold text-teal-800 dark:text-teal-300">
                             {{ vendor.subscription?.remainingLabel }}
-                            <span v-if="vendor.subscription?.expiresAt" class="block font-normal text-slate-500">{{ vendor.subscription.expiresAt }}</span>
+                            <span v-if="vendor.subscription?.expiresAt" class="block font-normal text-slate-500 dark:text-slate-400">{{ vendor.subscription.expiresAt }}</span>
                         </td>
-                        <td class="px-4 py-3 text-xs font-bold" :class="vendor.subscription?.canAutoPublish ? 'text-emerald-700' : 'text-amber-700'">
+                        <td class="px-4 py-3 text-xs font-bold" :class="vendor.subscription?.canAutoPublish ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'">
                             {{ vendor.subscription?.canAutoPublish ? labels.enabled : labels.restricted }}
                         </td>
-                        <td class="sticky right-0 z-10 border-l border-slate-200 bg-white px-4 py-3">
-                            <div class="flex flex-wrap items-center gap-2 whitespace-nowrap">
-                                <button v-if="vendor.status.toLowerCase() !== 'approved'" type="button" class="rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-100" @click="approve(vendor)">
-                                    {{ labels.approve }}
+                        <td class="sticky right-0 z-10 border-l border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900">
+                            <div class="flex flex-wrap items-center gap-1.5 whitespace-nowrap">
+                                <button
+                                    v-if="vendor.rawStatus !== 'approved'"
+                                    type="button"
+                                    class="rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white transition hover:bg-emerald-700"
+                                    @click="approve(vendor)"
+                                >
+                                    {{ vendor.rawStatus === 'rejected' || vendor.rawStatus === 'suspended' ? (labels.restore || $t('Restore / Re-approve')) : labels.approve }}
                                 </button>
-                                <button type="button" class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-teal-800 hover:bg-slate-50" @click="openEditVendor(vendor)">
+                                <button
+                                    v-if="vendor.rawStatus === 'pending'"
+                                    type="button"
+                                    class="rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800 transition hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-300"
+                                    @click="rejectVendor(vendor)"
+                                >
+                                    {{ labels.reject || $t('Reject') }}
+                                </button>
+                                <button
+                                    v-if="vendor.rawStatus === 'approved'"
+                                    type="button"
+                                    class="rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800 transition hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-300"
+                                    @click="suspendVendor(vendor)"
+                                >
+                                    {{ labels.suspend || $t('Suspend') }}
+                                </button>
+                                <button type="button" class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-teal-800 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-teal-300 dark:hover:bg-slate-700" @click="openEditVendor(vendor)">
                                     {{ labels.edit || 'Edit' }}
                                 </button>
-                                <button type="button" class="rounded-md border border-rose-300 bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700 hover:bg-rose-100" @click="deleteVendor(vendor)">
+                                <button type="button" class="rounded-md border border-rose-300 bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300" @click="deleteVendor(vendor)">
                                     {{ labels.delete || 'Delete' }}
                                 </button>
                             </div>
@@ -268,10 +312,11 @@ function rejectRenewal(renewal) {
                 <div class="grid gap-3 sm:grid-cols-2">
                     <label class="grid gap-1 font-bold text-slate-700">
                         {{ labels.status }}
-                        <select v-model="editVendorForm.status" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                        <select v-model="editVendorForm.status" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100">
                             <option value="pending">{{ $t('Pending') }}</option>
                             <option value="approved">{{ $t('Approved') }}</option>
                             <option value="rejected">{{ $t('Rejected') }}</option>
+                            <option value="suspended">{{ $t('Suspended') }}</option>
                         </select>
                     </label>
                     <label class="grid gap-1 font-bold text-slate-700">

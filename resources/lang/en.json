@@ -1095,5 +1095,10 @@
     "Scroll or pinch to zoom": "Scroll or pinch to zoom",
     "Apply": "Apply",
     "Clear price filter": "Clear price filter",
-    "No products match the selected price range.": "No products match the selected price range."
+    "No products match the selected price range.": "No products match the selected price range.",
+    "Restore / Re-approve": "Restore / Re-approve",
+    "Suspend": "Suspend",
+    "Suspended": "Suspended",
+    "Vendor rejected successfully.": "Vendor rejected successfully.",
+    "Vendor suspended successfully.": "Vendor suspended successfully."
 }

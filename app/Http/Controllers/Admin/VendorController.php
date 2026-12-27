@@ -68,12 +68,14 @@ class VendorController extends Controller
                     'paymentScreenshotUrl' => filled($vendor->payment_screenshot_path)
                         ? '/storage/'.ltrim((string) $vendor->payment_screenshot_path, '/')
                         : null,
-                    'status' => ucfirst($vendor->status),
-                    'rawStatus' => strtolower((string) $vendor->status),
+                    'status' => __(ucfirst($vendor->status)),
+                    'rawStatus' => strtolower(trim((string) $vendor->status)),
                     'rawSubscriptionStatus' => strtolower((string) ($vendor->subscription_status ?: 'active')),
                     'subscriptionExpiresAt' => $vendor->subscription_expires_at?->format('Y-m-d') ?? '',
                     'subscription' => $vendor->subscriptionSummary(),
                     'approveUrl' => route('admin.vendors.approve', $vendor->id),
+                    'rejectUrl' => route('admin.vendors.reject', $vendor->id),
+                    'suspendUrl' => route('admin.vendors.suspend', $vendor->id),
                     'updateUrl' => route('admin.vendors.update', $vendor->id),
                     'deleteUrl' => route('admin.vendors.destroy', $vendor->id),
                 ];
@@ -124,6 +126,9 @@ class VendorController extends Controller
                 'restricted' => __('Requires approval'),
                 'action' => __('Action'),
                 'approve' => __('Approve vendor'),
+                'restore' => __('Restore / Re-approve'),
+                'reject' => __('Reject'),
+                'suspend' => __('Suspend'),
                 'edit' => __('Edit'),
                 'delete' => __('Delete'),
                 'deleteConfirm' => __('Are you sure you want to delete this vendor? Their products will be detached from the store.'),
@@ -151,8 +156,11 @@ class VendorController extends Controller
             $now = now();
             $vendor->update([
                 'status' => 'approved',
+                'subscription_status' => 'active',
                 'approved_at' => $vendor->approved_at ?? $now,
-                'subscription_expires_at' => $now->copy()->addMonth(),
+                'subscription_expires_at' => $vendor->subscription_expires_at && $vendor->subscription_expires_at->isFuture()
+                    ? $vendor->subscription_expires_at
+                    : $now->copy()->addMonth(),
             ]);
             $vendor->user?->update([
                 'role' => 'vendor',
@@ -161,6 +169,42 @@ class VendorController extends Controller
         });
 
         return back()->with('success', __('Vendor approved successfully.'));
+    }
+
+    public function reject(Request $request, Vendor $vendor): RedirectResponse
+    {
+        $request->validate([
+            'reason' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        DB::transaction(function () use ($vendor): void {
+            $vendor->update([
+                'status' => 'rejected',
+            ]);
+            $vendor->user?->update([
+                'status' => 'rejected',
+            ]);
+        });
+
+        return back()->with('success', __('Vendor rejected successfully.'));
+    }
+
+    public function suspend(Request $request, Vendor $vendor): RedirectResponse
+    {
+        $request->validate([
+            'reason' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        DB::transaction(function () use ($vendor): void {
+            $vendor->update([
+                'status' => 'suspended',
+            ]);
+            $vendor->user?->update([
+                'status' => 'suspended',
+            ]);
+        });
+
+        return back()->with('success', __('Vendor suspended successfully.'));
     }
 
     public function approveRenewal(Request $request, VendorSubscriptionRenewal $renewal): RedirectResponse
@@ -217,7 +261,7 @@ class VendorController extends Controller
             'shop_name' => ['required', 'string', 'max:255'],
             'user_name' => ['nullable', 'string', 'max:255', new ValidPersonName],
             'email' => ['nullable', 'string', 'email', 'max:255', Rule::unique(User::class, 'email')->ignore($vendor->user_id)],
-            'status' => ['required', 'string', 'in:pending,approved,rejected'],
+            'status' => ['required', 'string', 'in:pending,approved,rejected,suspended'],
             'subscription_status' => ['required', 'string', 'in:active,pending_renewal,expired,rejected'],
             'subscription_expires_at' => ['nullable', 'date'],
         ]);

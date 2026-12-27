@@ -219,6 +219,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // Admin Vendors Approval Routes
     Route::get('/vendors', [AdminVendorController::class, 'index'])->name('vendors.index');
     Route::patch('/vendors/{id}/approve', [AdminVendorController::class, 'approve'])->name('vendors.approve');
+    Route::patch('/vendors/{vendor}/reject', [AdminVendorController::class, 'reject'])->name('vendors.reject');
+    Route::patch('/vendors/{vendor}/suspend', [AdminVendorController::class, 'suspend'])->name('vendors.suspend');
     Route::put('/vendors/{vendor}', [AdminVendorController::class, 'update'])->name('vendors.update');
     Route::delete('/vendors/{vendor}', [AdminVendorController::class, 'destroy'])->name('vendors.destroy');
     Route::patch('/vendors/renewals/{renewal}/approve', [AdminVendorController::class, 'approveRenewal'])->name('vendors.renewals.approve');

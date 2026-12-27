@@ -1095,5 +1095,10 @@
     "Scroll or pinch to zoom": "ንምዕባይ ስክሮል ግበር ወይ ጭመቕ",
     "Apply": "ኣተግብር",
     "Clear price filter": "መጻረዪ ዋጋ ኣጽሪ",
-    "No products match the selected price range.": "ምስቲ ዝተመርጸ ደረት ዋጋ ዝሰማምዑ ፍርያት የለዉን።"
+    "No products match the selected price range.": "ምስቲ ዝተመርጸ ደረት ዋጋ ዝሰማምዑ ፍርያት የለዉን።",
+    "Restore / Re-approve": "ምለስ / ዳግማይ ኣጽድቕ",
+    "Suspend": "ኣግድ",
+    "Suspended": "ተኣጊዱ",
+    "Vendor rejected successfully.": "ነጋዳይ ብዓወት ተነጺጉ።",
+    "Vendor suspended successfully.": "ነጋዳይ ብዓወት ተኣጊዱ።"
 }

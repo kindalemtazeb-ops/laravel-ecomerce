@@ -1095,5 +1095,10 @@
     "Scroll or pinch to zoom": "مرّر أو قرّب للتكبير",
     "Apply": "تطبيق",
     "Clear price filter": "مسح فلتر السعر",
-    "No products match the selected price range.": "لا توجد منتجات تطابق نطاق السعر المحدد."
+    "No products match the selected price range.": "لا توجد منتجات تطابق نطاق السعر المحدد.",
+    "Restore / Re-approve": "استعادة / إعادة الموافقة",
+    "Suspend": "تعليق",
+    "Suspended": "معلّق",
+    "Vendor rejected successfully.": "تم رفض البائع بنجاح.",
+    "Vendor suspended successfully.": "تم تعليق البائع بنجاح."
 }
