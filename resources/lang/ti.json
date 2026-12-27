@@ -1092,5 +1092,8 @@
     "Zoom in": "ኣዕቢ",
     "Reset": "ዳግማይ ጀምር",
     "Drag to rotate": "ንምዝዋር ስሓብ",
-    "Scroll or pinch to zoom": "ንምዕባይ ስክሮል ግበር ወይ ጭመቕ"
+    "Scroll or pinch to zoom": "ንምዕባይ ስክሮል ግበር ወይ ጭመቕ",
+    "Apply": "ኣተግብር",
+    "Clear price filter": "መጻረዪ ዋጋ ኣጽሪ",
+    "No products match the selected price range.": "ምስቲ ዝተመርጸ ደረት ዋጋ ዝሰማምዑ ፍርያት የለዉን።"
 }

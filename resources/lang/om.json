@@ -1092,5 +1092,8 @@
     "Zoom in": "Guddisi",
     "Reset": "Deebisi",
     "Drag to rotate": "Naannessuuf harkisi",
-    "Scroll or pinch to zoom": "Guddisuuf gadi-ol harkisi ykn qabi"
+    "Scroll or pinch to zoom": "Guddisuuf gadi-ol harkisi ykn qabi",
+    "Apply": "Hojiirra oolchi",
+    "Clear price filter": "Calallii gatii haqi",
+    "No products match the selected price range.": "Meeshaan daangaa gatii filatame waliin walsimu hin jiru."
 }

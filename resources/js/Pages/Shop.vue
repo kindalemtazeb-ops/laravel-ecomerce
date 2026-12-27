@@ -252,10 +252,24 @@ function selectCategoryCard(categorySlug, subcategorySlug = '') {
     });
 }
 
+const hasPriceFilter = computed(() =>
+    Boolean(props.filters?.min_price !== '' && props.filters?.min_price !== null && props.filters?.min_price !== undefined) ||
+    Boolean(props.filters?.max_price !== '' && props.filters?.max_price !== null && props.filters?.max_price !== undefined)
+);
+
 function changePriceRange() {
     visitFilters({
         min_price: filterValues.value.min_price,
         max_price: filterValues.value.max_price,
+    });
+}
+
+function clearPriceFilter() {
+    filterValues.value.min_price = '';
+    filterValues.value.max_price = '';
+    visitFilters({
+        min_price: '',
+        max_price: '',
     });
 }
 
@@ -642,36 +656,54 @@ function tilePastelClass(index) {
                         </div>
 
                         <!-- Price Range -->
-                        <fieldset class="space-y-2.5 border-t border-slate-200 pt-4">
-                            <legend class="text-xs font-extrabold uppercase tracking-wider text-slate-900">
-                                {{ labels.priceRange }} (ETB)
-                            </legend>
-                            <div class="grid grid-cols-2 gap-2">
-                                <input
-                                    id="shop-min-price"
-                                    v-model="filterValues.min_price"
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    :placeholder="labels.minPrice"
-                                    class="min-w-0 rounded-md border-slate-300 text-xs focus:border-teal-700 focus:ring-teal-700"
-                                    @change="changePriceRange"
+                        <fieldset class="space-y-2.5 border-t border-slate-200 pt-4 dark:border-slate-700">
+                            <div class="flex items-center justify-between gap-2">
+                                <legend class="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-slate-100">
+                                    {{ labels.priceRange }} (ETB)
+                                </legend>
+                                <button
+                                    v-if="hasPriceFilter"
+                                    type="button"
+                                    class="text-[11px] font-semibold text-[#007185] hover:text-[#C7511F] hover:underline dark:text-teal-400"
+                                    @click="clearPriceFilter"
                                 >
-                                <input
-                                    id="shop-max-price"
-                                    v-model="filterValues.max_price"
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    :placeholder="labels.maxPrice"
-                                    class="min-w-0 rounded-md border-slate-300 text-xs focus:border-teal-700 focus:ring-teal-700"
-                                    @change="changePriceRange"
-                                >
+                                    {{ $t('Clear price filter') }}
+                                </button>
                             </div>
-                            <p v-if="errors.min_price" class="text-xs font-medium text-red-700" role="alert">
+                            <form class="space-y-2" @submit.prevent="changePriceRange">
+                                <div class="grid grid-cols-2 gap-2">
+                                    <input
+                                        id="shop-min-price"
+                                        v-model="filterValues.min_price"
+                                        type="number"
+                                        min="0"
+                                        step="0.01"
+                                        :placeholder="labels.minPrice"
+                                        :aria-label="labels.minPrice"
+                                        class="min-w-0 rounded-md border-slate-300 bg-white text-xs text-slate-900 focus:border-teal-700 focus:ring-teal-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-400"
+                                    >
+                                    <input
+                                        id="shop-max-price"
+                                        v-model="filterValues.max_price"
+                                        type="number"
+                                        min="0"
+                                        step="0.01"
+                                        :placeholder="labels.maxPrice"
+                                        :aria-label="labels.maxPrice"
+                                        class="min-w-0 rounded-md border-slate-300 bg-white text-xs text-slate-900 focus:border-teal-700 focus:ring-teal-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-400"
+                                    >
+                                </div>
+                                <button
+                                    type="submit"
+                                    class="w-full rounded-md border border-slate-300 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-900 transition hover:bg-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+                                >
+                                    {{ $t('Apply') }}
+                                </button>
+                            </form>
+                            <p v-if="errors.min_price" class="text-xs font-medium text-red-700 dark:text-rose-400" role="alert">
                                 {{ errors.min_price }}
                             </p>
-                            <p v-if="errors.max_price" class="text-xs font-medium text-red-700" role="alert">
+                            <p v-if="errors.max_price" class="text-xs font-medium text-red-700 dark:text-rose-400" role="alert">
                                 {{ errors.max_price }}
                             </p>
                         </fieldset>
@@ -798,21 +830,34 @@ function tilePastelClass(index) {
                     </div>
 
                     <!-- Empty State -->
-                    <div v-else class="rounded-lg bg-white px-6 py-14 text-center shadow-2xs">
-                        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-teal-50 text-2xl font-bold text-teal-800" aria-hidden="true">
+                    <div v-else class="rounded-lg bg-white px-6 py-14 text-center shadow-2xs dark:bg-slate-900">
+                        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-teal-50 text-2xl font-bold text-teal-800 dark:bg-teal-950/60 dark:text-teal-300" aria-hidden="true">
                             ⌕
                         </div>
-                        <h2 class="mt-4 text-lg font-extrabold text-slate-900">{{ labels.noProductsFound }}</h2>
-                        <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">
-                            {{ labels.emptyDescription }}
+                        <h2 class="mt-4 text-lg font-extrabold text-slate-900 dark:text-white">{{ labels.noProductsFound }}</h2>
+                        <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600 dark:text-slate-300">
+                            {{ hasPriceFilter ? $t('No products match the selected price range.') : labels.emptyDescription }}
                         </p>
-                        <button
-                            type="button"
-                            class="mt-5 inline-flex rounded-full bg-[#FFD814] px-5 py-2 text-sm font-bold text-slate-950 transition hover:bg-[#F7CA00]"
-                            @click="clearFilters"
-                        >
-                            {{ labels.clearFilters }}
-                        </button>
+                        <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
+                            <button
+                                v-if="hasPriceFilter"
+                                type="button"
+                                class="inline-flex rounded-full bg-[#FFD814] px-5 py-2 text-sm font-bold text-slate-950 transition hover:bg-[#F7CA00]"
+                                @click="clearPriceFilter"
+                            >
+                                {{ $t('Clear price filter') }}
+                            </button>
+                            <button
+                                type="button"
+                                class="inline-flex rounded-full px-5 py-2 text-sm font-bold transition"
+                                :class="hasPriceFilter
+                                    ? 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700'
+                                    : 'bg-[#FFD814] text-slate-950 hover:bg-[#F7CA00]'"
+                                @click="clearFilters"
+                            >
+                                {{ labels.clearFilters }}
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Pagination -->

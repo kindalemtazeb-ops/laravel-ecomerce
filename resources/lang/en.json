@@ -1092,5 +1092,8 @@
     "Zoom in": "Zoom in",
     "Reset": "Reset",
     "Drag to rotate": "Drag to rotate",
-    "Scroll or pinch to zoom": "Scroll or pinch to zoom"
+    "Scroll or pinch to zoom": "Scroll or pinch to zoom",
+    "Apply": "Apply",
+    "Clear price filter": "Clear price filter",
+    "No products match the selected price range.": "No products match the selected price range."
 }

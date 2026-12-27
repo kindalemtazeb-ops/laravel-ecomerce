@@ -1092,5 +1092,8 @@
     "Zoom in": "تكبير",
     "Reset": "إعادة ضبط",
     "Drag to rotate": "اسحب للتدوير",
-    "Scroll or pinch to zoom": "مرّر أو قرّب للتكبير"
+    "Scroll or pinch to zoom": "مرّر أو قرّب للتكبير",
+    "Apply": "تطبيق",
+    "Clear price filter": "مسح فلتر السعر",
+    "No products match the selected price range.": "لا توجد منتجات تطابق نطاق السعر المحدد."
 }
