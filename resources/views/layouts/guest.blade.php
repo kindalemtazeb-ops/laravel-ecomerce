@@ -20,25 +20,27 @@
     </head>
     <body class="min-h-screen bg-slate-100 font-sans text-slate-900 antialiased">
         <div class="flex min-h-screen flex-col">
-            <header class="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 pt-4 sm:px-6">
-                <a
-                    href="{{ route('home') }}"
-                    class="group inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/90 px-3.5 py-1.5 text-sm font-medium text-slate-700 shadow-xs transition-all hover:border-emerald-500/60 hover:bg-slate-50 hover:text-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-emerald-300"
-                >
-                    <span aria-hidden="true" class="transition-transform group-hover:-translate-x-0.5 rtl:rotate-180 rtl:group-hover:translate-x-0.5">←</span>
-                    <span>{{ __('Return to HabeshaCart') }}</span>
-                </a>
-                <div class="flex items-center gap-2">
-                    <button
-                        type="button"
-                        data-theme-toggle
-                        class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
-                        aria-label="Toggle theme"
+            <header class="sticky top-0 z-50 w-full border-b border-slate-200/70 bg-white/95 px-4 py-3 backdrop-blur sm:px-6 dark:border-slate-800/70 dark:bg-slate-950/95">
+                <div class="mx-auto flex w-full max-w-5xl items-center justify-between gap-4">
+                    <a
+                        href="{{ route('home') }}"
+                        class="group inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/90 px-3.5 py-1.5 text-sm font-medium text-slate-700 shadow-xs transition-all hover:border-emerald-500/60 hover:bg-slate-50 hover:text-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-emerald-300"
                     >
-                        <span data-theme-icon aria-hidden="true">🌙</span>
-                        <span data-theme-label>Dark</span>
-                    </button>
-                    @include('layouts.language-switcher')
+                        <span aria-hidden="true" class="transition-transform group-hover:-translate-x-0.5 rtl:rotate-180 rtl:group-hover:translate-x-0.5">←</span>
+                        <span>{{ __('Return to HabeshaCart') }}</span>
+                    </a>
+                    <div class="flex items-center gap-2">
+                        <button
+                            type="button"
+                            data-theme-toggle
+                            class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+                            aria-label="Toggle theme"
+                        >
+                            <span data-theme-icon aria-hidden="true">🌙</span>
+                            <span data-theme-label>Dark</span>
+                        </button>
+                        @include('layouts.language-switcher')
+                    </div>
                 </div>
             </header>
             <main class="flex flex-1 flex-col items-center justify-center px-4 py-10 sm:py-14">

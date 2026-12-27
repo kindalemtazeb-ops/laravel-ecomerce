@@ -55,28 +55,30 @@ function submit() {
         :lang="locale"
         class="flex min-h-screen flex-col bg-slate-100 font-sans text-slate-900 antialiased"
     >
-        <header class="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 pt-4 sm:px-6">
-            <Link
-                :href="urls.home"
-                class="group inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/90 px-3.5 py-1.5 text-sm font-medium text-slate-700 shadow-xs transition-all hover:border-emerald-500/60 hover:bg-slate-50 hover:text-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-emerald-300"
-            >
-                <span aria-hidden="true" class="transition-transform group-hover:-translate-x-0.5 rtl:rotate-180 rtl:group-hover:translate-x-0.5">←</span>
-                <span>{{ labels.returnToStore }}</span>
-            </Link>
-
-            <div class="flex items-center gap-2">
-                <ThemeToggle variant="surface" />
-                <label class="sr-only" for="login-locale">{{ labels.language }}</label>
-                <select
-                    id="login-locale"
-                    :value="locale"
-                    class="rounded-lg border-slate-300 bg-white py-2 text-xs font-bold text-slate-700 focus:border-amber-400 focus:ring-amber-400 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
-                    @change="changeLocale"
+        <header class="sticky top-0 z-50 w-full border-b border-slate-200/70 bg-white/95 px-4 py-3 backdrop-blur sm:px-6 dark:border-slate-800/70 dark:bg-slate-950/95">
+            <div class="mx-auto flex w-full max-w-5xl items-center justify-between gap-4">
+                <Link
+                    :href="urls.home"
+                    class="group inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/90 px-3.5 py-1.5 text-sm font-medium text-slate-700 shadow-xs transition-all hover:border-emerald-500/60 hover:bg-slate-50 hover:text-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-emerald-300"
                 >
-                    <option v-for="(language, code) in locales" :key="code" :value="code">
-                        {{ language }}
-                    </option>
-                </select>
+                    <span aria-hidden="true" class="transition-transform group-hover:-translate-x-0.5 rtl:rotate-180 rtl:group-hover:translate-x-0.5">←</span>
+                    <span>{{ labels.returnToStore }}</span>
+                </Link>
+
+                <div class="flex items-center gap-2">
+                    <ThemeToggle variant="surface" />
+                    <label class="sr-only" for="login-locale">{{ labels.language }}</label>
+                    <select
+                        id="login-locale"
+                        :value="locale"
+                        class="rounded-lg border-slate-300 bg-white py-2 text-xs font-bold text-slate-700 focus:border-amber-400 focus:ring-amber-400 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+                        @change="changeLocale"
+                    >
+                        <option v-for="(language, code) in locales" :key="code" :value="code">
+                            {{ language }}
+                        </option>
+                    </select>
+                </div>
             </div>
         </header>
 
