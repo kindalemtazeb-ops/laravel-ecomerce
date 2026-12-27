@@ -438,16 +438,16 @@ function tilePastelClass(index) {
                 <div
                     v-for="cat in featuredCategoryCards"
                     :key="cat.slug"
-                    class="flex min-w-0 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:shadow-md dark:border-slate-700 dark:bg-slate-900"
+                    class="flex h-full min-w-0 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:shadow-md dark:border-slate-700 dark:bg-slate-900"
                 >
-                    <div>
+                    <div class="flex flex-1 flex-col">
                         <div class="mb-3 flex items-center justify-between gap-2">
-                            <h2 class="text-lg font-extrabold tracking-tight text-slate-950 dark:text-white">
+                            <h2 class="line-clamp-1 text-lg font-extrabold tracking-tight text-slate-950 dark:text-white">
                                 {{ cat.name }}
                             </h2>
                             <button
                                 type="button"
-                                class="text-sm font-bold text-slate-500 hover:text-teal-800 dark:text-slate-400 dark:hover:text-teal-300"
+                                class="shrink-0 text-sm font-bold text-slate-500 hover:text-teal-800 dark:text-slate-400 dark:hover:text-teal-300"
                                 @click="selectCategoryCard(cat.slug)"
                             >
                                 &rsaquo;
@@ -455,16 +455,16 @@ function tilePastelClass(index) {
                         </div>
 
                         <!-- 2x2 Pastel-Tinted Grid -->
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid flex-1 grid-cols-2 grid-rows-2 gap-3">
                             <template v-for="(tile, tIdx) in cat.tiles" :key="tile.key">
                                 <button
                                     v-if="tile.type === 'subcategory'"
                                     type="button"
                                     :class="tilePastelClass(tIdx)"
-                                    class="group flex flex-col items-center rounded-xl border border-black/5 p-2.5 text-center transition hover:shadow-sm dark:border-white/5"
+                                    class="group flex h-full flex-col items-center justify-between rounded-xl border border-black/5 p-2.5 text-center transition hover:shadow-sm dark:border-white/5"
                                     @click="selectCategoryCard(cat.slug, tile.slug)"
                                 >
-                                    <div class="flex aspect-square w-full items-center justify-center overflow-hidden">
+                                    <div class="flex h-24 w-full items-center justify-center overflow-hidden sm:h-28">
                                         <img
                                             :src="ownImageSrc(tile.image)"
                                             :alt="tile.name"
@@ -472,7 +472,7 @@ function tilePastelClass(index) {
                                             @error="handleBrokenImg($event, tile.image)"
                                         >
                                     </div>
-                                    <span class="mt-2 block w-full truncate text-xs font-semibold text-slate-800 group-hover:text-[#C45500] dark:text-slate-100">
+                                    <span class="mt-2 line-clamp-1 w-full text-xs font-semibold text-slate-800 group-hover:text-[#C45500] dark:text-slate-100">
                                         {{ tile.name }}
                                     </span>
                                 </button>
@@ -481,9 +481,9 @@ function tilePastelClass(index) {
                                     v-else-if="tile.type === 'product'"
                                     :href="tile.href"
                                     :class="tilePastelClass(tIdx)"
-                                    class="group flex flex-col items-center rounded-xl border border-black/5 p-2.5 text-center transition hover:shadow-sm dark:border-white/5"
+                                    class="group flex h-full flex-col items-center justify-between rounded-xl border border-black/5 p-2.5 text-center transition hover:shadow-sm dark:border-white/5"
                                 >
-                                    <div class="flex aspect-square w-full items-center justify-center overflow-hidden">
+                                    <div class="flex h-24 w-full items-center justify-center overflow-hidden sm:h-28">
                                         <img
                                             :src="ownImageSrc(tile.image)"
                                             :alt="tile.name"
@@ -491,21 +491,23 @@ function tilePastelClass(index) {
                                             @error="handleBrokenImg($event, tile.image)"
                                         >
                                     </div>
-                                    <span class="mt-2 block w-full truncate text-xs font-semibold text-slate-800 group-hover:text-[#C45500] dark:text-slate-100">
-                                        {{ tile.name }}
-                                    </span>
-                                    <span class="mt-0.5 block text-[11px] font-bold text-slate-950 dark:text-amber-300">
-                                        {{ formatPrice(tile.price) }}
-                                    </span>
+                                    <div class="mt-2 w-full">
+                                        <span class="line-clamp-1 block w-full text-xs font-semibold text-slate-800 group-hover:text-[#C45500] dark:text-slate-100">
+                                            {{ tile.name }}
+                                        </span>
+                                        <span class="mt-0.5 line-clamp-1 block text-[11px] font-bold text-slate-950 dark:text-amber-300">
+                                            {{ formatPrice(tile.price) }}
+                                        </span>
+                                    </div>
                                 </Link>
 
                                 <div
                                     v-else
                                     :class="tilePastelClass(tIdx)"
-                                    class="flex flex-col items-center rounded-xl border border-black/5 p-2.5 dark:border-white/5"
+                                    class="flex h-full flex-col items-center justify-center rounded-xl border border-black/5 p-2.5 dark:border-white/5"
                                     aria-hidden="true"
                                 >
-                                    <div class="aspect-square w-full" />
+                                    <div class="h-24 w-full sm:h-28" />
                                 </div>
                             </template>
                         </div>
