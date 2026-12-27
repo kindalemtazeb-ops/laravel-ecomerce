@@ -1,6 +1,6 @@
 <script setup>
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import ThemeToggle from '../../Components/ThemeToggle.vue';
 
 const props = defineProps({
@@ -16,6 +16,15 @@ const props = defineProps({
         type: String,
         default: '',
     },
+    securityChallenge: {
+        type: Object,
+        default: () => ({
+            required: false,
+            target: null,
+            starting: 1,
+            token: '',
+        }),
+    },
 });
 
 const form = useForm({
@@ -23,7 +32,22 @@ const form = useForm({
     password: '',
     remember: false,
     redirect: props.redirect,
+    security_answer: props.securityChallenge?.starting ?? 1,
+    security_token: props.securityChallenge?.token ?? '',
 });
+
+watch(() => props.securityChallenge, (challenge) => {
+    if (challenge?.required) {
+        form.security_answer = challenge.starting ?? 1;
+        form.security_token = challenge.token ?? '';
+    }
+}, { deep: true });
+
+function stepSecurityAnswer(delta) {
+    const current = Number.parseInt(String(form.security_answer), 10);
+    const base = Number.isFinite(current) ? current : 1;
+    form.security_answer = Math.min(9, Math.max(1, base + delta));
+}
 
 const page = usePage();
 const locale = computed(() => page.props.locale ?? 'en');
@@ -172,6 +196,64 @@ function submit() {
                                 {{ labels.forgotPassword }}
                             </a>
                         </div>
+
+                        <section
+                            v-if="securityChallenge?.required"
+                            class="rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-700/60 dark:bg-amber-950/30"
+                            aria-labelledby="login-security-puzzle-title"
+                        >
+                            <div class="mb-3">
+                                <p class="text-xs font-bold uppercase tracking-[0.14em] text-amber-800 dark:text-amber-300">
+                                    {{ $t('Security verification') }}
+                                </p>
+                                <h2 id="login-security-puzzle-title" class="mt-1 font-bold text-slate-950 dark:text-white">
+                                    {{ $t('Solve this puzzle to protect your account') }}
+                                </h2>
+                                <p id="login-security-puzzle-instructions" aria-live="polite" class="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                                    {{ $t('Use the arrows to match the target number:') }}
+                                    <strong class="text-slate-950 dark:text-amber-300">{{ securityChallenge.target }}</strong>
+                                </p>
+                            </div>
+
+                            <div class="flex items-center justify-center gap-3">
+                                <button
+                                    type="button"
+                                    :aria-label="$t('Decrease selected number')"
+                                    :title="$t('Decrease selected number')"
+                                    class="flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white text-xl font-bold text-slate-800 shadow-sm transition hover:border-amber-500 hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+                                    @click="stepSecurityAnswer(-1)"
+                                >
+                                    ←
+                                </button>
+                                <div>
+                                    <label for="login_security_answer" class="sr-only">{{ $t('Selected number') }}</label>
+                                    <input
+                                        id="login_security_answer"
+                                        v-model.number="form.security_answer"
+                                        type="number"
+                                        min="1"
+                                        max="9"
+                                        step="1"
+                                        inputmode="numeric"
+                                        required
+                                        aria-describedby="login-security-puzzle-instructions"
+                                        class="h-11 w-20 rounded-lg border-slate-300 bg-white text-center text-lg font-bold text-slate-900 shadow-sm focus:border-amber-400 focus:ring-amber-400 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+                                    >
+                                </div>
+                                <button
+                                    type="button"
+                                    :aria-label="$t('Increase selected number')"
+                                    :title="$t('Increase selected number')"
+                                    class="flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white text-xl font-bold text-slate-800 shadow-sm transition hover:border-amber-500 hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+                                    @click="stepSecurityAnswer(1)"
+                                >
+                                    →
+                                </button>
+                            </div>
+                            <p v-if="form.errors.security_answer" class="mt-2 text-center text-sm font-semibold text-red-700 dark:text-rose-400" role="alert">
+                                {{ form.errors.security_answer }}
+                            </p>
+                        </section>
 
                         <button
                             type="submit"

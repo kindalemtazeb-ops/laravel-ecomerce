@@ -35,7 +35,13 @@ class VendorRegisterController extends Controller
             $startingNumber = random_int(1, 9);
         }
 
-        return view('vendor.register', compact('startingNumber', 'targetNumber'));
+        $securityToken = hash_hmac(
+            'sha256',
+            $targetNumber.'|'.$request->session()->getId(),
+            (string) config('app.key'),
+        );
+
+        return view('vendor.register', compact('startingNumber', 'targetNumber', 'securityToken'));
     }
 
     // ነጋዴ ሲመዘገብ
@@ -46,11 +52,19 @@ class VendorRegisterController extends Controller
             'email' => ['required', 'string', 'email', 'max:255'],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
             'security_answer' => ['required', 'integer', 'between:1,9'],
+            'security_token' => ['nullable', 'string'],
         ]);
 
         $expectedAnswer = filter_var($request->session()->get('vendor_registration_challenge'), FILTER_VALIDATE_INT);
+        $expectedToken = $expectedAnswer !== false
+            ? hash_hmac('sha256', $expectedAnswer.'|'.$request->session()->getId(), (string) config('app.key'))
+            : '';
+        $providedToken = (string) $request->input('security_token', '');
+        $tokenValid = $providedToken === '' || ($expectedToken !== '' && hash_equals($expectedToken, $providedToken));
 
-        if ($expectedAnswer === false || (int) $request->input('security_answer') !== $expectedAnswer) {
+        if ($expectedAnswer === false || (int) $request->input('security_answer') !== $expectedAnswer || ! $tokenValid) {
+            $request->session()->put('vendor_registration_challenge', random_int(1, 9));
+
             return redirect()->route('vendor.register')
                 ->withErrors(['security_answer' => __('The security puzzle answer did not match. Please try again.')])
                 ->withInput($request->except(['password', 'password_confirmation']));

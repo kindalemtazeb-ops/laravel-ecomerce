@@ -80,18 +80,19 @@
             @enderror
         </div>
 
-        <section class="rounded-xl border border-amber-200 bg-amber-50 p-4" aria-labelledby="security-puzzle-title">
+        <section class="rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-700/60 dark:bg-amber-950/30" aria-labelledby="security-puzzle-title">
+            <input type="hidden" name="security_token" value="{{ $securityToken ?? '' }}">
             <div class="mb-3">
-                <p class="text-xs font-bold uppercase tracking-[0.14em] text-amber-800">{{ __('Security verification') }}</p>
-                <h2 id="security-puzzle-title" class="mt-1 font-bold text-slate-950">{{ __('Solve this puzzle to protect your account') }}</h2>
-                <p id="security-puzzle-instructions" class="mt-1 text-sm text-slate-600">
-                    {{ __('Use the arrows to match the target number:') }} <strong id="security-puzzle-target" class="text-slate-950">{{ $targetNumber }}</strong>
+                <p class="text-xs font-bold uppercase tracking-[0.14em] text-amber-800 dark:text-amber-300">{{ __('Security verification') }}</p>
+                <h2 id="security-puzzle-title" class="mt-1 font-bold text-slate-950 dark:text-white">{{ __('Solve this puzzle to protect your account') }}</h2>
+                <p id="security-puzzle-instructions" aria-live="polite" class="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                    {{ __('Use the arrows to match the target number:') }} <strong id="security-puzzle-target" class="text-slate-950 dark:text-amber-300">{{ $targetNumber }}</strong>
                 </p>
             </div>
 
             <div data-vendor-security-puzzle class="flex items-center justify-center gap-3">
-                <button type="button" data-security-step="-1" aria-label="{{ __('Decrease selected number') }}"
-                        class="flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white text-xl font-bold text-slate-800 shadow-sm transition hover:border-amber-500 hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                <button type="button" data-security-step="-1" aria-label="{{ __('Decrease selected number') }}" title="{{ __('Decrease selected number') }}"
+                        class="flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white text-xl font-bold text-slate-800 shadow-sm transition hover:border-amber-500 hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">
                     &larr;
                 </button>
                 <div>
@@ -99,15 +100,15 @@
                     <input id="security_answer" name="security_answer" type="number" min="1" max="9" step="1" inputmode="numeric"
                            value="{{ old('security_answer', $startingNumber) }}" required
                            aria-describedby="security-puzzle-instructions"
-                           class="h-11 w-20 rounded-lg border-slate-300 text-center text-lg font-bold shadow-sm focus:border-amber-400 focus:ring-amber-400">
+                           class="h-11 w-20 rounded-lg border-slate-300 bg-white text-center text-lg font-bold text-slate-900 shadow-sm focus:border-amber-400 focus:ring-amber-400 dark:border-slate-600 dark:bg-slate-800 dark:text-white">
                 </div>
-                <button type="button" data-security-step="1" aria-label="{{ __('Increase selected number') }}"
-                        class="flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white text-xl font-bold text-slate-800 shadow-sm transition hover:border-amber-500 hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                <button type="button" data-security-step="1" aria-label="{{ __('Increase selected number') }}" title="{{ __('Increase selected number') }}"
+                        class="flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white text-xl font-bold text-slate-800 shadow-sm transition hover:border-amber-500 hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">
                     &rarr;
                 </button>
             </div>
             @error('security_answer')
-                <p class="mt-2 text-center text-sm font-semibold text-red-700">{{ $message }}</p>
+                <p class="mt-2 text-center text-sm font-semibold text-red-700 dark:text-rose-400" role="alert">{{ $message }}</p>
             @enderror
         </section>
 

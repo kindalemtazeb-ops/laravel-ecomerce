@@ -23,8 +23,42 @@ class AuthenticatedSessionController extends Controller
             $request->session()->put('url.intended', url($redirect));
         }
 
+        $failedAttempts = (int) $request->session()->get('login_failed_attempts', 0);
+        $securityChallenge = [
+            'required' => false,
+            'target' => null,
+            'starting' => 1,
+            'token' => '',
+        ];
+
+        if ($failedAttempts >= 2) {
+            $targetNumber = filter_var($request->session()->get('login_security_challenge'), FILTER_VALIDATE_INT);
+
+            if ($targetNumber === false || $targetNumber < 1 || $targetNumber > 9) {
+                $targetNumber = random_int(1, 9);
+                $request->session()->put('login_security_challenge', $targetNumber);
+            }
+
+            $startingNumber = random_int(1, 9);
+            while ($startingNumber === $targetNumber) {
+                $startingNumber = random_int(1, 9);
+            }
+
+            $securityChallenge = [
+                'required' => true,
+                'target' => $targetNumber,
+                'starting' => $startingNumber,
+                'token' => hash_hmac(
+                    'sha256',
+                    $targetNumber.'|'.$request->session()->getId(),
+                    (string) config('app.key'),
+                ),
+            ];
+        }
+
         return Inertia::render('Auth/Login', [
             'redirect' => $redirect ?? '',
+            'securityChallenge' => $securityChallenge,
             'urls' => [
                 'home' => route('home'),
                 'login' => route('login'),

@@ -31,10 +31,23 @@ class LoginRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        $rules = [
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
         ];
+
+        if ($this->requiresSecurityPuzzle()) {
+            $rules['security_answer'] = ['required', 'integer', 'between:1,9'];
+            $rules['security_token'] = ['nullable', 'string'];
+        }
+
+        return $rules;
+    }
+
+    public function requiresSecurityPuzzle(): bool
+    {
+        return (int) $this->session()->get('login_failed_attempts', 0) >= 2
+            || RateLimiter::tooManyAttempts($this->throttleKey(), 5);
     }
 
     protected function prepareForValidation(): void
@@ -55,6 +68,23 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
+        if ($this->requiresSecurityPuzzle()) {
+            $expectedAnswer = filter_var($this->session()->get('login_security_challenge'), FILTER_VALIDATE_INT);
+            $expectedToken = $expectedAnswer !== false
+                ? hash_hmac('sha256', $expectedAnswer.'|'.$this->session()->getId(), (string) config('app.key'))
+                : '';
+            $providedToken = (string) $this->input('security_token', '');
+            $tokenValid = $providedToken === '' || ($expectedToken !== '' && hash_equals($expectedToken, $providedToken));
+
+            if ($expectedAnswer === false || (int) $this->input('security_answer') !== $expectedAnswer || ! $tokenValid) {
+                $this->session()->put('login_security_challenge', random_int(1, 9));
+
+                throw ValidationException::withMessages([
+                    'security_answer' => __('The security puzzle answer did not match. Please try again.'),
+                ]);
+            }
+        }
+
         $user = User::query()
             ->whereRaw('LOWER(email) = ?', [$this->string('email')->toString()])
             ->first();
@@ -66,6 +96,12 @@ class LoginRequest extends FormRequest
 
         if (! $passwordMatches || $user === null || $user->isAdmin()) {
             RateLimiter::hit($this->throttleKey());
+            $failedAttempts = (int) $this->session()->get('login_failed_attempts', 0) + 1;
+            $this->session()->put('login_failed_attempts', $failedAttempts);
+
+            if ($failedAttempts >= 2) {
+                $this->session()->put('login_security_challenge', random_int(1, 9));
+            }
 
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
@@ -77,6 +113,7 @@ class LoginRequest extends FormRequest
         Auth::guard('web')->login($user, $remember);
 
         RateLimiter::clear($this->throttleKey());
+        $this->session()->forget(['login_failed_attempts', 'login_security_challenge']);
     }
 
     /**
