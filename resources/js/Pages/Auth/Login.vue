@@ -194,14 +194,6 @@ function submit() {
                             <span aria-hidden="true" class="text-base font-bold text-blue-600">G</span>
                             <span>{{ labels.continueWithGoogle }}</span>
                         </a>
-
-                        <a
-                            :href="urls.facebookRedirect"
-                            class="flex w-full items-center justify-center gap-2.5 rounded-lg bg-[#1877F2] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#166FE5] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-                        >
-                            <span aria-hidden="true" class="text-base font-bold">f</span>
-                            <span>{{ labels.continueWithFacebook }}</span>
-                        </a>
                     </div>
 
                     <p class="text-center text-sm text-slate-600">

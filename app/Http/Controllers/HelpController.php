@@ -55,7 +55,7 @@ class HelpController extends Controller
         $subject = trim($validated['subject']);
         $message = trim($validated['message']);
 
-        SupportMessage::create([
+        $supportMessage = SupportMessage::create([
             'name' => $senderName,
             'email' => $senderEmail,
             'account_type' => $accountType,
@@ -74,7 +74,8 @@ class HelpController extends Controller
 
         return redirect()
             ->route('help.index')
-            ->with('success', __('Your message has been sent to our support team. We will reply to you shortly.'));
+            ->with('success', __('Your message has been sent to our support team. We will reply to you shortly.'))
+            ->with('support_ticket_id', $supportMessage->id);
     }
 
     /**

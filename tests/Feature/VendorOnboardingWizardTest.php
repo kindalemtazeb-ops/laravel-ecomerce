@@ -141,7 +141,7 @@ class VendorOnboardingWizardTest extends TestCase
         $this->get(route('vendor.payment'))
             ->assertOk()
             ->assertSee('500 ETB')
-            ->assertSee('Telebirr transaction ID');
+            ->assertSee('Payment screenshot');
     }
 
     public function test_business_information_workspace_shows_sidebar_and_existing_verified_phone(): void
