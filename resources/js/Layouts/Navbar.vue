@@ -250,7 +250,7 @@ function closeAccountMenu() {
 </script>
 
 <template>
-    <header class="sticky top-0 z-40 text-white shadow-md">
+    <header class="sticky top-0 z-50 w-full text-white shadow-sm">
         <div class="bg-[#131921]">
             <div class="mx-auto flex w-full max-w-[1440px] flex-wrap items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4 lg:flex-nowrap">
                 <div class="flex shrink-0 items-center gap-2 sm:gap-3">

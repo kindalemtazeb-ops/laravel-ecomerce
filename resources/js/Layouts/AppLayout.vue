@@ -23,7 +23,7 @@ watchEffect(() => {
     <div
         :dir="locale === 'ar' ? 'rtl' : 'ltr'"
         :lang="locale"
-        class="flex min-h-screen flex-col overflow-x-hidden bg-white font-sans text-slate-900"
+        class="flex min-h-screen flex-col bg-white font-sans text-slate-900 dark:bg-slate-950 dark:text-slate-100"
     >
         <Navbar
             :storefront="storefront"
@@ -32,7 +32,7 @@ watchEffect(() => {
             :locale="locale"
         />
 
-        <main class="flex-1">
+        <main class="flex-1 overflow-x-clip">
             <slot />
         </main>
 

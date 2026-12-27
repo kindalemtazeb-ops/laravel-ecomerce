@@ -372,7 +372,7 @@ function tilePastelClass(index) {
 <template>
     <Head :title="labels.pageTitle" />
 
-    <div class="min-h-screen overflow-x-hidden bg-[#E3E6E6] dark:bg-slate-950">
+    <div class="min-h-screen overflow-x-clip bg-[#E3E6E6] dark:bg-slate-950">
         <!-- Top Amazon-style Result Bar -->
         <div class="border-b border-slate-300 bg-white shadow-2xs">
             <div class="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
