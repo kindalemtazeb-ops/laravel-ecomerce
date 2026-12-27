@@ -97,19 +97,22 @@ const selectedCategory = computed(() => {
 });
 
 const featuredCategoryCards = computed(() =>
-    props.categories.slice(0, 4).map((category) => {
-        const categoryProducts = props.products.data.filter(
-            (p) =>
-                p.category_slug === category.slug ||
-                p.category === category.name ||
-                category.children?.some((c) => c.slug === p.category_slug || c.name === p.category)
-        );
+    props.categories
+        .map((category) => {
+            const categoryProducts = props.products.data.filter(
+                (p) =>
+                    p.category_slug === category.slug ||
+                    p.category === category.name ||
+                    category.children?.some((c) => c.slug === p.category_slug || c.name === p.category)
+            );
 
-        return {
-            ...category,
-            previews: categoryProducts.slice(0, 4),
-        };
-    })
+            return {
+                ...category,
+                previews: categoryProducts.slice(0, 4),
+            };
+        })
+        .filter((category) => category.previews.length > 0)
+        .slice(0, 4)
 );
 
 const currencyFormatter = computed(() => new Intl.NumberFormat(page.props.locale ?? 'en-ET', {
@@ -194,13 +197,21 @@ function formatPrice(price) {
     return currencyFormatter.value.format(Number(price) || 0);
 }
 
-function splitPriceParts(price) {
+function formatEtbPrice(price) {
     const num = Number(price) || 0;
-    const [whole, fraction] = num.toFixed(2).split('.');
-    return {
-        whole: Number(whole).toLocaleString('en-US'),
-        fraction,
-    };
+    const hasDecimals = Math.round((num % 1) * 100) !== 0;
+
+    return num.toLocaleString('en-US', {
+        minimumFractionDigits: hasDecimals ? 2 : 0,
+        maximumFractionDigits: 2,
+    });
+}
+
+function popularRank(index) {
+    const currentPage = Number(props.products?.current_page ?? 1);
+    const perPage = Number(props.products?.per_page ?? 12);
+
+    return (currentPage - 1) * perPage + index + 1;
 }
 
 function isPreviousPage(label) {
@@ -307,6 +318,33 @@ function addToCart(product) {
                 </div>
             </div>
         </div>
+
+        <!-- Popular & Trending Header Bar -->
+        <section
+            v-if="filterValues.sort === 'popular'"
+            class="border-b border-amber-200/80 bg-gradient-to-r from-amber-50 via-white to-emerald-50/70 dark:border-slate-700 dark:from-slate-900 dark:via-slate-900 dark:to-teal-950/50"
+        >
+            <div class="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+                <div class="flex items-center gap-3">
+                    <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#FFD814] text-sm font-black text-slate-950 shadow-2xs" aria-hidden="true">★</span>
+                    <div>
+                        <h1 class="text-base font-black tracking-tight text-slate-950 sm:text-lg dark:text-white">
+                            {{ $t('Popular & Trending') }}
+                        </h1>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">
+                            {{ $t('Top-performing and most-ordered items across HabeshaCart.') }}
+                        </p>
+                    </div>
+                </div>
+                <button
+                    type="button"
+                    class="rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-800 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                    @click="clearFilters"
+                >
+                    {{ $t('Browse all departments') }}
+                </button>
+            </div>
+        </section>
 
         <main class="mx-auto max-w-[1500px] px-4 py-5 sm:px-6">
             <!-- Toast Feedback -->
@@ -557,20 +595,27 @@ function addToCart(product) {
                         class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
                     >
                         <article
-                            v-for="product in products.data"
+                            v-for="(product, idx) in products.data"
                             :key="product.id"
-                            class="flex min-w-0 flex-col justify-between overflow-hidden rounded-lg border border-slate-200 bg-white transition hover:shadow-md"
+                            class="flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white p-3 transition hover:shadow-md dark:border-slate-700 dark:bg-slate-900"
                         >
                             <div>
                                 <!-- Image Box -->
                                 <Link
                                     :href="product.href"
-                                    class="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-white"
+                                    class="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70"
                                     :aria-label="labels.viewProduct.replace(':product', product.name)"
                                 >
                                     <span
-                                        v-if="product.isSponsored"
-                                        class="absolute start-2.5 top-2.5 rounded-xs bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900"
+                                        v-if="filterValues.sort === 'popular' && popularRank(idx) <= 12"
+                                        class="absolute start-2.5 top-2.5 z-10 rounded-full px-2.5 py-0.5 text-[11px] font-black shadow-xs"
+                                        :class="popularRank(idx) <= 3 ? 'bg-[#FFD814] text-slate-950' : 'bg-slate-900 text-white dark:bg-teal-600'"
+                                    >
+                                        #{{ popularRank(idx) }}
+                                    </span>
+                                    <span
+                                        v-else-if="product.isSponsored"
+                                        class="absolute start-2.5 top-2.5 z-10 rounded-xs bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900"
                                     >
                                         {{ labels.sponsored }}
                                     </span>
@@ -578,48 +623,45 @@ function addToCart(product) {
                                         :src="ownImageSrc(product.image)"
                                         :alt="product.name"
                                         loading="lazy"
-                                        class="h-full w-full object-contain p-2 transition duration-300 hover:scale-105"
+                                        class="max-h-full w-full object-contain mix-blend-multiply transition duration-300 hover:scale-105 dark:mix-blend-normal"
                                         @error="handleBrokenImg($event, product.image)"
                                     >
                                 </Link>
 
                                 <!-- Product Info -->
-                                <div class="p-3.5 pb-2">
+                                <div class="pt-3 pb-2">
                                     <Link
                                         :href="product.href"
-                                        class="line-clamp-2 text-sm font-semibold leading-snug text-slate-900 hover:text-[#C45500]"
+                                        class="line-clamp-2 text-sm font-semibold leading-snug text-slate-900 hover:text-[#C45500] dark:text-white"
                                     >
                                         {{ product.name }}
                                     </Link>
 
-                                    <p class="mt-1 line-clamp-1 text-xs text-slate-500">
+                                    <p class="mt-1 line-clamp-1 text-xs text-slate-500 dark:text-slate-400">
                                         {{ product.description }}
                                     </p>
 
                                     <!-- Rating -->
                                     <div class="mt-1.5 flex items-center gap-1 text-xs">
                                         <span class="tracking-tighter text-[#FFA41C]" aria-hidden="true">★★★★★</span>
-                                        <span class="text-[11px] text-[#007185]">({{ labels.notRatedYet }})</span>
+                                        <span class="text-[11px] text-[#007185] dark:text-teal-400">({{ labels.notRatedYet }})</span>
                                     </div>
 
-                                    <!-- Amazon Split Price Style -->
-                                    <div class="mt-2 flex items-start text-slate-950">
-                                        <span class="mt-0.5 text-xs font-bold">ETB</span>
-                                        <span class="ms-0.5 text-2xl font-black leading-none tracking-tight">
-                                            {{ splitPriceParts(product.price).whole }}
-                                        </span>
-                                        <span class="mt-0.5 text-xs font-bold">
-                                            {{ splitPriceParts(product.price).fraction }}
+                                    <!-- Clean ETB Price -->
+                                    <div class="mt-2 flex items-baseline gap-1 text-slate-950 dark:text-white">
+                                        <span class="text-xs font-bold text-slate-600 dark:text-slate-400">ETB</span>
+                                        <span class="text-xl font-black leading-none tracking-tight">
+                                            {{ formatEtbPrice(product.price) }}
                                         </span>
                                     </div>
 
-                                    <p class="mt-1 text-[11px] text-slate-600">
+                                    <p class="mt-1 text-[11px] text-slate-600 dark:text-slate-400">
                                         {{ labels.seller }}: <span class="font-semibold">{{ product.vendor }}</span>
                                     </p>
 
                                     <p
                                         class="mt-1 text-xs font-semibold"
-                                        :class="product.stock > 0 ? 'text-[#007600]' : 'text-[#B12704]'"
+                                        :class="product.stock > 0 ? 'text-[#007600] dark:text-emerald-400' : 'text-[#B12704] dark:text-rose-400'"
                                     >
                                         {{ product.stock > 0 ? labels.inStock : labels.outOfStock }}
                                     </p>
@@ -627,7 +669,7 @@ function addToCart(product) {
                             </div>
 
                             <!-- Bottom Action Buttons -->
-                            <div class="space-y-1.5 px-3.5 pb-3.5 pt-1">
+                            <div class="space-y-1.5 pt-1">
                                 <button
                                     type="button"
                                     class="w-full rounded-full bg-[#FFD814] px-3 py-2 text-xs font-bold text-slate-950 shadow-2xs transition hover:bg-[#F7CA00] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
