@@ -58,10 +58,10 @@ function submit() {
         <header class="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 pt-4 sm:px-6">
             <Link
                 :href="urls.home"
-                class="rounded text-sm font-semibold text-indigo-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                class="group inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/90 px-3.5 py-1.5 text-sm font-medium text-slate-700 shadow-xs transition-all hover:border-emerald-500/60 hover:bg-slate-50 hover:text-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-emerald-300"
             >
-                <span aria-hidden="true">←</span>
-                {{ labels.returnToStore }}
+                <span aria-hidden="true" class="transition-transform group-hover:-translate-x-0.5 rtl:rotate-180 rtl:group-hover:translate-x-0.5">←</span>
+                <span>{{ labels.returnToStore }}</span>
             </Link>
 
             <div class="flex items-center gap-2">
