@@ -54,12 +54,16 @@ let feedbackTimer = null;
 const transparentBlank =
     "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='180' viewBox='0 0 240 180'%3E%3C/svg%3E";
 
-function ownImageSrc(src) {
-    if (
+function hasValidImage(src) {
+    return (
         typeof src === 'string' &&
         src.trim() !== '' &&
         !brokenUrls.value.has(src)
-    ) {
+    );
+}
+
+function ownImageSrc(src) {
+    if (hasValidImage(src)) {
         return src;
     }
     return transparentBlank;
@@ -101,17 +105,67 @@ const featuredCategoryCards = computed(() =>
         .map((category) => {
             const categoryProducts = props.products.data.filter(
                 (p) =>
-                    p.category_slug === category.slug ||
-                    p.category === category.name ||
-                    category.children?.some((c) => c.slug === p.category_slug || c.name === p.category)
+                    hasValidImage(p.image) &&
+                    (
+                        p.category_slug === category.slug ||
+                        p.category === category.name ||
+                        category.children?.some((c) => c.slug === p.category_slug || c.name === p.category)
+                    )
             );
+
+            if (!categoryProducts.length) {
+                return null;
+            }
+
+            const tiles = [];
+            const usedProductIds = new Set();
+
+            if (category.children?.length) {
+                for (const child of category.children) {
+                    if (tiles.length >= 4) break;
+                    const match = categoryProducts.find(
+                        (p) => p.category_slug === child.slug || p.category === child.name
+                    );
+                    if (match) {
+                        usedProductIds.add(match.id);
+                        tiles.push({
+                            key: `sub-${child.slug}`,
+                            type: 'subcategory',
+                            slug: child.slug,
+                            name: child.name,
+                            image: match.image,
+                        });
+                    }
+                }
+            }
+
+            for (const product of categoryProducts) {
+                if (tiles.length >= 4) break;
+                if (usedProductIds.has(product.id)) continue;
+                usedProductIds.add(product.id);
+                tiles.push({
+                    key: `prod-${product.id}`,
+                    type: 'product',
+                    href: product.href,
+                    name: product.name,
+                    price: product.price,
+                    image: product.image,
+                });
+            }
+
+            while (tiles.length < 4) {
+                tiles.push({
+                    key: `empty-${category.slug}-${tiles.length}`,
+                    type: 'empty',
+                });
+            }
 
             return {
                 ...category,
-                previews: categoryProducts.slice(0, 4),
+                tiles,
             };
         })
-        .filter((category) => category.previews.length > 0)
+        .filter(Boolean)
         .slice(0, 4)
 );
 
@@ -272,6 +326,17 @@ function addToCart(product) {
         },
     });
 }
+
+const TILE_PASTEL_TINTS = [
+    'bg-rose-100/90 dark:bg-rose-950/40',
+    'bg-sky-100/90 dark:bg-sky-950/40',
+    'bg-amber-100/90 dark:bg-amber-950/40',
+    'bg-indigo-100/90 dark:bg-indigo-950/40',
+];
+
+function tilePastelClass(index) {
+    return TILE_PASTEL_TINTS[index % TILE_PASTEL_TINTS.length];
+}
 </script>
 
 <template>
@@ -373,83 +438,82 @@ function addToCart(product) {
                 <div
                     v-for="cat in featuredCategoryCards"
                     :key="cat.slug"
-                    class="flex min-w-0 flex-col justify-between bg-white p-5 shadow-xs"
+                    class="flex min-w-0 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:shadow-md dark:border-slate-700 dark:bg-slate-900"
                 >
                     <div>
                         <div class="mb-3 flex items-center justify-between gap-2">
-                            <h2 class="text-lg font-extrabold tracking-tight text-slate-950">
+                            <h2 class="text-lg font-extrabold tracking-tight text-slate-950 dark:text-white">
                                 {{ cat.name }}
                             </h2>
                             <button
                                 type="button"
-                                class="text-sm font-bold text-slate-500 hover:text-teal-800"
+                                class="text-sm font-bold text-slate-500 hover:text-teal-800 dark:text-slate-400 dark:hover:text-teal-300"
                                 @click="selectCategoryCard(cat.slug)"
                             >
                                 &rsaquo;
                             </button>
                         </div>
 
-                        <!-- 2x2 Subcategory or Product Preview Grid (No cross-category fallback) -->
-                        <div v-if="cat.children?.length" class="grid grid-cols-2 gap-3">
-                            <button
-                                v-for="(sub, sIdx) in cat.children.slice(0, 4)"
-                                :key="sub.slug"
-                                type="button"
-                                class="group text-left"
-                                @click="selectCategoryCard(cat.slug, sub.slug)"
-                            >
-                                <div class="aspect-square w-full overflow-hidden rounded-lg bg-white">
-                                    <img
-                                        :src="ownImageSrc(cat.previews[sIdx]?.image)"
-                                        :alt="sub.name"
-                                        class="h-full w-full object-contain p-2 transition duration-200 group-hover:scale-105"
-                                        @error="handleBrokenImg($event, cat.previews[sIdx]?.image)"
-                                    >
-                                </div>
-                                <span class="mt-1.5 block truncate text-xs font-medium text-slate-800 group-hover:text-[#C45500]">
-                                    {{ sub.name }}
-                                </span>
-                            </button>
-                        </div>
+                        <!-- 2x2 Pastel-Tinted Grid -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <template v-for="(tile, tIdx) in cat.tiles" :key="tile.key">
+                                <button
+                                    v-if="tile.type === 'subcategory'"
+                                    type="button"
+                                    :class="tilePastelClass(tIdx)"
+                                    class="group flex flex-col items-center rounded-xl border border-black/5 p-2.5 text-center transition hover:shadow-sm dark:border-white/5"
+                                    @click="selectCategoryCard(cat.slug, tile.slug)"
+                                >
+                                    <div class="flex aspect-square w-full items-center justify-center overflow-hidden">
+                                        <img
+                                            :src="ownImageSrc(tile.image)"
+                                            :alt="tile.name"
+                                            class="h-full w-full object-contain mix-blend-multiply transition duration-200 group-hover:scale-105 dark:mix-blend-normal"
+                                            @error="handleBrokenImg($event, tile.image)"
+                                        >
+                                    </div>
+                                    <span class="mt-2 block w-full truncate text-xs font-semibold text-slate-800 group-hover:text-[#C45500] dark:text-slate-100">
+                                        {{ tile.name }}
+                                    </span>
+                                </button>
 
-                        <div v-else-if="cat.previews.length" class="grid grid-cols-2 gap-3">
-                            <Link
-                                v-for="item in cat.previews"
-                                :key="item.id"
-                                :href="item.href"
-                                class="group block"
-                            >
-                                <div class="aspect-square w-full overflow-hidden rounded-lg bg-white">
-                                    <img
-                                        :src="ownImageSrc(item.image)"
-                                        :alt="item.name"
-                                        class="h-full w-full object-contain p-2 transition duration-200 group-hover:scale-105"
-                                        @error="handleBrokenImg($event, item.image)"
-                                    >
-                                </div>
-                                <span class="mt-1.5 block truncate text-xs font-medium text-slate-800 group-hover:text-[#C45500]">
-                                    {{ item.name }}
-                                </span>
-                                <span class="block text-[11px] font-bold text-slate-950">
-                                    {{ formatPrice(item.price) }}
-                                </span>
-                            </Link>
-                        </div>
+                                <Link
+                                    v-else-if="tile.type === 'product'"
+                                    :href="tile.href"
+                                    :class="tilePastelClass(tIdx)"
+                                    class="group flex flex-col items-center rounded-xl border border-black/5 p-2.5 text-center transition hover:shadow-sm dark:border-white/5"
+                                >
+                                    <div class="flex aspect-square w-full items-center justify-center overflow-hidden">
+                                        <img
+                                            :src="ownImageSrc(tile.image)"
+                                            :alt="tile.name"
+                                            class="h-full w-full object-contain mix-blend-multiply transition duration-200 group-hover:scale-105 dark:mix-blend-normal"
+                                            @error="handleBrokenImg($event, tile.image)"
+                                        >
+                                    </div>
+                                    <span class="mt-2 block w-full truncate text-xs font-semibold text-slate-800 group-hover:text-[#C45500] dark:text-slate-100">
+                                        {{ tile.name }}
+                                    </span>
+                                    <span class="mt-0.5 block text-[11px] font-bold text-slate-950 dark:text-amber-300">
+                                        {{ formatPrice(tile.price) }}
+                                    </span>
+                                </Link>
 
-                        <button
-                            v-else
-                            type="button"
-                            class="flex aspect-[4/3] w-full flex-col items-center justify-center rounded-md bg-slate-100 px-3 text-center transition hover:bg-slate-200/70"
-                            @click="selectCategoryCard(cat.slug)"
-                        >
-                            <span class="text-xs font-bold text-slate-700">{{ cat.name }}</span>
-                            <span class="mt-1 text-[11px] font-semibold text-[#007185]">{{ $t('Browse category') }} &rsaquo;</span>
-                        </button>
+                                <div
+                                    v-else
+                                    :class="tilePastelClass(tIdx)"
+                                    class="flex flex-col items-center rounded-xl border border-black/5 p-2.5 dark:border-white/5"
+                                    aria-hidden="true"
+                                >
+                                    <div class="aspect-square w-full" />
+                                </div>
+                            </template>
+                        </div>
                     </div>
 
                     <button
                         type="button"
-                        class="mt-4 w-fit text-xs font-semibold text-[#007185] hover:text-[#C7511F] hover:underline"
+                        class="mt-4 w-fit text-xs font-semibold text-[#007185] hover:text-[#C7511F] hover:underline dark:text-teal-400 dark:hover:text-amber-300"
                         @click="selectCategoryCard(cat.slug)"
                     >
                         {{ $t('See more in') }} {{ cat.name }}
