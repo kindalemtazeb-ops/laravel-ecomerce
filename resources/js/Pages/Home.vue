@@ -574,13 +574,17 @@ const quadCards = computed(() => {
                         <Link
                             :href="card.href"
                             :aria-label="card.title"
-                            class="group mb-3 flex items-start justify-between gap-2 rounded-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+                            :title="card.title"
+                            class="group mb-3 flex items-center justify-between gap-2 rounded-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
                         >
                             <h2 class="line-clamp-1 text-lg font-bold tracking-tight text-slate-900 transition-colors group-hover:text-teal-800 sm:text-xl dark:text-white dark:group-hover:text-teal-300">
                                 {{ card.title }}
                             </h2>
-                            <span class="mt-1 shrink-0 text-slate-600 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-teal-800 dark:text-slate-400 dark:group-hover:text-teal-300">
-                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <span
+                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-slate-100/90 text-slate-700 shadow-sm transition-all duration-150 group-hover:scale-105 group-hover:border-emerald-600 group-hover:bg-emerald-600 group-hover:text-white group-active:scale-95 hover:scale-105 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white active:scale-95 dark:border-slate-700/80 dark:bg-slate-800/90 dark:text-slate-200"
+                                aria-hidden="true"
+                            >
+                                <svg class="h-5 w-5 stroke-[2.4] rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6" />
                                 </svg>
                             </span>
