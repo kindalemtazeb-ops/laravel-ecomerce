@@ -448,10 +448,24 @@ function tilePastelClass(index) {
                             </h2>
                             <button
                                 type="button"
-                                class="shrink-0 text-sm font-bold text-slate-500 hover:text-teal-800 dark:text-slate-400 dark:hover:text-teal-300"
+                                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                                :aria-label="`Open ${cat.name}`"
+                                :title="`Browse ${cat.name}`"
                                 @click="selectCategoryCard(cat.slug)"
                             >
-                                &rsaquo;
+                                <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    viewBox="0 0 20 20"
+                                    fill="currentColor"
+                                    class="h-5 w-5 rtl:rotate-180"
+                                    aria-hidden="true"
+                                >
+                                    <path
+                                        fill-rule="evenodd"
+                                        d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z"
+                                        clip-rule="evenodd"
+                                    />
+                                </svg>
                             </button>
                         </div>
 
