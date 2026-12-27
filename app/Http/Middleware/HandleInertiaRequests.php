@@ -191,26 +191,18 @@ class HandleInertiaRequests extends Middleware
         $vendorProfile = null;
 
         if ($isVendorWorkspace) {
-            $vendor = $user->vendor()->first([
-                'id',
-                'shop_name',
-                'is_approved',
-                'profile_photo',
-                'subscription_status',
-                'subscription_expires_at',
-            ]);
+            $vendor = $user->vendor()->first();
 
             if ($vendor) {
-                $isActiveSub = method_exists($vendor, 'hasActiveSubscription')
-                    ? $vendor->hasActiveSubscription()
-                    : ($vendor->subscription_status === 'active');
+                $isApproved = $vendor->status === 'approved';
+                $isActiveSub = $vendor->hasActiveSubscription();
 
                 $vendorProfile = [
                     'shopName' => $vendor->shop_name ?: $user->name,
                     'photoUrl' => $vendor->profilePhotoUrl(),
-                    'isApproved' => (bool) $vendor->is_approved,
-                    'isSubscriptionActive' => (bool) $isActiveSub,
-                    'statusLabel' => $vendor->is_approved
+                    'isApproved' => $isApproved,
+                    'isSubscriptionActive' => $isActiveSub,
+                    'statusLabel' => $isApproved
                         ? ($isActiveSub ? __('Active') : __('Expired'))
                         : __('Pending'),
                 ];

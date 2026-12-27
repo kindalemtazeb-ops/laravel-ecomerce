@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 class Vendor extends Model
 {
@@ -116,6 +117,15 @@ class Vendor extends Model
             'isExpired' => $isExpired,
             'isPendingRenewal' => $isPendingRenewal,
         ];
+    }
+
+    public function profilePhotoUrl(): ?string
+    {
+        if (! $this->profile_photo) {
+            return null;
+        }
+
+        return Storage::disk('public')->url($this->profile_photo);
     }
 
     public function user(): BelongsTo
