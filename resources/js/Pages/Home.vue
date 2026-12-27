@@ -472,7 +472,7 @@ const quadCards = computed(() => {
                 slug: subSlug,
                 title: subName,
                 totalCount: sub.total_count ?? matchedSub.length,
-                href: `${props.shopUrl}?category=${encodeURIComponent(cat.slug)}&subcategory=${encodeURIComponent(subSlug)}`,
+                href: `${props.shopUrl}?category=${encodeURIComponent(subSlug)}`,
                 tiles: buildCardTiles(subSlug, matchedSub),
             });
         }

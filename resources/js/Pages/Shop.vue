@@ -94,11 +94,26 @@ const hasActiveFilters = computed(() =>
 );
 
 const selectedCategory = computed(() => {
+    const subSlug = filterValues.value.subcategory;
     const categorySlug = filterValues.value.category;
+
+    if (subSlug) {
+        return props.categories.flatMap((category) => category.children ?? []).find((category) => category.slug === subSlug)
+            ?? props.categories.find((category) => category.slug === categorySlug);
+    }
 
     return props.categories.find((category) => category.slug === categorySlug)
         ?? props.categories.flatMap((category) => category.children ?? []).find((category) => category.slug === categorySlug);
 });
+
+const isParentCategoryFilter = computed(() =>
+    Boolean(
+        !filterValues.value.subcategory &&
+        selectedCategory.value &&
+        Array.isArray(selectedCategory.value.children) &&
+        selectedCategory.value.children.length > 0
+    )
+);
 
 const featuredCategoryCards = computed(() =>
     props.categories
@@ -356,8 +371,20 @@ function tilePastelClass(index) {
                     </span>
                     <span class="font-semibold">{{ resultsCount }}</span>
                     <template v-if="selectedCategory">
-                        <span>for</span>
-                        <span class="font-extrabold text-[#C45500]">"{{ selectedCategory.name }}"</span>
+                        <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+                            <span>{{ selectedCategory.name }}</span>
+                            <span v-if="isParentCategoryFilter" class="font-medium text-emerald-700/80 dark:text-emerald-300/80">
+                                ({{ $t('All subcategories') }})
+                            </span>
+                            <button
+                                type="button"
+                                class="ms-0.5 rounded-full px-1 text-emerald-700 hover:bg-emerald-200/70 hover:text-emerald-950 dark:text-emerald-300 dark:hover:bg-emerald-900"
+                                :aria-label="labels.clearFilters"
+                                @click="clearFilters"
+                            >
+                                ×
+                            </button>
+                        </span>
                     </template>
                     <template v-else-if="searchSummary">
                         <span class="font-extrabold text-[#C45500]">{{ searchSummary }}</span>

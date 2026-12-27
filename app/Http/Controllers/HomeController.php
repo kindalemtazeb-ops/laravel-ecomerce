@@ -57,14 +57,19 @@ class HomeController extends Controller
                 });
             })
             ->when($request->filled('category') && ! $request->filled('subcategory'), function (Builder $query) use ($request): void {
-                $departmentSlug = $request->string('category')->toString();
+                $categorySlug = $request->string('category')->toString();
+                $matchedCategory = Category::query()->where('slug', $categorySlug)->first(['id', 'parent_id']);
 
-                $query->whereHas('category', function (Builder $query) use ($departmentSlug): void {
-                    $query->where('slug', $departmentSlug)
-                        ->orWhereHas('parent', function (Builder $query) use ($departmentSlug): void {
-                            $query->where('slug', $departmentSlug);
-                        });
-                });
+                if ($matchedCategory && $matchedCategory->parent_id === null) {
+                    $query->whereHas('category', function (Builder $query) use ($matchedCategory): void {
+                        $query->where('id', $matchedCategory->id)
+                            ->orWhere('parent_id', $matchedCategory->id);
+                    });
+                } else {
+                    $query->whereHas('category', function (Builder $query) use ($categorySlug): void {
+                        $query->where('slug', $categorySlug);
+                    });
+                }
             });
 
         if ($request->routeIs('products.index')) {
@@ -494,10 +499,15 @@ class HomeController extends Controller
                 ->values()
                 ->map(static function (Category $category) use ($allHomeProducts, $activeCategorySlugs, $mapHomeProduct, $dedupeCategoryPreview): array {
                     $childIds = $category->children->pluck('id')->all();
-                    $categoryProducts = $allHomeProducts
-                        ->filter(static fn (Product $product): bool => $product->category_id === $category->id || in_array($product->category_id, $childIds, true))
+                    $directProducts = $allHomeProducts
+                        ->where('category_id', $category->id)
                         ->unique('id')
                         ->values();
+                    $childProducts = $allHomeProducts
+                        ->filter(static fn (Product $product): bool => in_array($product->category_id, $childIds, true))
+                        ->unique('id')
+                        ->values();
+                    $categoryProducts = $directProducts->concat($childProducts)->unique('id')->values();
 
                     $previewItems = collect($dedupeCategoryPreview($categoryProducts))->take(4)->map($mapHomeProduct)->values()->all();
 
