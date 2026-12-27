@@ -252,17 +252,17 @@ function closeAccountMenu() {
 <template>
     <header class="sticky top-0 z-40 text-white shadow-md">
         <div class="bg-[#131921]">
-            <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 sm:px-6 lg:flex-nowrap lg:gap-4 lg:px-8">
+            <div class="mx-auto flex w-full max-w-[1440px] flex-wrap items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4 lg:flex-nowrap">
                 <div class="flex shrink-0 items-center gap-2 sm:gap-3">
                     <Link
                         :href="links.home"
-                        class="shrink-0 rounded px-1 py-1 text-sm font-black tracking-tight hover:outline hover:outline-1 hover:outline-white sm:text-xl lg:text-2xl"
+                        class="shrink-0 whitespace-nowrap rounded px-2 py-1 text-sm font-black tracking-tight hover:outline hover:outline-1 hover:outline-white sm:text-lg lg:text-xl"
                         :aria-label="labels.home"
                     >
                         <span class="text-white">HABESHA</span><span class="text-amber-400">CART</span>
                     </Link>
 
-                    <div class="hidden shrink-0 text-[10px] leading-tight sm:block sm:text-xs">
+                    <div class="hidden shrink-0 flex-col text-[10px] leading-tight xl:flex xl:text-xs">
                         <span class="block text-slate-300">{{ labels.deliveringAcross }}</span>
                         <span class="font-bold">{{ labels.ethiopia }}</span>
                     </div>
@@ -287,7 +287,7 @@ function closeAccountMenu() {
                                 id="storefront-category-search"
                                 v-model="selectedCategory"
                                 dir="auto"
-                                class="w-32 shrink-0 border-0 border-r border-slate-200 bg-slate-100 px-2 text-xs text-slate-700 focus:ring-0 sm:w-48 sm:px-3"
+                                class="w-28 shrink-0 border-0 border-r border-slate-200 bg-slate-100 px-2 text-xs text-slate-700 focus:ring-0 sm:w-36 sm:px-2.5 lg:w-40"
                             >
                                 <option value="">{{ labels.allProducts }}</option>
                                 <option v-for="category in categories" :key="category.slug" :value="category.slug">
@@ -367,18 +367,18 @@ function closeAccountMenu() {
                 </div>
 
                 <nav
-                    class="order-2 ml-auto flex shrink-0 items-center gap-1 text-[10px] sm:gap-3 sm:text-xs lg:order-none lg:ml-0"
+                    class="order-2 ml-auto flex shrink-0 items-center gap-1.5 text-xs sm:gap-2 sm:text-sm lg:order-none lg:ml-0"
                     :aria-label="labels.mainNavigation"
                 >
-                    <div ref="accountContainerRef" class="relative">
+                    <div ref="accountContainerRef" class="relative shrink-0">
                         <button
                             type="button"
-                            class="rounded py-1 text-left leading-tight hover:text-amber-300 sm:px-1"
+                            class="shrink-0 whitespace-nowrap rounded px-2.5 py-1.5 text-left text-xs leading-tight hover:text-amber-300 sm:text-sm"
                             aria-haspopup="menu"
                             :aria-expanded="accountMenuOpen"
                             @click="accountMenuOpen = !accountMenuOpen"
                         >
-                            <span class="hidden text-[10px] text-slate-300 lg:block">
+                            <span class="hidden text-[10px] text-slate-300 xl:block">
                                 {{ user ? labels.your : labels.helloSignIn }}
                             </span>
                             <span class="font-bold">{{ labels.account }}</span>
@@ -447,21 +447,13 @@ function closeAccountMenu() {
                         </Transition>
                     </div>
 
-                    <Link
-                        :href="user ? links.orders : links.trackOrder"
-                        class="rounded py-1 leading-tight hover:text-amber-300 sm:px-1"
-                    >
-                        <span v-if="user" class="hidden text-[10px] text-slate-300 lg:block">{{ labels.returns }}</span>
-                        <span class="font-bold">{{ user ? labels.orders : labels.trackOrder }}</span>
-                    </Link>
-
                     <LanguageSwitcher variant="header" />
 
                     <ThemeToggle variant="header" />
 
                     <Link
                         :href="links.cart"
-                        class="relative flex items-center gap-1 rounded py-1 font-extrabold hover:text-amber-300 sm:px-1"
+                        class="relative flex shrink-0 items-center gap-1 whitespace-nowrap rounded px-2.5 py-1.5 text-xs font-extrabold hover:text-amber-300 sm:text-sm"
                         :aria-label="`${labels.shoppingCart}: ${liveCartCount}`"
                     >
                         <svg class="h-6 w-6 sm:h-7 sm:w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
