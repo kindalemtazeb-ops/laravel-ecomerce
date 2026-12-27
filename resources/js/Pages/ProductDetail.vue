@@ -1,6 +1,6 @@
 <script setup>
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import AppLayout from '../Layouts/AppLayout.vue';
 
 defineOptions({ layout: AppLayout });
@@ -30,10 +30,25 @@ const props = defineProps({
 
 const page = usePage();
 const selectedImage = ref(props.product.images[0] ?? '');
+const selectedIndex = ref(0);
 const quantity = ref(1);
 const addingToCart = ref(false);
 const cartError = ref('');
 const cartSuccess = ref('');
+const rotateX = ref(0);
+const rotateY = ref(0);
+const zoomScale = ref(1);
+const isDragging = ref(false);
+const isAutoRotate = ref(false);
+const stageRef = ref(null);
+let dragStartX = 0;
+let dragStartY = 0;
+let startRotateX = 0;
+let startRotateY = 0;
+let startImageIndex = 0;
+let spinFrameId = null;
+let lastSpinTime = 0;
+
 const currencyFormatter = computed(() => new Intl.NumberFormat(page.props.locale ?? 'en-ET', {
     style: 'currency',
     currency: 'ETB',
@@ -41,7 +56,13 @@ const currencyFormatter = computed(() => new Intl.NumberFormat(page.props.locale
 }));
 const quantityError = computed(() => page.props.errors?.quantity ?? '');
 
+const imageTransformStyle = computed(() => ({
+    transform: `perspective(900px) rotateX(${rotateX.value.toFixed(2)}deg) rotateY(${rotateY.value.toFixed(2)}deg) scale(${zoomScale.value.toFixed(2)})`,
+    transition: isDragging.value || isAutoRotate.value ? 'none' : 'transform 220ms ease-out',
+}));
+
 watch(() => props.product.images, (images) => {
+    selectedIndex.value = 0;
     selectedImage.value = images[0] ?? '';
 });
 
@@ -49,6 +70,119 @@ watch(() => props.product.id, () => {
     quantity.value = 1;
     cartError.value = '';
     cartSuccess.value = '';
+    resetView();
+});
+
+function selectThumbnail(image, index) {
+    selectedIndex.value = index;
+    selectedImage.value = image;
+}
+
+function stopSpinLoop() {
+    if (spinFrameId !== null) {
+        cancelAnimationFrame(spinFrameId);
+        spinFrameId = null;
+    }
+    lastSpinTime = 0;
+}
+
+function spinStep(timestamp) {
+    if (!isAutoRotate.value) {
+        stopSpinLoop();
+        return;
+    }
+    if (!isDragging.value) {
+        if (lastSpinTime > 0) {
+            const dt = Math.min(timestamp - lastSpinTime, 50);
+            rotateY.value = (rotateY.value + dt * 0.04) % 360;
+            rotateX.value = Math.sin(timestamp * 0.0015) * 4;
+        }
+        lastSpinTime = timestamp;
+    }
+    spinFrameId = requestAnimationFrame(spinStep);
+}
+
+function toggleAutoRotate() {
+    isAutoRotate.value = !isAutoRotate.value;
+    if (isAutoRotate.value) {
+        const prefersReduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        if (prefersReduced) {
+            isAutoRotate.value = false;
+            return;
+        }
+        lastSpinTime = 0;
+        spinFrameId = requestAnimationFrame(spinStep);
+    } else {
+        stopSpinLoop();
+        rotateX.value = 0;
+        rotateY.value = 0;
+    }
+}
+
+function resetView() {
+    isAutoRotate.value = false;
+    stopSpinLoop();
+    rotateX.value = 0;
+    rotateY.value = 0;
+    zoomScale.value = 1;
+    isDragging.value = false;
+    if (props.product.images.length) {
+        selectedIndex.value = 0;
+        selectedImage.value = props.product.images[0];
+    }
+}
+
+function adjustZoom(delta) {
+    zoomScale.value = Math.min(2.4, Math.max(1, Number((zoomScale.value + delta).toFixed(2))));
+}
+
+function onWheelZoom(event) {
+    const delta = event.deltaY < 0 ? 0.15 : -0.15;
+    adjustZoom(delta);
+}
+
+function onPointerDown(event) {
+    if (event.button !== undefined && event.button !== 0) return;
+    isDragging.value = true;
+    dragStartX = event.clientX;
+    dragStartY = event.clientY;
+    startRotateX = rotateX.value;
+    startRotateY = rotateY.value;
+    startImageIndex = selectedIndex.value;
+    stageRef.value?.setPointerCapture?.(event.pointerId);
+}
+
+function onPointerMove(event) {
+    if (!isDragging.value) return;
+    const dx = event.clientX - dragStartX;
+    const dy = event.clientY - dragStartY;
+
+    rotateY.value = Math.max(-35, Math.min(35, startRotateY + dx * 0.25));
+    rotateX.value = Math.max(-24, Math.min(24, startRotateX - dy * 0.2));
+
+    const totalImages = props.product.images.length;
+    if (totalImages > 1) {
+        const step = Math.round(dx / 45);
+        const nextIdx = ((startImageIndex + step) % totalImages + totalImages) % totalImages;
+        if (nextIdx !== selectedIndex.value) {
+            selectedIndex.value = nextIdx;
+            selectedImage.value = props.product.images[nextIdx];
+        }
+    }
+}
+
+function onPointerUp(event) {
+    if (!isDragging.value) return;
+    isDragging.value = false;
+    try {
+        stageRef.value?.releasePointerCapture?.(event.pointerId);
+    } catch {
+        // Ignore if pointer capture was already released
+    }
+}
+
+onBeforeUnmount(() => {
+    stopSpinLoop();
 });
 
 function formatPrice(price) {
@@ -111,15 +245,78 @@ function submitCart(shouldCheckout = false) {
             <span class="font-medium text-slate-700">{{ product.name }}</span>
         </nav>
 
-        <article class="grid gap-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(20rem,0.8fr)]">
-            <div class="min-w-0">
-                <div class="flex min-h-72 items-center justify-center rounded-xl bg-slate-50 p-5 sm:min-h-[34rem]">
+        <article class="grid gap-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(20rem,0.8fr)] dark:border-slate-700 dark:bg-slate-900">
+            <div class="min-w-0 lg:sticky lg:top-24 lg:self-start">
+                <div
+                    ref="stageRef"
+                    class="relative flex min-h-72 cursor-grab select-none items-center justify-center overflow-hidden rounded-xl bg-slate-50 p-5 active:cursor-grabbing sm:min-h-[34rem] dark:bg-slate-800/70"
+                    :style="{ touchAction: isDragging ? 'none' : 'pan-y' }"
+                    @pointerdown="onPointerDown"
+                    @pointermove="onPointerMove"
+                    @pointerup="onPointerUp"
+                    @pointercancel="onPointerUp"
+                    @wheel.prevent="onWheelZoom"
+                >
                     <img
                         v-if="selectedImage"
                         :src="selectedImage"
                         :alt="product.name"
-                        class="max-h-[32rem] w-full object-contain"
+                        draggable="false"
+                        :style="imageTransformStyle"
+                        class="max-h-[32rem] w-full object-contain will-change-transform"
                     >
+
+                    <!-- Floating Interactive Controls -->
+                    <div
+                        class="pointer-events-auto absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-between gap-2"
+                        @pointerdown.stop
+                    >
+                        <div class="flex flex-wrap items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/90 px-2 py-1 shadow-sm backdrop-blur-xs dark:border-slate-700 dark:bg-slate-900/90">
+                            <button
+                                type="button"
+                                class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold transition"
+                                :class="isAutoRotate
+                                    ? 'bg-emerald-600 text-white shadow-2xs'
+                                    : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'"
+                                :aria-pressed="isAutoRotate"
+                                @click="toggleAutoRotate"
+                            >
+                                <span>360°</span>
+                            </button>
+                            <button
+                                type="button"
+                                class="rounded-full px-2 py-1 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-800"
+                                :disabled="zoomScale <= 1"
+                                :aria-label="$t('Zoom out')"
+                                @click="adjustZoom(-0.25)"
+                            >
+                                −
+                            </button>
+                            <span class="min-w-[2.6rem] text-center text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                                {{ Math.round(zoomScale * 100) }}%
+                            </span>
+                            <button
+                                type="button"
+                                class="rounded-full px-2 py-1 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-800"
+                                :disabled="zoomScale >= 2.4"
+                                :aria-label="$t('Zoom in')"
+                                @click="adjustZoom(0.25)"
+                            >
+                                +
+                            </button>
+                            <button
+                                type="button"
+                                class="rounded-full px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+                                @click="resetView"
+                            >
+                                {{ $t('Reset') }}
+                            </button>
+                        </div>
+
+                        <span class="hidden items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/85 px-3 py-1 text-[11px] font-medium text-slate-600 shadow-2xs backdrop-blur-xs sm:inline-flex dark:border-slate-700 dark:bg-slate-900/85 dark:text-slate-300">
+                            {{ $t('Drag to rotate') }} · {{ $t('Scroll or pinch to zoom') }}
+                        </span>
+                    </div>
                 </div>
                 <div
                     v-if="product.images.length > 1"
@@ -130,11 +327,11 @@ function submitCart(shouldCheckout = false) {
                         v-for="(image, index) in product.images"
                         :key="image"
                         type="button"
-                        class="flex h-16 w-16 items-center justify-center overflow-hidden rounded-lg border bg-white p-1 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-                        :class="selectedImage === image ? 'border-teal-700' : 'border-slate-200 hover:border-teal-500'"
+                        class="flex h-16 w-16 items-center justify-center overflow-hidden rounded-lg border bg-white p-1 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:bg-slate-800"
+                        :class="selectedImage === image ? 'border-teal-700 dark:border-teal-400' : 'border-slate-200 hover:border-teal-500 dark:border-slate-700'"
                         :aria-label="`${labels.viewImage} ${index + 1}`"
                         :aria-pressed="selectedImage === image"
-                        @click="selectedImage = image"
+                        @click="selectThumbnail(image, index)"
                     >
                         <img :src="image" alt="" loading="lazy" class="h-full w-full object-contain">
                     </button>
