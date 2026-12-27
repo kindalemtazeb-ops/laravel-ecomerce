@@ -187,6 +187,36 @@ class HandleInertiaRequests extends Middleware
     private function dashboardData(Request $request): array
     {
         $user = $request->user();
+        $isVendorWorkspace = $user?->role === 'vendor' && $request->routeIs('vendor.*');
+        $vendorProfile = null;
+
+        if ($isVendorWorkspace) {
+            $vendor = $user->vendor()->first([
+                'id',
+                'shop_name',
+                'is_approved',
+                'profile_photo',
+                'subscription_status',
+                'subscription_expires_at',
+            ]);
+
+            if ($vendor) {
+                $isActiveSub = method_exists($vendor, 'hasActiveSubscription')
+                    ? $vendor->hasActiveSubscription()
+                    : ($vendor->subscription_status === 'active');
+
+                $vendorProfile = [
+                    'shopName' => $vendor->shop_name ?: $user->name,
+                    'photoUrl' => $vendor->profilePhotoUrl(),
+                    'isApproved' => (bool) $vendor->is_approved,
+                    'isSubscriptionActive' => (bool) $isActiveSub,
+                    'statusLabel' => $vendor->is_approved
+                        ? ($isActiveSub ? __('Active') : __('Expired'))
+                        : __('Pending'),
+                ];
+            }
+        }
+
         $links = match (true) {
             $user?->isAdmin() && $request->routeIs('admin.*') => [
                 ['label' => __('Dashboard'), 'url' => route('admin.dashboard')],
@@ -201,7 +231,7 @@ class HandleInertiaRequests extends Middleware
                 ],
                 ['label' => __('Add another admin'), 'url' => route('admin.admins.create')],
             ],
-            $user?->role === 'vendor' && $request->routeIs('vendor.*') => [
+            $isVendorWorkspace => [
                 ['label' => __('Dashboard'), 'url' => route('vendor.dashboard')],
                 ['label' => __('Products'), 'url' => route('vendor.products')],
                 ['label' => __('Orders'), 'url' => route('vendor.orders.index')],
@@ -219,6 +249,7 @@ class HandleInertiaRequests extends Middleware
             'signOut' => __('Sign out'),
             'store' => __('Return to store'),
             'links' => $links,
+            'vendorProfile' => $vendorProfile,
         ];
     }
 

@@ -86,14 +86,34 @@ function submitRenewal() {
 
         <header class="flex flex-wrap items-start justify-between gap-4">
             <div>
-                <p class="text-xs font-bold uppercase tracking-[0.18em] text-teal-800">{{ vendor.isApproved ? labels.approved : labels.pending }}</p>
-                <h1 class="mt-1 text-2xl font-black text-slate-950">{{ vendor.shopName }}</h1>
-                <p class="mt-1 text-sm text-slate-600">{{ labels.welcome }}</p>
+                <p class="text-xs font-bold uppercase tracking-[0.18em] text-teal-800 dark:text-teal-400">{{ vendor.isApproved ? labels.approved : labels.pending }}</p>
+                <h1 class="mt-1 text-2xl font-black text-slate-950 dark:text-white">{{ vendor.shopName }}</h1>
+                <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">{{ labels.welcome }}</p>
             </div>
             <Link v-if="vendor.isApproved && vendor.subscription?.canAutoPublish" :href="links.createProduct" class="rounded-full bg-amber-300 px-5 py-3 text-sm font-extrabold text-slate-950 transition hover:bg-amber-400">
                 {{ labels.addProduct }}
             </Link>
         </header>
+
+        <section class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex sm:items-center sm:justify-between dark:border-slate-700 dark:bg-slate-800">
+            <div class="flex items-center gap-4">
+                <img v-if="vendor.profilePhoto" :src="vendor.profilePhoto" :alt="vendor.shopName" class="h-16 w-16 rounded-full border border-slate-200 object-cover dark:border-slate-600">
+                <div v-else class="flex h-16 w-16 items-center justify-center rounded-full bg-teal-50 text-2xl font-black text-teal-900 dark:bg-teal-950 dark:text-teal-300">
+                    {{ vendor.shopName.slice(0, 1).toUpperCase() }}
+                </div>
+                <div>
+                    <h2 class="font-extrabold text-slate-900 dark:text-white">{{ labels.profilePhoto }}</h2>
+                    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ labels.photoHint }}</p>
+                </div>
+            </div>
+            <form class="grid gap-2 sm:flex sm:items-center" enctype="multipart/form-data" @submit.prevent="uploadPhoto">
+                <input type="file" accept="image/jpeg,image/png,image/webp" required class="max-w-full text-xs text-slate-600 dark:text-slate-300" @input="photoForm.profile_photo = $event.target.files[0] ?? null">
+                <button type="submit" :disabled="photoForm.processing" class="rounded-lg bg-indigo-700 px-4 py-2 text-xs font-extrabold text-white hover:bg-indigo-800 disabled:opacity-60">
+                    {{ vendor.profilePhoto ? labels.changePhoto : labels.uploadPhoto }}
+                </button>
+                <span v-if="photoForm.errors.profile_photo" class="text-xs text-rose-700 dark:text-rose-400">{{ photoForm.errors.profile_photo || labels.photoError }}</span>
+            </form>
+        </section>
 
         <div v-if="!vendor.isApproved" class="grid gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
             <p>{{ labels.pendingNotice }}</p>
@@ -167,26 +187,6 @@ function submitRenewal() {
                     </button>
                     <p v-if="renewForm.errors.screenshot" class="mt-1 text-xs text-rose-700">{{ renewForm.errors.screenshot }}</p>
                 </div>
-            </form>
-        </section>
-
-        <section class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex sm:items-center sm:justify-between">
-            <div class="flex items-center gap-4">
-                <img v-if="vendor.profilePhoto" :src="vendor.profilePhoto" :alt="vendor.shopName" class="h-16 w-16 rounded-full border border-slate-200 object-cover">
-                <div v-else class="flex h-16 w-16 items-center justify-center rounded-full bg-teal-50 text-2xl font-black text-teal-900">
-                    {{ vendor.shopName.slice(0, 1).toUpperCase() }}
-                </div>
-                <div>
-                    <h2 class="font-extrabold text-slate-900">{{ labels.profilePhoto }}</h2>
-                    <p class="mt-1 text-xs text-slate-500">{{ labels.photoHint }}</p>
-                </div>
-            </div>
-            <form class="grid gap-2 sm:flex sm:items-center" enctype="multipart/form-data" @submit.prevent="uploadPhoto">
-                <input type="file" accept="image/jpeg,image/png,image/webp" required class="max-w-full text-xs text-slate-600" @input="photoForm.profile_photo = $event.target.files[0] ?? null">
-                <button type="submit" :disabled="photoForm.processing" class="rounded-lg bg-indigo-700 px-4 py-2 text-xs font-extrabold text-white disabled:opacity-60">
-                    {{ vendor.profilePhoto ? labels.changePhoto : labels.uploadPhoto }}
-                </button>
-                <span v-if="photoForm.errors.profile_photo" class="text-xs text-rose-700">{{ photoForm.errors.profile_photo || labels.photoError }}</span>
             </form>
         </section>
 

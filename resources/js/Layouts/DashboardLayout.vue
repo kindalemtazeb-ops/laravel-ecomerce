@@ -28,7 +28,42 @@ watchEffect(() => {
                 <Link href="/" class="flex h-16 items-center px-6 text-lg font-black tracking-tight">
                     HABESHA<span class="text-amber-400">CART</span>
                 </Link>
-                <nav class="flex gap-2 overflow-x-auto px-3 pb-3 md:grid md:content-start md:gap-1 md:px-4 md:py-5">
+
+                <div
+                    v-if="dashboard.vendorProfile"
+                    class="mx-3 mb-2 flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/90 p-3 md:mx-4 md:mt-2"
+                >
+                    <img
+                        v-if="dashboard.vendorProfile.photoUrl"
+                        :src="dashboard.vendorProfile.photoUrl"
+                        :alt="dashboard.vendorProfile.shopName"
+                        class="h-11 w-11 shrink-0 rounded-full border border-slate-700 object-cover"
+                    >
+                    <div
+                        v-else
+                        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teal-800 text-base font-black text-white"
+                    >
+                        {{ (dashboard.vendorProfile.shopName || user?.name || 'V').slice(0, 1).toUpperCase() }}
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-bold text-white">
+                            {{ dashboard.vendorProfile.shopName || user?.name }}
+                        </p>
+                        <p class="truncate text-[11px] text-slate-400">
+                            {{ user?.email }}
+                        </p>
+                        <span
+                            class="mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide"
+                            :class="dashboard.vendorProfile.isApproved && dashboard.vendorProfile.isSubscriptionActive
+                                ? 'bg-emerald-500/20 text-emerald-300'
+                                : 'bg-amber-500/20 text-amber-300'"
+                        >
+                            {{ dashboard.vendorProfile.statusLabel }}
+                        </span>
+                    </div>
+                </div>
+
+                <nav class="flex gap-2 overflow-x-auto px-3 pb-3 md:grid md:content-start md:gap-1 md:px-4 md:py-4">
                     <Link
                         v-for="item in dashboard.links"
                         :key="item.url"
@@ -44,7 +79,7 @@ watchEffect(() => {
                         </span>
                     </Link>
                 </nav>
-                <div class="hidden border-t border-slate-800 p-4 md:grid md:gap-3">
+                <div v-if="!dashboard.vendorProfile" class="hidden border-t border-slate-800 p-4 md:grid md:gap-3">
                     <p class="truncate text-sm font-bold">{{ user?.name }}</p>
                     <p class="truncate text-xs text-slate-400">{{ user?.email }}</p>
                 </div>
