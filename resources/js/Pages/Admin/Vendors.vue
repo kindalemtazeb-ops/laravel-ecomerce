@@ -102,36 +102,36 @@ function rejectRenewal(renewal) {
     <section class="mx-auto grid min-w-0 max-w-7xl gap-5">
         <h1 class="text-2xl font-black text-slate-950 dark:text-white">{{ labels.pageTitle }}</h1>
         <div v-if="vendors.data.length" class="w-full min-w-0 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
-            <table class="w-full min-w-[1120px] border-collapse text-left text-sm">
-                <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 whitespace-normal dark:bg-slate-800 dark:text-slate-300">
+            <table class="w-full min-w-[920px] border-collapse text-left text-xs">
+                <thead class="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500 whitespace-normal dark:bg-slate-800 dark:text-slate-300">
                     <tr>
-                        <th class="w-10 px-2 py-3">#</th>
-                        <th class="min-w-[150px] px-3 py-3">{{ labels.shop }} / {{ labels.user }}</th>
-                        <th class="min-w-[180px] px-3 py-3">{{ labels.email }}</th>
-                        <th class="min-w-[125px] px-3 py-3">{{ labels.phone || $t('Phone') }}</th>
-                        <th class="min-w-[140px] px-3 py-3">{{ labels.verification || $t('Verification') }}</th>
-                        <th class="min-w-[165px] whitespace-nowrap px-3 py-3">{{ labels.paymentProof || labels.transactionId }}</th>
-                        <th class="min-w-[125px] overflow-visible whitespace-nowrap px-3 py-3">{{ labels.status }}</th>
-                        <th class="min-w-[130px] px-3 py-3">{{ labels.subscription }}</th>
-                        <th class="min-w-[110px] px-3 py-3">{{ labels.remainingDays }}</th>
-                        <th class="min-w-[120px] px-3 py-3">{{ labels.autoPublish }}</th>
-                        <th class="min-w-[185px] whitespace-nowrap border-l border-slate-200 bg-slate-50 px-3 py-3 dark:border-slate-700 dark:bg-slate-800">{{ labels.action }}</th>
+                        <th class="sticky top-0 z-10 w-8 bg-slate-50 px-2.5 py-2.5 dark:bg-slate-800">#</th>
+                        <th class="sticky top-0 z-10 min-w-[130px] bg-slate-50 px-2.5 py-2.5 dark:bg-slate-800">{{ labels.shop }} / {{ labels.user }}</th>
+                        <th class="sticky top-0 z-10 min-w-[140px] bg-slate-50 px-2.5 py-2.5 dark:bg-slate-800">{{ labels.email }}</th>
+                        <th class="sticky top-0 z-10 min-w-[110px] bg-slate-50 px-2.5 py-2.5 dark:bg-slate-800">{{ labels.phone || $t('Phone') }}</th>
+                        <th class="sticky top-0 z-10 min-w-[130px] bg-slate-50 px-2.5 py-2.5 dark:bg-slate-800">{{ labels.verification || $t('Verification') }}</th>
+                        <th class="sticky top-0 z-10 min-w-[140px] whitespace-nowrap bg-slate-50 px-2.5 py-2.5 dark:bg-slate-800">{{ labels.paymentProof || labels.transactionId }}</th>
+                        <th class="sticky top-0 z-10 min-w-[100px] whitespace-nowrap bg-slate-50 px-2.5 py-2.5 dark:bg-slate-800">{{ labels.status }}</th>
+                        <th class="sticky top-0 z-10 min-w-[140px] whitespace-nowrap bg-slate-50 px-2.5 py-2.5 dark:bg-slate-800">{{ $t('Plan / Access') }}</th>
+                        <th class="sticky top-0 z-10 min-w-[155px] whitespace-nowrap border-l border-slate-200 bg-slate-50 px-2.5 py-2.5 dark:border-slate-700 dark:bg-slate-800">{{ labels.action }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                     <tr v-for="vendor in vendors.data" :key="vendor.id">
-                        <td class="w-10 px-2 py-3 font-bold text-slate-500 dark:text-slate-400">{{ vendor.id }}</td>
-                        <td class="min-w-[150px] px-3 py-3">
-                            <span class="block font-bold text-slate-900 dark:text-white">{{ vendor.shopName }}</span>
-                            <span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{{ vendor.name }}</span>
+                        <td class="w-8 px-2.5 py-2.5 font-bold text-slate-500 dark:text-slate-400">{{ vendor.id }}</td>
+                        <td class="min-w-[130px] max-w-[165px] px-2.5 py-2.5">
+                            <span class="block truncate font-bold text-slate-900 dark:text-white" :title="vendor.shopName">{{ vendor.shopName }}</span>
+                            <span class="mt-0.5 block truncate text-[11px] text-slate-500 dark:text-slate-400" :title="vendor.name">{{ vendor.name }}</span>
                         </td>
-                        <td class="min-w-[180px] px-3 py-3 text-xs text-slate-700 dark:text-slate-300">{{ vendor.email }}</td>
-                        <td class="min-w-[125px] px-3 py-3 font-mono text-xs">
-                            <span class="block font-semibold text-slate-800 dark:text-slate-200">{{ vendor.phoneE164 || '—' }}</span>
+                        <td class="min-w-[140px] max-w-[180px] px-2.5 py-2.5 text-xs text-slate-700 dark:text-slate-300">
+                            <span class="block truncate" :title="vendor.email">{{ vendor.email }}</span>
+                        </td>
+                        <td class="min-w-[110px] px-2.5 py-2.5 font-mono text-xs">
+                            <span class="block whitespace-nowrap font-semibold text-slate-800 dark:text-slate-200">{{ vendor.phoneE164 || '—' }}</span>
                             <span v-if="vendor.countryCode" class="text-[11px] text-slate-500 dark:text-slate-400">{{ vendor.countryCode }}</span>
                         </td>
-                        <td class="min-w-[140px] px-3 py-3 text-xs">
-                            <span class="inline-block rounded-full bg-teal-50 px-2 py-0.5 font-bold text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">{{ vendor.verificationMethodLabel }}</span>
+                        <td class="min-w-[130px] px-2.5 py-2.5 text-xs">
+                            <span class="inline-block rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-bold text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">{{ vendor.verificationMethodLabel }}</span>
                             <span class="mt-1 block text-[11px] text-slate-600 dark:text-slate-400">
                                 {{ labels.emailVerified || $t('Email verified') }}: {{ vendor.emailVerifiedAt || (labels.notVerified || $t('Not verified')) }}
                             </span>
@@ -139,23 +139,23 @@ function rejectRenewal(renewal) {
                                 {{ labels.phoneVerified || $t('Phone verified') }}: {{ vendor.phoneVerifiedAt || (labels.notVerified || $t('Not verified')) }}
                             </span>
                         </td>
-                        <td class="min-w-[165px] px-3 py-3 text-xs">
-                            <div class="flex flex-col items-start gap-1.5">
+                        <td class="min-w-[140px] max-w-[165px] px-2.5 py-2.5 text-xs">
+                            <div class="flex flex-col items-start gap-1">
                                 <span class="inline-block rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
                                     {{ vendor.paymentMethodLabel || '—' }}
                                 </span>
-                                <span class="max-w-[155px] truncate font-mono text-slate-800 dark:text-slate-200" :title="vendor.transactionId || ''">
+                                <span class="w-full max-w-[145px] truncate font-mono text-[11px] text-slate-800 dark:text-slate-200" :title="vendor.transactionId || ''">
                                     {{ vendor.transactionId || '—' }}
                                 </span>
                                 <button v-if="vendor.paymentScreenshotUrl" type="button" class="shrink-0" @click="lightboxUrl = vendor.paymentScreenshotUrl">
-                                    <img :src="vendor.paymentScreenshotUrl" :alt="labels.paymentProof || 'Payment proof'" class="h-10 w-10 rounded-md border border-slate-200 object-cover dark:border-slate-700">
+                                    <img :src="vendor.paymentScreenshotUrl" :alt="labels.paymentProof || 'Payment proof'" class="h-9 w-9 rounded-md border border-slate-200 object-cover dark:border-slate-700">
                                 </button>
                                 <button v-if="vendor.paymentScreenshotUrl" type="button" class="text-left text-[11px] font-bold text-teal-800 underline hover:text-teal-950 dark:text-teal-300" @click="lightboxUrl = vendor.paymentScreenshotUrl">
                                     {{ labels.viewScreenshot }}
                                 </button>
                             </div>
                         </td>
-                        <td class="min-w-[125px] overflow-visible whitespace-nowrap px-3 py-3">
+                        <td class="min-w-[100px] overflow-visible whitespace-nowrap px-2.5 py-2.5">
                             <span
                                 class="inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold"
                                 :class="vendor.rawStatus === 'approved'
@@ -166,22 +166,28 @@ function rejectRenewal(renewal) {
                             >
                                 {{ vendor.status }}
                             </span>
-                            <p v-if="vendor.statusReason" class="mt-1 max-w-[150px] truncate text-[11px] text-rose-700 dark:text-rose-400" :title="vendor.statusReason">
+                            <p v-if="vendor.statusReason" class="mt-1 max-w-[130px] truncate text-[11px] text-rose-700 dark:text-rose-400" :title="vendor.statusReason">
                                 {{ vendor.statusReason }}
                             </p>
                         </td>
-                        <td class="min-w-[130px] px-3 py-3 text-xs">
-                            <span class="block font-bold text-slate-800 dark:text-slate-100">{{ vendor.subscription?.status }}</span>
-                            <span class="text-slate-500 dark:text-slate-400">{{ vendor.subscription?.billingCycle }}</span>
+                        <td class="min-w-[140px] px-2.5 py-2.5 text-xs">
+                            <p class="font-bold text-slate-800 dark:text-slate-100">
+                                {{ vendor.subscription?.status }}
+                                <span v-if="vendor.subscription?.remainingLabel" class="font-semibold text-teal-800 dark:text-teal-300">
+                                    · {{ vendor.subscription.remainingLabel }}
+                                </span>
+                            </p>
+                            <p
+                                class="mt-0.5 text-[11px] font-semibold"
+                                :class="vendor.subscription?.canAutoPublish ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'"
+                            >
+                                {{ vendor.subscription?.canAutoPublish ? labels.enabled : labels.restricted }}
+                            </p>
+                            <p v-if="vendor.subscription?.expiresAt" class="text-[11px] text-slate-500 dark:text-slate-400">
+                                {{ vendor.subscription.expiresAt }}
+                            </p>
                         </td>
-                        <td class="min-w-[110px] px-3 py-3 text-xs font-bold text-teal-800 dark:text-teal-300">
-                            {{ vendor.subscription?.remainingLabel }}
-                            <span v-if="vendor.subscription?.expiresAt" class="block font-normal text-slate-500 dark:text-slate-400">{{ vendor.subscription.expiresAt }}</span>
-                        </td>
-                        <td class="min-w-[120px] px-3 py-3 text-xs font-bold" :class="vendor.subscription?.canAutoPublish ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'">
-                            {{ vendor.subscription?.canAutoPublish ? labels.enabled : labels.restricted }}
-                        </td>
-                        <td class="min-w-[185px] whitespace-nowrap border-l border-slate-200 bg-white px-3 py-3 dark:border-slate-700 dark:bg-slate-900">
+                        <td class="min-w-[155px] border-l border-slate-200 bg-white px-2.5 py-2.5 dark:border-slate-700 dark:bg-slate-900">
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <button
                                     v-if="vendor.rawStatus !== 'approved'"
