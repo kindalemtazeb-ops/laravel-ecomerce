@@ -112,7 +112,7 @@ function rejectRenewal(renewal) {
                         <th class="sticky top-0 z-10 min-w-[130px] bg-slate-50 px-2.5 py-2.5 dark:bg-slate-800">{{ labels.verification || $t('Verification') }}</th>
                         <th class="sticky top-0 z-10 min-w-[140px] whitespace-nowrap bg-slate-50 px-2.5 py-2.5 dark:bg-slate-800">{{ labels.paymentProof || labels.transactionId }}</th>
                         <th class="sticky top-0 z-10 min-w-[100px] whitespace-nowrap bg-slate-50 px-2.5 py-2.5 dark:bg-slate-800">{{ labels.status }}</th>
-                        <th class="sticky top-0 z-10 min-w-[140px] whitespace-nowrap bg-slate-50 px-2.5 py-2.5 dark:bg-slate-800">{{ $t('Plan / Access') }}</th>
+                        <th class="sticky top-0 z-10 min-w-[150px] whitespace-nowrap bg-slate-50 px-2.5 py-2.5 dark:bg-slate-800">{{ $t('Plan / Access') }}</th>
                         <th class="sticky top-0 z-10 min-w-[155px] whitespace-nowrap border-l border-slate-200 bg-slate-50 px-2.5 py-2.5 dark:border-slate-700 dark:bg-slate-800">{{ labels.action }}</th>
                     </tr>
                 </thead>
@@ -170,11 +170,11 @@ function rejectRenewal(renewal) {
                                 {{ vendor.statusReason }}
                             </p>
                         </td>
-                        <td class="min-w-[140px] px-2.5 py-2.5 text-xs">
+                        <td class="min-w-[150px] px-2.5 py-2.5 text-xs leading-snug">
                             <p class="font-bold text-slate-800 dark:text-slate-100">
                                 {{ vendor.subscription?.status }}
-                                <span v-if="vendor.subscription?.remainingLabel" class="font-semibold text-teal-800 dark:text-teal-300">
-                                    · {{ vendor.subscription.remainingLabel }}
+                                <span v-if="vendor.subscription?.remainingLabel" class="block font-semibold text-teal-800 dark:text-teal-300">
+                                    {{ vendor.subscription.remainingLabel }}
                                 </span>
                             </p>
                             <p
