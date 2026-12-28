@@ -213,42 +213,6 @@ class VendorController extends Controller
         return back()->with('success', __('Vendor suspended successfully.'));
     }
 
-    public function reject(Request $request, Vendor $vendor): RedirectResponse
-    {
-        $request->validate([
-            'reason' => ['nullable', 'string', 'max:500'],
-        ]);
-
-        DB::transaction(function () use ($vendor): void {
-            $vendor->update([
-                'status' => 'rejected',
-            ]);
-            $vendor->user?->update([
-                'status' => 'rejected',
-            ]);
-        });
-
-        return back()->with('success', __('Vendor rejected successfully.'));
-    }
-
-    public function suspend(Request $request, Vendor $vendor): RedirectResponse
-    {
-        $request->validate([
-            'reason' => ['nullable', 'string', 'max:500'],
-        ]);
-
-        DB::transaction(function () use ($vendor): void {
-            $vendor->update([
-                'status' => 'suspended',
-            ]);
-            $vendor->user?->update([
-                'status' => 'suspended',
-            ]);
-        });
-
-        return back()->with('success', __('Vendor suspended successfully.'));
-    }
-
     public function approveRenewal(Request $request, VendorSubscriptionRenewal $renewal): RedirectResponse
     {
         DB::transaction(function () use ($request, $renewal): void {
