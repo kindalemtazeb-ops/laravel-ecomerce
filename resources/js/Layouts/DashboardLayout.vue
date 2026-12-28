@@ -85,7 +85,7 @@ watchEffect(() => {
                 </div>
             </aside>
 
-            <div class="flex min-w-0 flex-1 flex-col">
+            <div class="flex min-w-0 flex-1 flex-col overflow-x-hidden">
                 <header class="sticky top-0 z-40 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:px-6">
                     <p class="text-sm font-bold text-slate-700 dark:text-slate-200">{{ dashboard.title }}</p>
                     <div class="flex flex-wrap items-center gap-3">
@@ -112,7 +112,7 @@ watchEffect(() => {
                     {{ page.props.flash.error }}
                 </div>
 
-                <main class="flex-1 p-4 sm:p-6 lg:p-8">
+                <main class="min-w-0 flex-1 overflow-x-hidden p-4 sm:p-6 lg:p-8">
                     <slot />
                 </main>
             </div>
