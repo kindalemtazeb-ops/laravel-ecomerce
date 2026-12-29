@@ -1,13 +1,42 @@
 <script setup>
-import { Link, usePage } from '@inertiajs/vue3';
-import { computed, watchEffect } from 'vue';
+import { Link, router, usePage } from '@inertiajs/vue3';
+import { computed, onMounted, ref, watchEffect } from 'vue';
 import LanguageSwitcher from '../Components/LanguageSwitcher.vue';
 import ThemeToggle from '../Components/ThemeToggle.vue';
 
+const TAB_AUTH_KEY = 'hc_workspace_tab_auth';
 const page = usePage();
 const dashboard = computed(() => page.props.dashboard);
 const user = computed(() => page.props.auth?.user ?? null);
 const locale = computed(() => page.props.locale ?? 'en');
+const isGuardedWorkspace = computed(() =>
+    page.url.startsWith('/admin') || page.url.startsWith('/vendor')
+);
+const tabAuthorized = ref(true);
+
+onMounted(() => {
+    if (!isGuardedWorkspace.value || typeof window === 'undefined') {
+        return;
+    }
+
+    try {
+        if (!window.sessionStorage.getItem(TAB_AUTH_KEY)) {
+            tabAuthorized.value = false;
+            const logoutUrl = page.props.storefront?.links?.logout || '/logout';
+            router.post(logoutUrl, { redirect_to: 'login' }, { replace: true });
+        }
+    } catch {
+        tabAuthorized.value = true;
+    }
+});
+
+function clearTabAuth() {
+    if (typeof window !== 'undefined') {
+        try {
+            window.sessionStorage.removeItem(TAB_AUTH_KEY);
+        } catch {}
+    }
+}
 
 watchEffect(() => {
     if (typeof document !== 'undefined') {
@@ -99,6 +128,7 @@ watchEffect(() => {
                             method="post"
                             as="button"
                             class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
+                            @click="clearTabAuth"
                         >
                             {{ dashboard.signOut }}
                         </Link>
@@ -113,7 +143,7 @@ watchEffect(() => {
                 </div>
 
                 <main class="min-w-0 flex-1 overflow-x-clip p-4 sm:p-6 lg:p-8">
-                    <slot />
+                    <slot v-if="tabAuthorized" />
                 </main>
             </div>
         </div>

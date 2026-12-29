@@ -90,7 +90,7 @@ class AdminLoginRequest extends FormRequest
             abort(404);
         }
 
-        Auth::guard('web')->login($user, true);
+        Auth::guard('web')->login($user, false);
 
         RateLimiter::clear($this->throttleKey());
     }

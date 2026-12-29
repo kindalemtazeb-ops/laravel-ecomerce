@@ -210,6 +210,11 @@ class AuthenticatedSessionController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
+        if ($request->input('redirect_to') === 'login') {
+            return redirect()->route('login')
+                ->with('status', __('Please sign in to open this workspace in a new tab or window.'));
+        }
+
         return redirect('/');
     }
 }

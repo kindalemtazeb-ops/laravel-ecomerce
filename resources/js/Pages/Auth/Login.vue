@@ -65,6 +65,12 @@ function changeLocale(event) {
 }
 
 function submit() {
+    if (typeof window !== 'undefined') {
+        try {
+            window.sessionStorage.setItem('hc_workspace_tab_auth', '1');
+        } catch {}
+    }
+
     form.post(props.urls.login, {
         onFinish: () => form.reset('password'),
     });

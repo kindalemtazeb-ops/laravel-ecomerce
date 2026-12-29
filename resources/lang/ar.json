@@ -1104,5 +1104,6 @@
     "Your store is currently suspended by admin.": "متجرك معلّق حالياً من قِبل الإدارة.",
     "Your vendor application was rejected.": "تم رفض طلب البائع الخاص بك.",
     "Admin note": "ملاحظة الإدارة",
-    "Plan / Access": "الخطة / الصلاحية"
+    "Plan / Access": "الخطة / الصلاحية",
+    "Please sign in to open this workspace in a new tab or window.": "يرجى تسجيل الدخول لفتح مساحة العمل هذه في علامة تبويب أو نافذة جديدة."
 }

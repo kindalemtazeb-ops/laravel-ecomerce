@@ -1104,5 +1104,6 @@
     "Your store is currently suspended by admin.": "መደብርዎ በአሁኑ ጊዜ በአስተዳዳሪው ታግዷል።",
     "Your vendor application was rejected.": "የነጋዴ ማመልከቻዎ ተቀባይነት አላገኘም።",
     "Admin note": "የአስተዳዳሪ ማስታወሻ",
-    "Plan / Access": "ዕቅድ / መዳረሻ"
+    "Plan / Access": "ዕቅድ / መዳረሻ",
+    "Please sign in to open this workspace in a new tab or window.": "ይህንን የስራ ቦታ በአዲስ ትር ወይም መስኮት ለመክፈት እባክዎ ይግቡ።"
 }

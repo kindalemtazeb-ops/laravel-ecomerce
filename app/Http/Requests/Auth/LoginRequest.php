@@ -108,7 +108,7 @@ class LoginRequest extends FormRequest
             ]);
         }
 
-        $remember = $user->role === 'vendor' || $this->boolean('remember');
+        $remember = $user->role !== 'vendor' && ! $user->isAdmin() && $this->boolean('remember');
 
         Auth::guard('web')->login($user, $remember);
 

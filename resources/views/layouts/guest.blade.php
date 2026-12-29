@@ -15,6 +15,13 @@
                     document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
                 } catch (e) {}
             })();
+            (function () {
+                try {
+                    if (window.location.pathname.indexOf('/vendor') === 0 || window.location.pathname.indexOf('/login') === 0) {
+                        window.sessionStorage.setItem('hc_workspace_tab_auth', '1');
+                    }
+                } catch (e) {}
+            })();
         </script>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
