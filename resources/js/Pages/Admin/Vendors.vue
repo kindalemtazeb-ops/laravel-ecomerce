@@ -174,9 +174,6 @@ function rejectRenewal(renewal) {
                                 >
                                     {{ $t('Appeal / Proof submitted') }}
                                 </span>
-                                <p v-if="vendor.statusReason" class="max-w-[140px] truncate text-[11px] text-rose-700 dark:text-rose-400" :title="vendor.statusReason">
-                                    {{ vendor.statusReason }}
-                                </p>
                                 <button
                                     type="button"
                                     class="w-fit text-[11px] font-bold text-teal-800 underline hover:text-teal-950 dark:text-teal-300"
