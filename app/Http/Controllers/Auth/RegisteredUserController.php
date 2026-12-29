@@ -73,7 +73,7 @@ class RegisteredUserController extends Controller
 
         $trimmed = trim($redirect);
 
-        if ($trimmed === '' || ! str_starts_with($trimmed, '/') || str_starts_with($trimmed, '//') || str_starts_with($trimmed, '/vendor')) {
+        if ($trimmed === '' || ! str_starts_with($trimmed, '/') || str_starts_with($trimmed, '//') || str_starts_with($trimmed, '/vendor') || str_starts_with($trimmed, '/admin')) {
             return null;
         }
 

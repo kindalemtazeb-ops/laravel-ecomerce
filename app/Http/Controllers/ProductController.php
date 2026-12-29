@@ -526,8 +526,8 @@ class ProductController extends Controller
     {
         $user = Auth::user();
 
-        if (! $user || ($user->role !== 'vendor' && ! $user->isAdmin())) {
-            return redirect()->route('login')->with('error', 'Please login as a vendor or admin to access this page.');
+        if (! $user || $user->role !== 'vendor') {
+            return redirect()->route('dashboard')->with('error', __('This section is for vendors only.'));
         }
 
         $vendor = Vendor::where('user_id', $user->id)->first();
@@ -597,8 +597,8 @@ class ProductController extends Controller
     {
         $user = Auth::user();
 
-        if (! $user || ($user->role !== 'vendor' && ! $user->isAdmin())) {
-            return redirect()->route('login')->with('error', 'Please login as a vendor or admin to access this page.');
+        if (! $user || $user->role !== 'vendor') {
+            return redirect()->route('dashboard')->with('error', __('This section is for vendors only.'));
         }
 
         $vendor = Vendor::where('user_id', $user->id)->first();
@@ -691,21 +691,17 @@ class ProductController extends Controller
     {
         $user = Auth::user();
 
-        if (! $user || ($user->role !== 'vendor' && ! $user->isAdmin())) {
-            return redirect()->route('login')->with('error', 'Please login as a vendor or admin to access this page.');
+        if (! $user || $user->role !== 'vendor') {
+            return redirect()->route('dashboard')->with('error', __('This section is for vendors only.'));
         }
 
-        if ($user->isAdmin()) {
-            $product = Product::findOrFail($id);
-        } else {
-            $vendor = Vendor::where('user_id', $user->id)->first();
+        $vendor = Vendor::where('user_id', $user->id)->first();
 
-            if (! $vendor) {
-                return redirect()->route('vendor.register')->with('error', __('Please register your shop first.'));
-            }
-
-            $product = Product::where('id', $id)->where('vendor_id', $vendor->id)->firstOrFail();
+        if (! $vendor) {
+            return redirect()->route('vendor.register')->with('error', __('Please register your shop first.'));
         }
+
+        $product = Product::where('id', $id)->where('vendor_id', $vendor->id)->firstOrFail();
 
         if ($product->image) {
             Storage::disk('public')->delete($product->image);
@@ -715,10 +711,6 @@ class ProductController extends Controller
         }
 
         $product->delete();
-
-        if ($user->isAdmin()) {
-            return redirect()->route('admin.products.index')->with('success', __('Product deleted successfully.'));
-        }
 
         return redirect()->route('vendor.products')->with('success', __('Product deleted successfully.'));
     }

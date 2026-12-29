@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -119,19 +120,48 @@ class AuthenticatedSessionController extends Controller
 
         $redirect = $this->sanitizeRedirect($request->input('redirect'));
 
-        if ($redirect !== null) {
+        if ($redirect !== null && $this->isAllowedRedirectForUser($user, $redirect)) {
+            $request->session()->forget('url.intended');
+
             return redirect($redirect);
         }
 
         $intendedUrl = (string) $request->session()->get('url.intended', '');
         $intendedPath = parse_url($intendedUrl, PHP_URL_PATH) ?: '';
 
-        if ($user->role === 'vendor' && ! str_starts_with($intendedPath, '/checkout')) {
+        if ($user->role === 'vendor') {
+            if ($intendedPath !== '' && (str_starts_with($intendedPath, '/checkout') || str_starts_with($intendedPath, '/vendor'))) {
+                return redirect()->intended(route('vendor.dashboard', absolute: false));
+            }
+
+            $request->session()->forget('url.intended');
+
             return redirect()->route('vendor.dashboard');
+        }
+
+        if ($intendedPath !== '' && ! $this->isAllowedRedirectForUser($user, $intendedPath)) {
+            $request->session()->forget('url.intended');
+
+            return redirect()->route('dashboard', absolute: false);
         }
 
         // ተራ ተጠቃሚ (Customer) ከሆነ ወደ መደበኛው ዳሽቦርድ
         return redirect()->intended(route('dashboard', absolute: false));
+    }
+
+    private function isAllowedRedirectForUser(User $user, string $path): bool
+    {
+        $normalizedPath = '/'.ltrim(parse_url($path, PHP_URL_PATH) ?: $path, '/');
+
+        if ($normalizedPath === '/admin' || str_starts_with($normalizedPath, '/admin/')) {
+            return $user->isAdmin();
+        }
+
+        if ($normalizedPath === '/vendor' || str_starts_with($normalizedPath, '/vendor/')) {
+            return $user->role === 'vendor';
+        }
+
+        return true;
     }
 
     private function sanitizeRedirect(mixed $redirect): ?string

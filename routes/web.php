@@ -88,7 +88,7 @@ Route::middleware(['auth', 'vendor.account'])->prefix('vendor/verify')->name('ve
     Route::post('/2-step/authenticator', [VendorVerificationController::class, 'verifyAuthenticator'])->middleware('throttle:10,1')->name('authenticator.verify');
 });
 
-Route::middleware(['auth', 'vendor.verification.complete', 'vendor.onboarding.complete'])->group(function () {
+Route::middleware(['auth', 'vendor.account', 'vendor.verification.complete', 'vendor.onboarding.complete'])->group(function () {
     Route::get('/vendor/payment', [VendorRegisterController::class, 'showPaymentForm'])->name('vendor.payment');
     Route::post('/vendor/payment', [VendorRegisterController::class, 'submitPayment'])->name('vendor.payment.submit');
 });
@@ -246,7 +246,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 // ==========================================
 // 8. VENDOR ROUTES (á‹¨áŠáŒ‹á‹´ á‹³áˆ½á‰¦áˆ­á‹µ áŠ¥áŠ“ á‹•á‰ƒá‹Žá‰½ áŠ áˆµá‰°á‹³á‹°áˆ­ - á‰ áŒ¥á‰¥á‰… á‹¨á‹°áˆ…áŠ•áŠá‰µ áŒ¥á‰ á‰ƒ á‹¨á‰°áŒ á‰ á‰€)
 // ==========================================
-Route::middleware(['auth', 'vendor.verification.complete', 'vendor.onboarding.complete'])->prefix('vendor')->name('vendor.')->group(function () {
+Route::middleware(['auth', 'vendor.account', 'vendor.verification.complete', 'vendor.onboarding.complete'])->prefix('vendor')->name('vendor.')->group(function () {
     Route::get('/dashboard', [ProductController::class, 'vendorDashboard'])->name('dashboard');
     Route::post('/subscription/renew', [ProductController::class, 'renewSubscription'])->name('subscription.renew');
 
@@ -326,6 +326,6 @@ Route::get('/auth/{provider}/callback', [SocialAuthController::class, 'callback'
     ->name('social.callback');
 // 11. Auth Routes (Breeze / Jetstream)
 require __DIR__.'/auth.php';
-Route::middleware(['auth', 'vendor.verification.complete', 'vendor.onboarding.complete'])->prefix('vendor')->name('vendor.')->group(function () {
+Route::middleware(['auth', 'vendor.account', 'vendor.verification.complete', 'vendor.onboarding.complete'])->prefix('vendor')->name('vendor.')->group(function () {
     Route::post('/profile-photo', [ProductController::class, 'updateVendorProfilePhoto'])->name('profile-photo.update');
 });

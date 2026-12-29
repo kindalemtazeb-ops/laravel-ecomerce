@@ -16,9 +16,28 @@ class EnsureVendorAccount
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (Auth::user()?->role !== 'vendor') {
+        $user = Auth::user();
+
+        if (! $user) {
+            return redirect()->route('login')->with('error', __('Please login to continue.'));
+        }
+
+        if ($user->isAdmin()) {
+            if ($request->expectsJson()) {
+                abort(403);
+            }
+
+            return redirect()->route('admin.dashboard')
+                ->with('error', __('This section is for vendors only.'));
+        }
+
+        if ($user->role !== 'vendor') {
+            if ($request->expectsJson()) {
+                abort(403);
+            }
+
             return redirect()->route('dashboard')
-                ->with('error', 'Only vendor accounts can access verification.');
+                ->with('error', __('This section is for vendors only.'));
         }
 
         return $next($request);
