@@ -1120,5 +1120,12 @@
     "Submit review request": "የግምገማ ጥያቄ አስገባ",
     "Appeal submitted": "ይግባኝ ገብቷል",
     "Your review request was submitted and is awaiting admin review.": "የግምገማ ጥያቄዎ ገብቷል እና የአስተዳዳሪ ግምገማ በመጠባበቅ ላይ ነው።",
-    "Your review request has been submitted to admin.": "የግምገማ ጥያቄዎ ለአስተዳዳሪው ቀርቧል።"
+    "Your review request has been submitted to admin.": "የግምገማ ጥያቄዎ ለአስተዳዳሪው ቀርቧል።",
+    "Payment reference (optional)": "የክፍያ ማጣቀሻ (አማራጭ)",
+    "Upload updated payment proof (JPG, PNG, WEBP, PDF, max 5 MB)": "የታደሰ የክፍያ ማስረጃ ይስቀሉ (JPG, PNG, WEBP, PDF, ከፍተኛ 5 MB)",
+    "Upload your updated Telebirr, CBE Birr, or bank payment proof so admin can verify and restore your store.": "አስተዳዳሪው አረጋግጦ መደብርዎን እንዲመልስ የታደሰውን የቴሌብር፣ ሲቢኢ ብር ወይም የባንክ ክፍያ ማስረጃ ይስቀሉ።",
+    "Appeal / Proof submitted": "ይግባኝ / ማስረጃ ገብቷል",
+    "Updated payment proof submitted.": "የታደሰ የክፍያ ማስረጃ ገብቷል።",
+    "Open proof file": "የማስረጃ ፋይሉን ክፈት",
+    "Audit history": "የኦዲት ታሪክ"
 }

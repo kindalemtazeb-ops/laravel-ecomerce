@@ -54,6 +54,7 @@ const renewForm = useForm({
 });
 const appealForm = useForm({
     appeal_note: props.vendor?.appeal?.note ?? '',
+    appeal_reference: props.vendor?.appeal?.reference ?? '',
     appeal_proof: null,
 });
 
@@ -150,13 +151,46 @@ function submitAppeal() {
                     {{ labels.appealTitle }}
                 </h2>
                 <p class="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
-                    {{ labels.appealHint }}
+                    {{ vendor.resolutionType === 'payment' ? labels.appealPaymentHint : labels.appealHint }}
                 </p>
                 <p v-if="vendor.appeal?.submittedAt" class="mt-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
                     {{ labels.appealSubmittedNote }} ({{ vendor.appeal.submittedAt }})
                 </p>
                 <form class="mt-3 grid gap-3 sm:grid-cols-2" enctype="multipart/form-data" @submit.prevent="submitAppeal">
-                    <label class="grid gap-1 text-xs font-bold text-slate-700 sm:col-span-2 dark:text-slate-200">
+                    <template v-if="vendor.resolutionType === 'payment'">
+                        <label class="grid gap-1 text-xs font-bold text-slate-700 dark:text-slate-200">
+                            {{ labels.appealProofLabel }}
+                            <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp,application/pdf"
+                                required
+                                class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-600 dark:bg-slate-800"
+                                @change="appealForm.appeal_proof = $event.target.files?.[0] ?? null"
+                            >
+                            <span v-if="appealForm.errors.appeal_proof" class="text-rose-700 dark:text-rose-400">{{ appealForm.errors.appeal_proof }}</span>
+                        </label>
+                        <label class="grid gap-1 text-xs font-bold text-slate-700 dark:text-slate-200">
+                            {{ labels.appealReferenceLabel }}
+                            <input
+                                v-model="appealForm.appeal_reference"
+                                type="text"
+                                maxlength="120"
+                                class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+                            >
+                            <span v-if="appealForm.errors.appeal_reference" class="text-rose-700 dark:text-rose-400">{{ appealForm.errors.appeal_reference }}</span>
+                        </label>
+                        <label class="grid gap-1 text-xs font-bold text-slate-700 sm:col-span-2 dark:text-slate-200">
+                            {{ labels.appealNoteLabel }}
+                            <textarea
+                                v-model="appealForm.appeal_note"
+                                rows="2"
+                                maxlength="1000"
+                                class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+                            />
+                            <span v-if="appealForm.errors.appeal_note" class="text-rose-700 dark:text-rose-400">{{ appealForm.errors.appeal_note }}</span>
+                        </label>
+                    </template>
+                    <label v-else class="grid gap-1 text-xs font-bold text-slate-700 sm:col-span-2 dark:text-slate-200">
                         {{ labels.appealNoteLabel }}
                         <textarea
                             v-model="appealForm.appeal_note"
@@ -167,17 +201,7 @@ function submitAppeal() {
                         />
                         <span v-if="appealForm.errors.appeal_note" class="text-rose-700 dark:text-rose-400">{{ appealForm.errors.appeal_note }}</span>
                     </label>
-                    <label class="grid gap-1 text-xs font-bold text-slate-700 dark:text-slate-200">
-                        {{ labels.appealProofLabel }}
-                        <input
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-600 dark:bg-slate-800"
-                            @change="appealForm.appeal_proof = $event.target.files?.[0] ?? null"
-                        >
-                        <span v-if="appealForm.errors.appeal_proof" class="text-rose-700 dark:text-rose-400">{{ appealForm.errors.appeal_proof }}</span>
-                    </label>
-                    <div class="flex items-end">
+                    <div class="flex items-end sm:col-span-2">
                         <button
                             type="submit"
                             :disabled="appealForm.processing"

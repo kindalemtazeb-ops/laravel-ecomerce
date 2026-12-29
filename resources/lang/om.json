@@ -1120,5 +1120,12 @@
     "Submit review request": "Gaaffii irra deebii ergi",
     "Appeal submitted": "Ol’iyyannoon ergameera",
     "Your review request was submitted and is awaiting admin review.": "Gaaffiin irra deebii keessan ergameera, gamaaggama bulchaa eegaa jira.",
-    "Your review request has been submitted to admin.": "Gaaffiin irra deebii keessan bulchaaf ergameera."
+    "Your review request has been submitted to admin.": "Gaaffiin irra deebii keessan bulchaaf ergameera.",
+    "Payment reference (optional)": "Wabii kaffaltii (filannoo)",
+    "Upload updated payment proof (JPG, PNG, WEBP, PDF, max 5 MB)": "Ragaa kaffaltii haaraa fe’i (JPG, PNG, WEBP, PDF, hanga 5 MB)",
+    "Upload your updated Telebirr, CBE Birr, or bank payment proof so admin can verify and restore your store.": "Bulchaan mirkaneessee suuqii keessan akka deebisu ragaa kaffaltii Telebirr, CBE Birr, ykn baankii haaraa fe’aa.",
+    "Appeal / Proof submitted": "Ol’iyyannoo / Ragaan ergameera",
+    "Updated payment proof submitted.": "Ragaan kaffaltii haaraan ergameera.",
+    "Open proof file": "Faayilii ragaa bani",
+    "Audit history": "Seenaa odiitii"
 }

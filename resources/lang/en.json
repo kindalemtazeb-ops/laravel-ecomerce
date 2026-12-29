@@ -1120,5 +1120,12 @@
     "Submit review request": "Submit review request",
     "Appeal submitted": "Appeal submitted",
     "Your review request was submitted and is awaiting admin review.": "Your review request was submitted and is awaiting admin review.",
-    "Your review request has been submitted to admin.": "Your review request has been submitted to admin."
+    "Your review request has been submitted to admin.": "Your review request has been submitted to admin.",
+    "Payment reference (optional)": "Payment reference (optional)",
+    "Upload updated payment proof (JPG, PNG, WEBP, PDF, max 5 MB)": "Upload updated payment proof (JPG, PNG, WEBP, PDF, max 5 MB)",
+    "Upload your updated Telebirr, CBE Birr, or bank payment proof so admin can verify and restore your store.": "Upload your updated Telebirr, CBE Birr, or bank payment proof so admin can verify and restore your store.",
+    "Appeal / Proof submitted": "Appeal / Proof submitted",
+    "Updated payment proof submitted.": "Updated payment proof submitted.",
+    "Open proof file": "Open proof file",
+    "Audit history": "Audit history"
 }

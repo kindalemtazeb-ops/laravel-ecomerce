@@ -25,9 +25,12 @@ class Vendor extends Model
         'status',
         'status_reason',
         'status_updated_at',
+        'resolution_type',
         'appeal_note',
+        'appeal_reference',
         'appeal_proof_path',
         'appeal_submitted_at',
+        'moderation_history',
         'subscription_status',
         'approved_at',
         'subscription_expires_at',
@@ -40,6 +43,7 @@ class Vendor extends Model
             'approved_at' => 'datetime',
             'status_updated_at' => 'datetime',
             'appeal_submitted_at' => 'datetime',
+            'moderation_history' => 'array',
             'subscription_expires_at' => 'datetime',
             'subscription_amount_etb' => 'integer',
         ];
@@ -133,6 +137,38 @@ class Vendor extends Model
         }
 
         return Storage::disk('public')->url($this->profile_photo);
+    }
+
+    public function isPaymentResolution(): bool
+    {
+        if ($this->resolution_type === 'payment') {
+            return true;
+        }
+
+        if ($this->resolution_type === 'general') {
+            return false;
+        }
+
+        $reason = (string) ($this->status_reason ?? '');
+
+        return preg_match('/\b(pay|payment|receipt|screenshot|cbe|telebirr|chapa|bank|proof|500\s*etb)\b/i', $reason) === 1;
+    }
+
+    /**
+     * @return list<array{action: string, note: ?string, timestamp: string, actor_id: ?int}>
+     */
+    public function appendModerationHistory(string $action, ?string $note = null, ?int $actorId = null): array
+    {
+        $history = is_array($this->moderation_history) ? $this->moderation_history : [];
+
+        array_unshift($history, [
+            'action' => $action,
+            'note' => $note !== null && trim($note) !== '' ? trim($note) : null,
+            'timestamp' => now()->toIso8601String(),
+            'actor_id' => $actorId,
+        ]);
+
+        return array_slice($history, 0, 20);
     }
 
     public function appealProofUrl(): ?string

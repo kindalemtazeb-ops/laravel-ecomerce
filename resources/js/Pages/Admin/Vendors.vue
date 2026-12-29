@@ -167,12 +167,12 @@ function rejectRenewal(renewal) {
                             >
                                 {{ vendor.status }}
                             </span>
-                            <div v-if="vendor.statusReason || vendor.appealSubmittedAt" class="mt-1 grid gap-0.5">
+                            <div v-if="vendor.statusReason || vendor.appealSubmittedAt || vendor.moderationHistory?.length" class="mt-1 grid gap-0.5">
                                 <span
                                     v-if="vendor.appealSubmittedAt"
                                     class="inline-flex w-fit items-center rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
                                 >
-                                    {{ $t('Appeal submitted') }}
+                                    {{ $t('Appeal / Proof submitted') }}
                                 </span>
                                 <p v-if="vendor.statusReason" class="max-w-[140px] truncate text-[11px] text-rose-700 dark:text-rose-400" :title="vendor.statusReason">
                                     {{ vendor.statusReason }}
@@ -413,19 +413,49 @@ function rejectRenewal(renewal) {
                 </div>
                 <div v-if="inspectingReasonVendor.appealSubmittedAt" class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 dark:border-indigo-800 dark:bg-indigo-950/40">
                     <p class="text-xs font-bold uppercase tracking-wide text-indigo-800 dark:text-indigo-300">
-                        {{ $t('Appeal submitted') }} · {{ inspectingReasonVendor.appealSubmittedAt }}
+                        {{ $t('Appeal / Proof submitted') }} · {{ inspectingReasonVendor.appealSubmittedAt }}
+                    </p>
+                    <p v-if="inspectingReasonVendor.appealReference" class="mt-1 font-mono text-xs font-semibold text-slate-800 dark:text-slate-200">
+                        {{ $t('Payment reference (optional)') }}: {{ inspectingReasonVendor.appealReference }}
                     </p>
                     <p v-if="inspectingReasonVendor.appealNote" class="mt-1 whitespace-pre-line text-xs text-slate-800 dark:text-slate-200">
                         {{ inspectingReasonVendor.appealNote }}
                     </p>
-                    <button
-                        v-if="inspectingReasonVendor.appealProofUrl"
-                        type="button"
-                        class="mt-2 inline-block text-xs font-bold text-teal-800 underline dark:text-teal-300"
-                        @click="lightboxUrl = inspectingReasonVendor.appealProofUrl"
-                    >
-                        {{ labels.viewScreenshot }}
-                    </button>
+                    <template v-if="inspectingReasonVendor.appealProofUrl">
+                        <a
+                            v-if="inspectingReasonVendor.appealProofUrl.toLowerCase().endsWith('.pdf')"
+                            :href="inspectingReasonVendor.appealProofUrl"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="mt-2 inline-block text-xs font-bold text-teal-800 underline dark:text-teal-300"
+                        >
+                            {{ $t('Open proof file') }}
+                        </a>
+                        <button
+                            v-else
+                            type="button"
+                            class="mt-2 inline-block text-xs font-bold text-teal-800 underline dark:text-teal-300"
+                            @click="lightboxUrl = inspectingReasonVendor.appealProofUrl"
+                        >
+                            {{ labels.viewScreenshot }}
+                        </button>
+                    </template>
+                </div>
+                <div v-if="inspectingReasonVendor.moderationHistory?.length" class="border-t border-slate-200 pt-3 dark:border-slate-700">
+                    <p class="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                        {{ $t('Audit history') }}
+                    </p>
+                    <ul class="mt-2 grid max-h-40 gap-1.5 overflow-y-auto text-xs">
+                        <li
+                            v-for="(entry, idx) in inspectingReasonVendor.moderationHistory"
+                            :key="idx"
+                            class="rounded-lg bg-slate-50 px-2.5 py-1.5 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                        >
+                            <span class="font-bold text-slate-900 dark:text-white">{{ entry.action }}</span>
+                            <span class="text-slate-500 dark:text-slate-400"> · {{ entry.timestamp }}</span>
+                            <span v-if="entry.note" class="mt-0.5 block">{{ entry.note }}</span>
+                        </li>
+                    </ul>
                 </div>
             </div>
         </article>

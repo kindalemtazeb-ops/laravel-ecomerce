@@ -1120,5 +1120,12 @@
     "Submit review request": "إرسال طلب المراجعة",
     "Appeal submitted": "تم تقديم الاستئناف",
     "Your review request was submitted and is awaiting admin review.": "تم إرسال طلب المراجعة وهو بانتظار مراجعة الإدارة.",
-    "Your review request has been submitted to admin.": "تم إرسال طلب المراجعة إلى الإدارة."
+    "Your review request has been submitted to admin.": "تم إرسال طلب المراجعة إلى الإدارة.",
+    "Payment reference (optional)": "مرجع الدفع (اختياري)",
+    "Upload updated payment proof (JPG, PNG, WEBP, PDF, max 5 MB)": "ارفع إثبات الدفع المحدّث (JPG, PNG, WEBP, PDF، بحد أقصى 5 MB)",
+    "Upload your updated Telebirr, CBE Birr, or bank payment proof so admin can verify and restore your store.": "ارفع إثبات دفع Telebirr أو CBE Birr أو البنك المحدّث ليتمكن المسؤول من التحقق واستعادة متجرك.",
+    "Appeal / Proof submitted": "تم تقديم الاستئناف / الإثبات",
+    "Updated payment proof submitted.": "تم إرسال إثبات الدفع المحدّث.",
+    "Open proof file": "فتح ملف الإثبات",
+    "Audit history": "سجل التدقيق"
 }

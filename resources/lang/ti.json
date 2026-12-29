@@ -1120,5 +1120,12 @@
     "Submit review request": "ሕቶ ግምገማ ስደድ",
     "Appeal submitted": "ይግባይ ቀሪቡ",
     "Your review request was submitted and is awaiting admin review.": "ሕቶ ግምገማኹም ቀሪቡ ኣሎ፡ ግምገማ ኣመሓዳሪ ይጽበ ኣሎ።",
-    "Your review request has been submitted to admin.": "ሕቶ ግምገማኹም ናብ ኣመሓዳሪ ቀሪቡ ኣሎ።"
+    "Your review request has been submitted to admin.": "ሕቶ ግምገማኹም ናብ ኣመሓዳሪ ቀሪቡ ኣሎ።",
+    "Payment reference (optional)": "መወከሲ ክፍሊት (ኣማራጺ)",
+    "Upload updated payment proof (JPG, PNG, WEBP, PDF, max 5 MB)": "ዝተሓደሰ መረዳእታ ክፍሊት ጽዓን (JPG, PNG, WEBP, PDF, ክሳብ 5 MB)",
+    "Upload your updated Telebirr, CBE Birr, or bank payment proof so admin can verify and restore your store.": "ኣመሓዳሪ ኣረጋጊጹ ድኳንኩም ክመልስ ዝተሓደሰ መረዳእታ ክፍሊት Telebirr፣ CBE Birr ወይ ባንኪ ጽዓኑ።",
+    "Appeal / Proof submitted": "ይግባይ / መረዳእታ ቀሪቡ",
+    "Updated payment proof submitted.": "ዝተሓደሰ መረዳእታ ክፍሊት ቀሪቡ።",
+    "Open proof file": "ፋይል መረዳእታ ክፈት",
+    "Audit history": "ታሪኽ ኦዲት"
 }

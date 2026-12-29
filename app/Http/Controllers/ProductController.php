@@ -130,8 +130,10 @@ class ProductController extends Controller
                 'rawStatus' => strtolower(trim((string) $vendor->status)),
                 'statusReason' => $vendor->status_reason,
                 'statusUpdatedAt' => $vendor->status_updated_at?->locale(app()->getLocale())->translatedFormat('M d, Y · H:i'),
+                'resolutionType' => $vendor->isPaymentResolution() ? 'payment' : 'general',
                 'appeal' => [
                     'note' => $vendor->appeal_note,
+                    'reference' => $vendor->appeal_reference,
                     'proofUrl' => $vendor->appealProofUrl(),
                     'submittedAt' => $vendor->appeal_submitted_at?->locale(app()->getLocale())->translatedFormat('M d, Y · H:i'),
                 ],
@@ -215,9 +217,11 @@ class ProductController extends Controller
                 'appealTitle' => __('Request review / Resubmit proof'),
                 'appealHint' => __('Explain how you resolved the issue or upload updated payment/verification proof for admin review.'),
                 'appealNoteLabel' => __('Explanation / appeal note'),
-                'appealProofLabel' => __('Updated proof image (optional, JPG/PNG/WEBP, max 4 MB)'),
+                'appealReferenceLabel' => __('Payment reference (optional)'),
+                'appealProofLabel' => __('Upload updated payment proof (JPG, PNG, WEBP, PDF, max 5 MB)'),
+                'appealPaymentHint' => __('Upload your updated Telebirr, CBE Birr, or bank payment proof so admin can verify and restore your store.'),
                 'appealSubmit' => __('Submit review request'),
-                'appealSubmittedBadge' => __('Appeal submitted'),
+                'appealSubmittedBadge' => __('Appeal / Proof submitted'),
                 'appealSubmittedNote' => __('Your review request was submitted and is awaiting admin review.'),
             ],
         ]);
@@ -237,24 +241,47 @@ class ProductController extends Controller
             return redirect()->route('vendor.dashboard');
         }
 
-        $validated = $request->validate([
-            'appeal_note' => ['required', 'string', 'max:1000'],
-            'appeal_proof' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:4096'],
-        ]);
+        $isPaymentResolution = $vendor->isPaymentResolution();
+
+        if ($isPaymentResolution) {
+            $validated = $request->validate([
+                'appeal_proof' => ['required', 'file', 'mimes:jpeg,png,jpg,webp,pdf', 'max:5120'],
+                'appeal_reference' => ['nullable', 'string', 'max:120'],
+                'appeal_note' => ['nullable', 'string', 'max:1000'],
+            ]);
+        } else {
+            $validated = $request->validate([
+                'appeal_note' => ['required', 'string', 'max:1000'],
+            ]);
+        }
 
         $proofPath = $vendor->appeal_proof_path;
 
-        if ($request->hasFile('appeal_proof')) {
+        if ($isPaymentResolution && $request->hasFile('appeal_proof')) {
             if ($proofPath && Storage::disk('public')->exists($proofPath)) {
                 Storage::disk('public')->delete($proofPath);
             }
             $proofPath = $request->file('appeal_proof')->store('vendor-appeals', 'public');
         }
 
+        $note = filled($validated['appeal_note'] ?? null)
+            ? trim((string) $validated['appeal_note'])
+            : ($isPaymentResolution ? __('Updated payment proof submitted.') : null);
+        $reference = $isPaymentResolution && filled($validated['appeal_reference'] ?? null)
+            ? trim((string) $validated['appeal_reference'])
+            : null;
+        $history = $vendor->appendModerationHistory(
+            'appeal_submitted',
+            trim(($reference ? "[{$reference}] " : '').($note ?? '')),
+            $user->id,
+        );
+
         $vendor->update([
-            'appeal_note' => trim((string) $validated['appeal_note']),
-            'appeal_proof_path' => $proofPath,
+            'appeal_note' => $note,
+            'appeal_reference' => $reference,
+            'appeal_proof_path' => $isPaymentResolution ? $proofPath : null,
             'appeal_submitted_at' => now(),
+            'moderation_history' => $history,
         ]);
 
         return redirect()->route('vendor.dashboard')
@@ -370,8 +397,10 @@ class ProductController extends Controller
                 'statusLabel' => __(ucfirst($vendor->status)),
                 'statusReason' => $vendor->status_reason,
                 'statusUpdatedAt' => $vendor->status_updated_at?->locale(app()->getLocale())->translatedFormat('M d, Y · H:i'),
+                'resolutionType' => $vendor->isPaymentResolution() ? 'payment' : 'general',
                 'appeal' => [
                     'note' => $vendor->appeal_note,
+                    'reference' => $vendor->appeal_reference,
                     'proofUrl' => $vendor->appealProofUrl(),
                     'submittedAt' => $vendor->appeal_submitted_at?->locale(app()->getLocale())->translatedFormat('M d, Y · H:i'),
                 ],

@@ -72,9 +72,21 @@ class VendorController extends Controller
                     'rawStatus' => strtolower(trim((string) $vendor->status)),
                     'statusReason' => $vendor->status_reason,
                     'statusUpdatedAt' => $vendor->status_updated_at?->locale(app()->getLocale())->translatedFormat('M d, Y · H:i'),
+                    'resolutionType' => $vendor->isPaymentResolution() ? 'payment' : 'general',
                     'appealNote' => $vendor->appeal_note,
+                    'appealReference' => $vendor->appeal_reference,
                     'appealProofUrl' => $vendor->appealProofUrl(),
                     'appealSubmittedAt' => $vendor->appeal_submitted_at?->locale(app()->getLocale())->translatedFormat('M d, Y · H:i'),
+                    'moderationHistory' => collect(is_array($vendor->moderation_history) ? $vendor->moderation_history : [])
+                        ->map(static fn (array $entry): array => [
+                            'action' => __(ucfirst(str_replace('_', ' ', (string) ($entry['action'] ?? 'update')))),
+                            'note' => $entry['note'] ?? null,
+                            'timestamp' => isset($entry['timestamp'])
+                                ? \Carbon\Carbon::parse((string) $entry['timestamp'])->locale(app()->getLocale())->translatedFormat('M d, Y · H:i')
+                                : '',
+                        ])
+                        ->values()
+                        ->all(),
                     'rawSubscriptionStatus' => strtolower((string) ($vendor->subscription_status ?: 'active')),
                     'subscriptionExpiresAt' => $vendor->subscription_expires_at?->format('Y-m-d') ?? '',
                     'subscription' => $vendor->subscriptionSummary(),
@@ -153,19 +165,30 @@ class VendorController extends Controller
     }
 
     // ነጋዴውን ማጽደቅ (Approve ማድረግ)
-    public function approve(int $id): RedirectResponse
+    public function approve(Request $request, int $id): RedirectResponse
     {
         $vendor = Vendor::findOrFail($id);
 
-        DB::transaction(function () use ($vendor) {
+        DB::transaction(function () use ($request, $vendor) {
             $now = now();
+            $wasBlocked = in_array(strtolower((string) $vendor->status), ['suspended', 'rejected'], true);
+            $auditNote = $vendor->status_reason ?: $vendor->appeal_note;
+            $history = $vendor->appendModerationHistory(
+                $wasBlocked ? 'restored' : 'approved',
+                $auditNote,
+                $request->user()?->id,
+            );
+
             $vendor->update([
                 'status' => 'approved',
                 'status_reason' => null,
                 'status_updated_at' => $now,
+                'resolution_type' => null,
                 'appeal_note' => null,
+                'appeal_reference' => null,
                 'appeal_proof_path' => null,
                 'appeal_submitted_at' => null,
+                'moderation_history' => $history,
                 'subscription_status' => 'active',
                 'approved_at' => $vendor->approved_at ?? $now,
                 'subscription_expires_at' => $vendor->subscription_expires_at && $vendor->subscription_expires_at->isFuture()
@@ -185,14 +208,21 @@ class VendorController extends Controller
     {
         $validated = $request->validate([
             'reason' => ['nullable', 'string', 'max:500'],
+            'resolution_type' => ['nullable', 'string', 'in:payment,general'],
         ]);
 
-        DB::transaction(function () use ($vendor, $validated): void {
+        DB::transaction(function () use ($request, $vendor, $validated): void {
             $reason = filled($validated['reason'] ?? null) ? trim((string) $validated['reason']) : null;
+            $resolutionType = $validated['resolution_type']
+                ?? (preg_match('/\b(pay|payment|receipt|screenshot|cbe|telebirr|chapa|bank|proof|500\s*etb)\b/i', (string) $reason) === 1 ? 'payment' : 'general');
+            $history = $vendor->appendModerationHistory('rejected', $reason, $request->user()?->id);
+
             $vendor->update([
                 'status' => 'rejected',
                 'status_reason' => $reason,
                 'status_updated_at' => now(),
+                'resolution_type' => $resolutionType,
+                'moderation_history' => $history,
             ]);
             $vendor->user?->update([
                 'status' => 'rejected',
@@ -206,14 +236,21 @@ class VendorController extends Controller
     {
         $validated = $request->validate([
             'reason' => ['nullable', 'string', 'max:500'],
+            'resolution_type' => ['nullable', 'string', 'in:payment,general'],
         ]);
 
-        DB::transaction(function () use ($vendor, $validated): void {
+        DB::transaction(function () use ($request, $vendor, $validated): void {
             $reason = filled($validated['reason'] ?? null) ? trim((string) $validated['reason']) : null;
+            $resolutionType = $validated['resolution_type']
+                ?? (preg_match('/\b(pay|payment|receipt|screenshot|cbe|telebirr|chapa|bank|proof|500\s*etb)\b/i', (string) $reason) === 1 ? 'payment' : 'general');
+            $history = $vendor->appendModerationHistory('suspended', $reason, $request->user()?->id);
+
             $vendor->update([
                 'status' => 'suspended',
                 'status_reason' => $reason,
                 'status_updated_at' => now(),
+                'resolution_type' => $resolutionType,
+                'moderation_history' => $history,
             ]);
             $vendor->user?->update([
                 'status' => 'suspended',
