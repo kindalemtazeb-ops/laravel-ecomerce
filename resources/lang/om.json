@@ -1105,5 +1105,12 @@
     "Your vendor application was rejected.": "Iyyanni daldalaa keessanii kufaa ta’eera.",
     "Admin note": "Yaadannoo bulchaa",
     "Plan / Access": "Karoora / Hayyama",
-    "Please sign in to open this workspace in a new tab or window.": "Bakka hojii kana tab ykn foddaa haaraa keessatti banuuf maaloo seenaa."
+    "Please sign in to open this workspace in a new tab or window.": "Bakka hojii kana tab ykn foddaa haaraa keessatti banuuf maaloo seenaa.",
+    "Carrier": "Geejjiba",
+    "Carrier tracking code": "Koodii hordoffii geejjibaa",
+    "Delivered — Tracking code expired / completed": "Ga’eera — Koodiin hordoffii xumurameera",
+    "Delivered on": "Guyyaa ga’e",
+    "No specific reason was provided. Contact support for details.": "Sababni addaa hin kennamne. Odeeffannoo dabalataaf deeggarsa quunnamaa.",
+    "Updated on": "Guyyaa haaromfame",
+    "View reason": "Sababa ilaali"
 }

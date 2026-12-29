@@ -28,12 +28,16 @@ class Order extends Model
         'tracking_number',
         'delivery_status',
         'current_location',
+        'carrier_name',
+        'carrier_tracking_code',
+        'delivered_at',
     ];
 
     protected function casts(): array
     {
         return [
             'payment_reviewed_at' => 'datetime',
+            'delivered_at' => 'datetime',
         ];
     }
 

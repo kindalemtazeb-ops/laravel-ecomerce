@@ -1105,5 +1105,12 @@
     "Your vendor application was rejected.": "የነጋዴ ማመልከቻዎ ተቀባይነት አላገኘም።",
     "Admin note": "የአስተዳዳሪ ማስታወሻ",
     "Plan / Access": "ዕቅድ / መዳረሻ",
-    "Please sign in to open this workspace in a new tab or window.": "ይህንን የስራ ቦታ በአዲስ ትር ወይም መስኮት ለመክፈት እባክዎ ይግቡ።"
+    "Please sign in to open this workspace in a new tab or window.": "ይህንን የስራ ቦታ በአዲስ ትር ወይም መስኮት ለመክፈት እባክዎ ይግቡ።",
+    "Carrier": "አጓጓዥ",
+    "Carrier tracking code": "የአጓጓዥ መከታተያ ኮድ",
+    "Delivered — Tracking code expired / completed": "ደርሷል — የመከታተያ ኮዱ ተጠናቋል / አልቋል",
+    "Delivered on": "የደረሰበት ቀን",
+    "No specific reason was provided. Contact support for details.": "የተወሰነ ምክንያት አልተሰጠም። ለዝርዝሮች ድጋፍን ያግኙ።",
+    "Updated on": "የተዘመነበት ቀን",
+    "View reason": "ምክንያቱን ይመልከቱ"
 }

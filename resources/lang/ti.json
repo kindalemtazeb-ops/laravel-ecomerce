@@ -1105,5 +1105,12 @@
     "Your vendor application was rejected.": "ናይ ነጋዳይ መመልከቲኹም ተነጺጉ።",
     "Admin note": "መዘኻኸሪ ኣመሓዳሪ",
     "Plan / Access": "መደብ / ፍቓድ",
-    "Please sign in to open this workspace in a new tab or window.": "ነዚ መስርሒ ቦታ ኣብ ሓድሽ ታብ ወይ መስኮት ንምኽፋት በጃኹም እተዉ።"
+    "Please sign in to open this workspace in a new tab or window.": "ነዚ መስርሒ ቦታ ኣብ ሓድሽ ታብ ወይ መስኮት ንምኽፋት በጃኹም እተዉ።",
+    "Carrier": "መጓዓዝያ",
+    "Carrier tracking code": "ናይ መጓዓዝያ መከታተሊ ኮድ",
+    "Delivered — Tracking code expired / completed": "ተረኪቡ — ናይ መከታተሊ ኮድ ተዛዚሙ / ኣብቂዑ",
+    "Delivered on": "ዝበጽሓሉ ዕለት",
+    "No specific reason was provided. Contact support for details.": "ዝተፈለየ ምኽንያት ኣይተዋህበን። ንዝርዝር ሓበሬታ ደገፍ ተወከሱ።",
+    "Updated on": "ዝተሓደሰሉ ዕለት",
+    "View reason": "ምኽንያት ርኣዩ"
 }

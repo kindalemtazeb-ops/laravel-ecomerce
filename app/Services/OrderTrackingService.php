@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\OrderTrackingEvent;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class OrderTrackingService
 {
@@ -25,18 +26,43 @@ class OrderTrackingService
         string $location,
         ?string $description,
         User $updatedBy,
+        ?string $carrierName = null,
+        ?string $carrierTrackingCode = null,
     ): OrderTrackingEvent {
-        return DB::transaction(function () use ($order, $status, $location, $description, $updatedBy): OrderTrackingEvent {
+        return DB::transaction(function () use (
+            $order,
+            $status,
+            $location,
+            $description,
+            $updatedBy,
+            $carrierName,
+            $carrierTrackingCode,
+        ): OrderTrackingEvent {
             $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
 
-            $lockedOrder->update([
+            $updates = [
                 'delivery_status' => $status,
-                'current_location' => $location,
-            ]);
+                'current_location' => trim($location),
+                'delivered_at' => strtolower(trim($status)) === 'delivered'
+                    ? ($lockedOrder->delivered_at ?? now())
+                    : null,
+            ];
+
+            if ($carrierName !== null) {
+                $trimmedCarrier = trim($carrierName);
+                $updates['carrier_name'] = $trimmedCarrier !== '' ? $trimmedCarrier : null;
+            }
+
+            if ($carrierTrackingCode !== null) {
+                $trimmedCode = trim($carrierTrackingCode);
+                $updates['carrier_tracking_code'] = $trimmedCode !== '' ? Str::upper($trimmedCode) : null;
+            }
+
+            $lockedOrder->update($updates);
 
             return $lockedOrder->trackingEvents()->create([
                 'status' => $status,
-                'location' => $location,
+                'location' => trim($location),
                 'description' => $description,
                 'updated_by' => $updatedBy->id,
             ]);

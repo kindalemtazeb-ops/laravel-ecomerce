@@ -78,12 +78,12 @@ function searchOrder() {
                     id="tracking_number"
                     v-model="form.tracking_number"
                     type="text"
-                    placeholder="HC-2026-ABC123"
-                    maxlength="14"
+                    placeholder="HC-2026-ABC123 / ET-POST-..."
+                    maxlength="120"
                     autocomplete="off"
                     required
-                    class="w-full rounded-xl border px-4 py-3 font-mono uppercase tracking-wide text-slate-900 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/20"
-                    :class="form.errors.tracking_number ? 'border-rose-300' : 'border-slate-300'"
+                    class="w-full rounded-xl border px-4 py-3 font-mono uppercase tracking-wide text-slate-900 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/20 dark:bg-slate-800 dark:text-white"
+                    :class="form.errors.tracking_number ? 'border-rose-300 dark:border-rose-700' : 'border-slate-300 dark:border-slate-600'"
                     :aria-invalid="Boolean(form.errors.tracking_number)"
                     aria-describedby="tracking-number-error"
                 >
@@ -115,11 +115,24 @@ function searchOrder() {
 
         <section v-if="order" class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(18rem,0.85fr)]">
             <div class="grid content-start gap-6">
-                <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 dark:border-slate-700 dark:bg-slate-900">
+                    <div
+                        v-if="order.isDelivered"
+                        class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"
+                        role="status"
+                    >
+                        <p class="text-sm font-black">
+                            ✓ {{ $t('Delivered — Tracking code expired / completed') }}
+                        </p>
+                        <p class="mt-1 text-xs">
+                            {{ $t('Delivered on') }} <strong>{{ order.deliveredAt || order.updatedAt }}</strong>
+                            <span v-if="order.currentLocation"> · {{ order.currentLocation }}</span>
+                        </p>
+                    </div>
                     <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                         <div>
-                            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">{{ labels.trackingNumber }}</p>
-                            <p class="mt-1 break-all font-mono text-xl font-black text-slate-950">{{ order.trackingNumber }}</p>
+                            <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ labels.trackingNumber }}</p>
+                            <p class="mt-1 break-all font-mono text-xl font-black text-slate-950 dark:text-white">{{ order.trackingNumber }}</p>
                         </div>
                         <span
                             class="inline-flex w-fit rounded-full px-3 py-1 text-sm font-bold ring-1 ring-inset"
@@ -128,14 +141,22 @@ function searchOrder() {
                             {{ order.status }}
                         </span>
                     </div>
-                    <dl class="mt-6 grid gap-4 border-t border-slate-100 pt-5 sm:grid-cols-2">
+                    <dl class="mt-6 grid gap-4 border-t border-slate-100 pt-5 sm:grid-cols-2 dark:border-slate-800">
                         <div>
-                            <dt class="text-xs font-bold uppercase tracking-wider text-slate-500">{{ labels.currentLocation }}</dt>
-                            <dd class="mt-1 font-semibold text-slate-900">{{ order.currentLocation }}</dd>
+                            <dt class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ labels.currentLocation }}</dt>
+                            <dd class="mt-1 font-semibold text-slate-900 dark:text-slate-100">{{ order.currentLocation }}</dd>
                         </div>
                         <div>
-                            <dt class="text-xs font-bold uppercase tracking-wider text-slate-500">{{ labels.lastUpdated }}</dt>
-                            <dd class="mt-1 font-semibold text-slate-900">{{ order.updatedAt }}</dd>
+                            <dt class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ labels.lastUpdated }}</dt>
+                            <dd class="mt-1 font-semibold text-slate-900 dark:text-slate-100">{{ order.updatedAt }}</dd>
+                        </div>
+                        <div v-if="order.carrierName">
+                            <dt class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ $t('Carrier') }}</dt>
+                            <dd class="mt-1 font-semibold text-slate-900 dark:text-slate-100">{{ order.carrierName }}</dd>
+                        </div>
+                        <div v-if="order.carrierTrackingCode">
+                            <dt class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ $t('Carrier tracking code') }}</dt>
+                            <dd class="mt-1 font-mono font-semibold text-slate-900 dark:text-slate-100">{{ order.carrierTrackingCode }}</dd>
                         </div>
                     </dl>
                 </article>

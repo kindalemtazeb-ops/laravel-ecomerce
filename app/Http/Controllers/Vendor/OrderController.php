@@ -47,6 +47,8 @@ class OrderController extends Controller
                 'paymentRejectionReason' => $order->payment_rejection_reason,
                 'deliveryStatus' => $order->delivery_status,
                 'currentLocation' => $order->current_location,
+                'carrierName' => $order->carrier_name,
+                'carrierTrackingCode' => $order->carrier_tracking_code,
                 'shippingAddress' => $order->shipping_address,
                 'phone' => $order->phone,
                 'trackingUrl' => route('track-order.index', ['tracking_number' => $order->tracking_number]),
@@ -132,6 +134,8 @@ class OrderController extends Controller
         $validated = $request->validate([
             'delivery_status' => ['required', 'string', Rule::in(OrderTrackingService::STATUSES)],
             'location' => ['required', 'string', 'max:255'],
+            'carrier_name' => ['nullable', 'string', 'max:120'],
+            'carrier_tracking_code' => ['nullable', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:1000'],
         ]);
 
@@ -141,6 +145,8 @@ class OrderController extends Controller
             $validated['location'],
             $validated['description'] ?? null,
             $request->user(),
+            $validated['carrier_name'] ?? null,
+            $validated['carrier_tracking_code'] ?? null,
         );
 
         return redirect()->route('vendor.orders.index')->with('success', __('Tracking update saved.'));

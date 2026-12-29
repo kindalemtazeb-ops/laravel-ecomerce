@@ -1105,5 +1105,12 @@
     "Your vendor application was rejected.": "تم رفض طلب البائع الخاص بك.",
     "Admin note": "ملاحظة الإدارة",
     "Plan / Access": "الخطة / الصلاحية",
-    "Please sign in to open this workspace in a new tab or window.": "يرجى تسجيل الدخول لفتح مساحة العمل هذه في علامة تبويب أو نافذة جديدة."
+    "Please sign in to open this workspace in a new tab or window.": "يرجى تسجيل الدخول لفتح مساحة العمل هذه في علامة تبويب أو نافذة جديدة.",
+    "Carrier": "الناقل",
+    "Carrier tracking code": "رمز تتبع الناقل",
+    "Delivered — Tracking code expired / completed": "تم التسليم — انتهت صلاحية رمز التتبع / اكتمل",
+    "Delivered on": "تاريخ التسليم",
+    "No specific reason was provided. Contact support for details.": "لم يتم تقديم سبب محدد. تواصل مع الدعم لمزيد من التفاصيل.",
+    "Updated on": "تم التحديث في",
+    "View reason": "عرض السبب"
 }

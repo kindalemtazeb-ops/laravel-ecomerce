@@ -61,6 +61,8 @@ const trackingForms = Object.fromEntries(props.orders.data.map((order) => [
     useForm({
         delivery_status: order.deliveryStatus,
         location: order.currentLocation ?? '',
+        carrier_name: order.carrierName ?? '',
+        carrier_tracking_code: order.carrierTrackingCode ?? '',
         description: '',
     }),
 ]));
@@ -332,23 +334,41 @@ function deleteOrder(order) {
                     </form>
                 </div>
 
-                <form class="grid content-start gap-3 rounded-xl border border-slate-200 p-4" @submit.prevent="saveTracking(order)">
+                <form class="grid content-start gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700" @submit.prevent="saveTracking(order)">
                     <div>
-                        <p class="text-xs font-bold text-slate-500">{{ labels.deliveryStatus }}</p>
-                        <p class="font-bold text-teal-900">{{ order.deliveryStatus }} · {{ order.currentLocation }}</p>
+                        <p class="text-xs font-bold text-slate-500 dark:text-slate-400">{{ labels.deliveryStatus }}</p>
+                        <p class="font-bold text-teal-900 dark:text-teal-300">{{ order.deliveryStatus }} · {{ order.currentLocation }}</p>
+                        <p v-if="order.carrierName || order.carrierTrackingCode" class="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
+                            {{ order.carrierName || $t('Carrier') }}<span v-if="order.carrierTrackingCode" class="font-mono"> · {{ order.carrierTrackingCode }}</span>
+                        </p>
                     </div>
-                    <label class="grid gap-1 text-xs font-bold text-slate-700">
+                    <label class="grid gap-1 text-xs font-bold text-slate-700 dark:text-slate-200">
                         {{ labels.deliveryStatus }}
-                        <select v-model="trackingForms[order.id].delivery_status" required class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                        <select v-model="trackingForms[order.id].delivery_status" required class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100">
                             <option v-for="status in deliveryStatuses" :key="status" :value="status">{{ status }}</option>
                         </select>
                         <span v-if="trackingForms[order.id].errors.delivery_status" class="font-medium text-rose-700">{{ trackingForms[order.id].errors.delivery_status }}</span>
                     </label>
-                    <label class="grid gap-1 text-xs font-bold text-slate-700">
+                    <label class="grid gap-1 text-xs font-bold text-slate-700 dark:text-slate-200">
                         {{ labels.currentLocation }}
-                        <input v-model="trackingForms[order.id].location" type="text" maxlength="255" required class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <input v-model="trackingForms[order.id].location" type="text" maxlength="255" placeholder="Addis Ababa Hub / Gondar Post Office" required class="rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100">
                         <span v-if="trackingForms[order.id].errors.location" class="font-medium text-rose-700">{{ trackingForms[order.id].errors.location }}</span>
                     </label>
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <label class="grid gap-1 text-xs font-bold text-slate-700 dark:text-slate-200">
+                            {{ $t('Carrier') }}
+                            <input v-model="trackingForms[order.id].carrier_name" type="text" maxlength="120" list="carrier-presets" placeholder="Ethiopian Postal Service / EMS" class="rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100">
+                        </label>
+                        <label class="grid gap-1 text-xs font-bold text-slate-700 dark:text-slate-200">
+                            {{ $t('Carrier tracking code') }}
+                            <input v-model="trackingForms[order.id].carrier_tracking_code" type="text" maxlength="120" placeholder="ET-POST-..." class="rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm uppercase dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100">
+                        </label>
+                    </div>
+                    <datalist id="carrier-presets">
+                        <option value="Ethiopian Postal Service" />
+                        <option value="EMS" />
+                        <option value="Courier" />
+                    </datalist>
                     <label class="grid gap-1 text-xs font-bold text-slate-700">
                         {{ labels.note }}
                         <textarea v-model="trackingForms[order.id].description" rows="2" maxlength="1000" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />

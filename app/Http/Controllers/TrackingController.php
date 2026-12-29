@@ -19,11 +19,14 @@ class TrackingController extends Controller
 
         if ($request->query('tracking_number') !== null) {
             $validated = $request->validate([
-                'tracking_number' => ['required', 'string', 'regex:/^HC-\d{4}-[A-Z0-9]{6}$/i'],
+                'tracking_number' => ['required', 'string', 'min:3', 'max:120'],
             ]);
-            $trackingNumber = Str::upper($validated['tracking_number']);
+            $trackingNumber = Str::upper(trim((string) $validated['tracking_number']));
             $order = Order::query()
-                ->where('tracking_number', $trackingNumber)
+                ->where(function ($query) use ($trackingNumber): void {
+                    $query->whereRaw('UPPER(tracking_number) = ?', [$trackingNumber])
+                        ->orWhereRaw('UPPER(carrier_tracking_code) = ?', [$trackingNumber]);
+                })
                 ->with([
                     'items.product:id,vendor_id,name',
                     'items.product.vendor:id,shop_name',
@@ -32,11 +35,20 @@ class TrackingController extends Controller
                 ->first();
         }
 
+        $isDelivered = $order !== null && strtolower((string) $order->delivery_status) === 'delivered';
+        $deliveredAt = $isDelivered
+            ? ($order->delivered_at ?? $order->updated_at)?->locale(app()->getLocale())->translatedFormat('M d, Y · H:i')
+            : null;
+
         $orderDetails = $order ? [
             'trackingNumber' => $order->tracking_number,
             'statusKey' => $order->delivery_status,
             'status' => __($order->delivery_status),
             'currentLocation' => $order->current_location,
+            'carrierName' => $order->carrier_name,
+            'carrierTrackingCode' => $order->carrier_tracking_code,
+            'isDelivered' => $isDelivered,
+            'deliveredAt' => $deliveredAt,
             'updatedAt' => $order->updated_at->locale(app()->getLocale())->translatedFormat('M d, Y · H:i'),
             'total' => (float) $order->total_price,
             'items' => $order->items->map(static fn (OrderItem $item): array => [

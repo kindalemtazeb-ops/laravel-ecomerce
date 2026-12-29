@@ -1105,5 +1105,12 @@
     "Your vendor application was rejected.": "Your vendor application was rejected.",
     "Admin note": "Admin note",
     "Plan / Access": "Plan / Access",
-    "Please sign in to open this workspace in a new tab or window.": "Please sign in to open this workspace in a new tab or window."
+    "Please sign in to open this workspace in a new tab or window.": "Please sign in to open this workspace in a new tab or window.",
+    "Carrier": "Carrier",
+    "Carrier tracking code": "Carrier tracking code",
+    "Delivered — Tracking code expired / completed": "Delivered — Tracking code expired / completed",
+    "Delivered on": "Delivered on",
+    "No specific reason was provided. Contact support for details.": "No specific reason was provided. Contact support for details.",
+    "Updated on": "Updated on",
+    "View reason": "View reason"
 }
