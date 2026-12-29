@@ -24,6 +24,10 @@ class Vendor extends Model
         'verification_method',
         'status',
         'status_reason',
+        'status_updated_at',
+        'appeal_note',
+        'appeal_proof_path',
+        'appeal_submitted_at',
         'subscription_status',
         'approved_at',
         'subscription_expires_at',
@@ -34,6 +38,8 @@ class Vendor extends Model
     {
         return [
             'approved_at' => 'datetime',
+            'status_updated_at' => 'datetime',
+            'appeal_submitted_at' => 'datetime',
             'subscription_expires_at' => 'datetime',
             'subscription_amount_etb' => 'integer',
         ];
@@ -127,6 +133,15 @@ class Vendor extends Model
         }
 
         return Storage::disk('public')->url($this->profile_photo);
+    }
+
+    public function appealProofUrl(): ?string
+    {
+        if (! $this->appeal_proof_path) {
+            return null;
+        }
+
+        return Storage::disk('public')->url($this->appeal_proof_path);
     }
 
     public function user(): BelongsTo

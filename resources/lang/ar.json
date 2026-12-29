@@ -1112,5 +1112,13 @@
     "Delivered on": "تاريخ التسليم",
     "No specific reason was provided. Contact support for details.": "لم يتم تقديم سبب محدد. تواصل مع الدعم لمزيد من التفاصيل.",
     "Updated on": "تم التحديث في",
-    "View reason": "عرض السبب"
+    "View reason": "عرض السبب",
+    "Request review / Resubmit proof": "طلب مراجعة / إعادة إرسال الإثبات",
+    "Explain how you resolved the issue or upload updated payment/verification proof for admin review.": "اشرح كيف قمت بحل المشكلة أو ارفع إثبات الدفع/التحقق المحدّث لمراجعة الإدارة.",
+    "Explanation / appeal note": "توضيح / ملاحظة الاستئناف",
+    "Updated proof image (optional, JPG/PNG/WEBP, max 4 MB)": "صورة إثبات محدّثة (اختياري، JPG/PNG/WEBP، بحد أقصى 4 MB)",
+    "Submit review request": "إرسال طلب المراجعة",
+    "Appeal submitted": "تم تقديم الاستئناف",
+    "Your review request was submitted and is awaiting admin review.": "تم إرسال طلب المراجعة وهو بانتظار مراجعة الإدارة.",
+    "Your review request has been submitted to admin.": "تم إرسال طلب المراجعة إلى الإدارة."
 }

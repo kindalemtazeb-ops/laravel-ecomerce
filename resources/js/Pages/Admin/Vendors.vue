@@ -21,6 +21,7 @@ const props = defineProps({
 });
 
 const lightboxUrl = ref(null);
+const inspectingReasonVendor = ref(null);
 const rejectionReasons = ref({});
 const editingVendor = ref(null);
 const editVendorForm = useForm({
@@ -166,8 +167,26 @@ function rejectRenewal(renewal) {
                             >
                                 {{ vendor.status }}
                             </span>
-                            <p v-if="vendor.statusReason" class="mt-1 max-w-[130px] truncate text-[11px] text-rose-700 dark:text-rose-400" :title="vendor.statusReason">
-                                {{ vendor.statusReason }}
+                            <div v-if="vendor.statusReason || vendor.appealSubmittedAt" class="mt-1 grid gap-0.5">
+                                <span
+                                    v-if="vendor.appealSubmittedAt"
+                                    class="inline-flex w-fit items-center rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
+                                >
+                                    {{ $t('Appeal submitted') }}
+                                </span>
+                                <p v-if="vendor.statusReason" class="max-w-[140px] truncate text-[11px] text-rose-700 dark:text-rose-400" :title="vendor.statusReason">
+                                    {{ vendor.statusReason }}
+                                </p>
+                                <button
+                                    type="button"
+                                    class="w-fit text-[11px] font-bold text-teal-800 underline hover:text-teal-950 dark:text-teal-300"
+                                    @click="inspectingReasonVendor = vendor"
+                                >
+                                    {{ $t('View reason') }}
+                                </button>
+                            </div>
+                            <p v-if="vendor.statusUpdatedAt" class="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                                {{ vendor.statusUpdatedAt }}
                             </p>
                         </td>
                         <td class="min-w-[150px] px-2.5 py-2.5 text-xs leading-snug">
@@ -356,6 +375,59 @@ function rejectRenewal(renewal) {
                     </button>
                 </div>
             </form>
+        </article>
+    </div>
+
+    <div
+        v-if="inspectingReasonVendor"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+        role="dialog"
+        aria-modal="true"
+        @click.self="inspectingReasonVendor = null"
+    >
+        <article class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+            <header class="mb-3 flex items-center justify-between border-b border-slate-200 pb-2.5 dark:border-slate-700">
+                <div class="flex items-center gap-2">
+                    <h2 class="text-base font-black text-slate-950 dark:text-white">
+                        {{ inspectingReasonVendor.shopName }}
+                    </h2>
+                    <span class="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
+                        {{ inspectingReasonVendor.status }}
+                    </span>
+                </div>
+                <button type="button" class="text-xs font-bold text-slate-600 hover:text-slate-900 dark:text-slate-300" @click="inspectingReasonVendor = null">
+                    {{ labels.cancel || $t('Close') }}
+                </button>
+            </header>
+            <div class="grid gap-3 text-sm">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                        {{ $t('Admin note') }}
+                    </p>
+                    <p class="mt-1 whitespace-pre-line text-slate-800 dark:text-slate-200">
+                        {{ inspectingReasonVendor.statusReason || $t('No specific reason was provided. Contact support for details.') }}
+                    </p>
+                    <p v-if="inspectingReasonVendor.statusUpdatedAt" class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                        {{ $t('Updated on') }}: {{ inspectingReasonVendor.statusUpdatedAt }}
+                    </p>
+                </div>
+                <div v-if="inspectingReasonVendor.appealSubmittedAt" class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 dark:border-indigo-800 dark:bg-indigo-950/40">
+                    <p class="text-xs font-bold uppercase tracking-wide text-indigo-800 dark:text-indigo-300">
+                        {{ $t('Appeal submitted') }} · {{ inspectingReasonVendor.appealSubmittedAt }}
+                    </p>
+                    <p v-if="inspectingReasonVendor.appealNote" class="mt-1 whitespace-pre-line text-xs text-slate-800 dark:text-slate-200">
+                        {{ inspectingReasonVendor.appealNote }}
+                    </p>
+                    <button
+                        v-if="inspectingReasonVendor.appealProofUrl"
+                        type="button"
+                        class="mt-2 inline-block text-xs font-bold text-teal-800 underline dark:text-teal-300"
+                        @click="lightboxUrl = inspectingReasonVendor.appealProofUrl"
+                    >
+                        {{ labels.viewScreenshot }}
+                    </button>
+                </div>
+            </div>
         </article>
     </div>
 

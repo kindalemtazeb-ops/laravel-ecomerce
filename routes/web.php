@@ -249,6 +249,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 Route::middleware(['auth', 'vendor.account', 'vendor.verification.complete', 'vendor.onboarding.complete'])->prefix('vendor')->name('vendor.')->group(function () {
     Route::get('/dashboard', [ProductController::class, 'vendorDashboard'])->name('dashboard');
     Route::post('/subscription/renew', [ProductController::class, 'renewSubscription'])->name('subscription.renew');
+    Route::post('/appeal', [ProductController::class, 'submitAppeal'])->name('appeal.submit');
 
     Route::get('/products', function (Request $request) {
         if ($request->user()->role !== 'vendor') {

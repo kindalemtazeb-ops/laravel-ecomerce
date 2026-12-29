@@ -26,6 +26,10 @@ const props = defineProps({
         type: String,
         required: true,
     },
+    appealUrl: {
+        type: String,
+        default: '/vendor/appeal',
+    },
     profilePhotoUrl: {
         type: String,
         required: true,
@@ -48,6 +52,10 @@ const renewForm = useForm({
     payment_reference: '',
     screenshot: null,
 });
+const appealForm = useForm({
+    appeal_note: props.vendor?.appeal?.note ?? '',
+    appeal_proof: null,
+});
 
 function uploadPhoto() {
     photoForm.post(props.profilePhotoUrl, { forceFormData: true, preserveScroll: true });
@@ -58,6 +66,14 @@ function submitRenewal() {
         forceFormData: true,
         preserveScroll: true,
         onSuccess: () => renewForm.reset('payment_reference', 'screenshot'),
+    });
+}
+
+function submitAppeal() {
+    appealForm.post(props.appealUrl, {
+        forceFormData: true,
+        preserveScroll: true,
+        onSuccess: () => appealForm.reset('appeal_proof'),
     });
 }
 </script>
@@ -106,15 +122,72 @@ function submitRenewal() {
 
         <div
             v-if="vendor.rawStatus === 'suspended' || vendor.rawStatus === 'rejected'"
-            class="grid gap-1.5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-200"
+            class="grid gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-200"
             role="alert"
         >
-            <p class="font-bold">
-                {{ vendor.rawStatus === 'suspended' ? labels.suspendedNotice : labels.rejectedNotice }}
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="font-bold">
+                    {{ vendor.rawStatus === 'suspended' ? labels.suspendedNotice : labels.rejectedNotice }}
+                </p>
+                <div class="flex items-center gap-2">
+                    <span
+                        v-if="vendor.appeal?.submittedAt"
+                        class="rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-bold text-indigo-800 dark:bg-indigo-900/60 dark:text-indigo-200"
+                    >
+                        {{ labels.appealSubmittedBadge || $t('Appeal submitted') }}
+                    </span>
+                    <span v-if="vendor.statusUpdatedAt" class="text-[11px] font-semibold opacity-80">
+                        {{ labels.updatedOn || $t('Updated on') }}: {{ vendor.statusUpdatedAt }}
+                    </span>
+                </div>
+            </div>
+            <p class="text-xs">
+                <strong>{{ labels.adminNote }}:</strong> {{ vendor.statusReason || labels.noReasonProvided || $t('No specific reason was provided. Contact support for details.') }}
             </p>
-            <p v-if="vendor.statusReason" class="text-xs">
-                <strong>{{ labels.adminNote }}:</strong> {{ vendor.statusReason }}
-            </p>
+
+            <div class="rounded-lg border border-rose-200/80 bg-white/90 p-3 text-slate-900 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-100">
+                <h2 class="text-xs font-extrabold uppercase tracking-wide text-slate-800 dark:text-slate-200">
+                    {{ labels.appealTitle }}
+                </h2>
+                <p class="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
+                    {{ labels.appealHint }}
+                </p>
+                <p v-if="vendor.appeal?.submittedAt" class="mt-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+                    {{ labels.appealSubmittedNote }} ({{ vendor.appeal.submittedAt }})
+                </p>
+                <form class="mt-3 grid gap-3 sm:grid-cols-2" enctype="multipart/form-data" @submit.prevent="submitAppeal">
+                    <label class="grid gap-1 text-xs font-bold text-slate-700 sm:col-span-2 dark:text-slate-200">
+                        {{ labels.appealNoteLabel }}
+                        <textarea
+                            v-model="appealForm.appeal_note"
+                            rows="2"
+                            maxlength="1000"
+                            required
+                            class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+                        />
+                        <span v-if="appealForm.errors.appeal_note" class="text-rose-700 dark:text-rose-400">{{ appealForm.errors.appeal_note }}</span>
+                    </label>
+                    <label class="grid gap-1 text-xs font-bold text-slate-700 dark:text-slate-200">
+                        {{ labels.appealProofLabel }}
+                        <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-600 dark:bg-slate-800"
+                            @change="appealForm.appeal_proof = $event.target.files?.[0] ?? null"
+                        >
+                        <span v-if="appealForm.errors.appeal_proof" class="text-rose-700 dark:text-rose-400">{{ appealForm.errors.appeal_proof }}</span>
+                    </label>
+                    <div class="flex items-end">
+                        <button
+                            type="submit"
+                            :disabled="appealForm.processing"
+                            class="rounded-full bg-teal-800 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-teal-900 disabled:opacity-60"
+                        >
+                            {{ labels.appealSubmit }}
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
 
         <section class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex sm:items-center sm:justify-between dark:border-slate-700 dark:bg-slate-800">

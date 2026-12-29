@@ -1112,5 +1112,13 @@
     "Delivered on": "Guyyaa ga’e",
     "No specific reason was provided. Contact support for details.": "Sababni addaa hin kennamne. Odeeffannoo dabalataaf deeggarsa quunnamaa.",
     "Updated on": "Guyyaa haaromfame",
-    "View reason": "Sababa ilaali"
+    "View reason": "Sababa ilaali",
+    "Request review / Resubmit proof": "Irra deebii gaafadhu / Ragaa ergi",
+    "Explain how you resolved the issue or upload updated payment/verification proof for admin review.": "Rakkicha akkamitti akka furte ibsi ykn ragaa kaffaltii/mirkaneessaa haaraa bulchaaf fe’i.",
+    "Explanation / appeal note": "Ibsa / yaadannoo ol’iyyannoo",
+    "Updated proof image (optional, JPG/PNG/WEBP, max 4 MB)": "Suuraa ragaa haaraa (filannoo, JPG/PNG/WEBP, hanga 4 MB)",
+    "Submit review request": "Gaaffii irra deebii ergi",
+    "Appeal submitted": "Ol’iyyannoon ergameera",
+    "Your review request was submitted and is awaiting admin review.": "Gaaffiin irra deebii keessan ergameera, gamaaggama bulchaa eegaa jira.",
+    "Your review request has been submitted to admin.": "Gaaffiin irra deebii keessan bulchaaf ergameera."
 }

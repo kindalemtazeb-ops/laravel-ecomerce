@@ -1112,5 +1112,13 @@
     "Delivered on": "የደረሰበት ቀን",
     "No specific reason was provided. Contact support for details.": "የተወሰነ ምክንያት አልተሰጠም። ለዝርዝሮች ድጋፍን ያግኙ።",
     "Updated on": "የተዘመነበት ቀን",
-    "View reason": "ምክንያቱን ይመልከቱ"
+    "View reason": "ምክንያቱን ይመልከቱ",
+    "Request review / Resubmit proof": "ግምገማ ይጠይቁ / ማስረጃ እንደገና ያስገቡ",
+    "Explain how you resolved the issue or upload updated payment/verification proof for admin review.": "ችግሩን እንዴት እንደፈቱት ያብራሩ ወይም ለአስተዳዳሪ ግምገማ የታደሰ የክፍያ/ማረጋገጫ ማስረጃ ይስቀሉ።",
+    "Explanation / appeal note": "ማብራሪያ / የይግባኝ ማስታወሻ",
+    "Updated proof image (optional, JPG/PNG/WEBP, max 4 MB)": "የታደሰ ማስረጃ ምስል (አማራጭ፣ JPG/PNG/WEBP፣ ከፍተኛ 4 MB)",
+    "Submit review request": "የግምገማ ጥያቄ አስገባ",
+    "Appeal submitted": "ይግባኝ ገብቷል",
+    "Your review request was submitted and is awaiting admin review.": "የግምገማ ጥያቄዎ ገብቷል እና የአስተዳዳሪ ግምገማ በመጠባበቅ ላይ ነው።",
+    "Your review request has been submitted to admin.": "የግምገማ ጥያቄዎ ለአስተዳዳሪው ቀርቧል።"
 }

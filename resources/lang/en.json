@@ -1112,5 +1112,13 @@
     "Delivered on": "Delivered on",
     "No specific reason was provided. Contact support for details.": "No specific reason was provided. Contact support for details.",
     "Updated on": "Updated on",
-    "View reason": "View reason"
+    "View reason": "View reason",
+    "Request review / Resubmit proof": "Request review / Resubmit proof",
+    "Explain how you resolved the issue or upload updated payment/verification proof for admin review.": "Explain how you resolved the issue or upload updated payment/verification proof for admin review.",
+    "Explanation / appeal note": "Explanation / appeal note",
+    "Updated proof image (optional, JPG/PNG/WEBP, max 4 MB)": "Updated proof image (optional, JPG/PNG/WEBP, max 4 MB)",
+    "Submit review request": "Submit review request",
+    "Appeal submitted": "Appeal submitted",
+    "Your review request was submitted and is awaiting admin review.": "Your review request was submitted and is awaiting admin review.",
+    "Your review request has been submitted to admin.": "Your review request has been submitted to admin."
 }

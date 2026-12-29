@@ -71,6 +71,10 @@ class VendorController extends Controller
                     'status' => __(ucfirst($vendor->status)),
                     'rawStatus' => strtolower(trim((string) $vendor->status)),
                     'statusReason' => $vendor->status_reason,
+                    'statusUpdatedAt' => $vendor->status_updated_at?->locale(app()->getLocale())->translatedFormat('M d, Y · H:i'),
+                    'appealNote' => $vendor->appeal_note,
+                    'appealProofUrl' => $vendor->appealProofUrl(),
+                    'appealSubmittedAt' => $vendor->appeal_submitted_at?->locale(app()->getLocale())->translatedFormat('M d, Y · H:i'),
                     'rawSubscriptionStatus' => strtolower((string) ($vendor->subscription_status ?: 'active')),
                     'subscriptionExpiresAt' => $vendor->subscription_expires_at?->format('Y-m-d') ?? '',
                     'subscription' => $vendor->subscriptionSummary(),
@@ -158,6 +162,10 @@ class VendorController extends Controller
             $vendor->update([
                 'status' => 'approved',
                 'status_reason' => null,
+                'status_updated_at' => $now,
+                'appeal_note' => null,
+                'appeal_proof_path' => null,
+                'appeal_submitted_at' => null,
                 'subscription_status' => 'active',
                 'approved_at' => $vendor->approved_at ?? $now,
                 'subscription_expires_at' => $vendor->subscription_expires_at && $vendor->subscription_expires_at->isFuture()
@@ -184,6 +192,7 @@ class VendorController extends Controller
             $vendor->update([
                 'status' => 'rejected',
                 'status_reason' => $reason,
+                'status_updated_at' => now(),
             ]);
             $vendor->user?->update([
                 'status' => 'rejected',
@@ -204,6 +213,7 @@ class VendorController extends Controller
             $vendor->update([
                 'status' => 'suspended',
                 'status_reason' => $reason,
+                'status_updated_at' => now(),
             ]);
             $vendor->user?->update([
                 'status' => 'suspended',

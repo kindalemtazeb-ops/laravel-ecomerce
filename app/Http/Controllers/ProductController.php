@@ -129,6 +129,12 @@ class ProductController extends Controller
                 'status' => __(ucfirst($vendor->status)),
                 'rawStatus' => strtolower(trim((string) $vendor->status)),
                 'statusReason' => $vendor->status_reason,
+                'statusUpdatedAt' => $vendor->status_updated_at?->locale(app()->getLocale())->translatedFormat('M d, Y · H:i'),
+                'appeal' => [
+                    'note' => $vendor->appeal_note,
+                    'proofUrl' => $vendor->appealProofUrl(),
+                    'submittedAt' => $vendor->appeal_submitted_at?->locale(app()->getLocale())->translatedFormat('M d, Y · H:i'),
+                ],
                 'isApproved' => $vendor->status === 'approved',
                 'transactionId' => $vendor->transaction_id,
                 'profilePhoto' => $vendor->profile_photo
@@ -156,6 +162,7 @@ class ProductController extends Controller
             ],
             'paymentUrl' => route('vendor.payment'),
             'renewUrl' => route('vendor.subscription.renew'),
+            'appealUrl' => route('vendor.appeal.submit'),
             'profilePhotoUrl' => route('vendor.profile-photo.update'),
             'labels' => [
                 'pageTitle' => __('Vendor dashboard'),
@@ -203,8 +210,55 @@ class ProductController extends Controller
                 'renewScreenshot' => __('Payment screenshot (JPG, PNG, WEBP, max 4 MB)'),
                 'renewSubmit' => __('Submit renewal proof'),
                 'latestRenewal' => __('Latest renewal'),
+                'noReasonProvided' => __('No specific reason was provided. Contact support for details.'),
+                'updatedOn' => __('Updated on'),
+                'appealTitle' => __('Request review / Resubmit proof'),
+                'appealHint' => __('Explain how you resolved the issue or upload updated payment/verification proof for admin review.'),
+                'appealNoteLabel' => __('Explanation / appeal note'),
+                'appealProofLabel' => __('Updated proof image (optional, JPG/PNG/WEBP, max 4 MB)'),
+                'appealSubmit' => __('Submit review request'),
+                'appealSubmittedBadge' => __('Appeal submitted'),
+                'appealSubmittedNote' => __('Your review request was submitted and is awaiting admin review.'),
             ],
         ]);
+    }
+
+    public function submitAppeal(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        if (! $user || $user->role !== 'vendor') {
+            return redirect()->route('dashboard')->with('error', __('This section is for vendors only.'));
+        }
+
+        $vendor = Vendor::query()->where('user_id', $user->id)->firstOrFail();
+
+        if (! in_array($vendor->status, ['suspended', 'rejected'], true)) {
+            return redirect()->route('vendor.dashboard');
+        }
+
+        $validated = $request->validate([
+            'appeal_note' => ['required', 'string', 'max:1000'],
+            'appeal_proof' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:4096'],
+        ]);
+
+        $proofPath = $vendor->appeal_proof_path;
+
+        if ($request->hasFile('appeal_proof')) {
+            if ($proofPath && Storage::disk('public')->exists($proofPath)) {
+                Storage::disk('public')->delete($proofPath);
+            }
+            $proofPath = $request->file('appeal_proof')->store('vendor-appeals', 'public');
+        }
+
+        $vendor->update([
+            'appeal_note' => trim((string) $validated['appeal_note']),
+            'appeal_proof_path' => $proofPath,
+            'appeal_submitted_at' => now(),
+        ]);
+
+        return redirect()->route('vendor.dashboard')
+            ->with('success', __('Your review request has been submitted to admin.'));
     }
 
     public function renewSubscription(Request $request): RedirectResponse
@@ -315,6 +369,12 @@ class ProductController extends Controller
                 'rawStatus' => strtolower(trim((string) $vendor->status)),
                 'statusLabel' => __(ucfirst($vendor->status)),
                 'statusReason' => $vendor->status_reason,
+                'statusUpdatedAt' => $vendor->status_updated_at?->locale(app()->getLocale())->translatedFormat('M d, Y · H:i'),
+                'appeal' => [
+                    'note' => $vendor->appeal_note,
+                    'proofUrl' => $vendor->appealProofUrl(),
+                    'submittedAt' => $vendor->appeal_submitted_at?->locale(app()->getLocale())->translatedFormat('M d, Y · H:i'),
+                ],
                 'isApproved' => $vendor->status === 'approved',
                 'isActiveSubscription' => $vendor->hasActiveSubscription(),
             ],
