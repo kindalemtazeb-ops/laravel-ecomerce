@@ -1228,5 +1228,10 @@
     "to the CBE account above and upload your payment screenshot.": "إلى حساب CBE أعلاه وارفع لقطة شاشة الدفع.",
     "Your payment details are used only to verify this seller subscription:": "تُستخدم تفاصيل الدفع الخاصة بك للتحقق من اشتراك البائع هذا فقط:",
     "Vendor subscription extended.": "تم تمديد اشتراك البائع.",
-    "Plan / Price": "الخطة / السعر"
+    "Plan / Price": "الخطة / السعر",
+    "Renew Subscription": "تجديد الاشتراك",
+    "Send :amount via Telebirr (0919967772 · Kindalem Tazeb Belete), CBE Birr (1000774355654), or bank transfer and upload your payment screenshot to extend for :duration.": "أرسل :amount عبر Telebirr (0919967772 · Kindalem Tazeb Belete) أو CBE Birr (1000774355654) أو التحويل البنكي وارفع لقطة شاشة الدفع للتمديد لمدة :duration.",
+    "Successfully submitted — awaiting admin approval": "تم الإرسال بنجاح — بانتظار موافقة المشرف",
+    "Reference": "المرجع",
+    "Subscription renewals": "تجديدات الاشتراك"
 }

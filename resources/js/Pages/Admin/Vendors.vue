@@ -261,7 +261,9 @@ function rejectRenewal(renewal) {
                             <img :src="renewal.screenshotUrl" alt="Renewal proof" class="h-14 w-14 rounded-lg border border-slate-200 object-cover">
                         </button>
                         <div>
-                            <p class="font-bold text-slate-900">{{ renewal.shopName }} · {{ renewal.amountEtb }} ETB ({{ renewal.paymentMethod }})</p>
+                            <p class="font-bold text-slate-900 dark:text-white">
+                                {{ renewal.shopName }} · <span v-if="renewal.planLabel">{{ renewal.planLabel }} · </span>{{ Number(renewal.amountEtb).toLocaleString() }} ETB ({{ renewal.paymentMethod }})
+                            </p>
                             <p class="text-slate-600">{{ renewal.vendorEmail }} · Ref: {{ renewal.paymentReference || '—' }} · {{ renewal.createdAt }}</p>
                             <p class="mt-0.5 font-bold" :class="renewal.status === 'Approved' ? 'text-emerald-700' : renewal.status === 'Rejected' ? 'text-rose-700' : 'text-amber-700'">
                                 {{ renewal.status }}
@@ -274,7 +276,7 @@ function rejectRenewal(renewal) {
                     </div>
                     <div v-if="renewal.status === 'Pending'" class="flex flex-wrap items-center gap-2">
                         <button type="button" class="rounded-lg bg-emerald-700 px-3 py-1.5 font-bold text-white" @click="approveRenewal(renewal)">
-                            {{ labels.approveRenewal }}
+                            {{ labels.approveRenewal }} (+{{ renewal.planDays }}d)
                         </button>
                         <input
                             v-model="rejectionReasons[renewal.id]"

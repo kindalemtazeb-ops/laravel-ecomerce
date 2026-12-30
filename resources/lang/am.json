@@ -1228,5 +1228,10 @@
     "to the CBE account above and upload your payment screenshot.": "ወደ ላይኛው የCBE ሂሳብ ያስተላልፉ እና የክፍያ ስክሪንሾትዎን ይጫኑ።",
     "Your payment details are used only to verify this seller subscription:": "የክፍያ ዝርዝሮችዎ ይህን የሻጭ ደንበኝነት ለማረጋገጥ ብቻ ጥቅም ላይ ይውላሉ፦",
     "Vendor subscription extended.": "የሻጭ ደንበኝነት ተራዝሟል።",
-    "Plan / Price": "ዕቅድ / ዋጋ"
+    "Plan / Price": "ዕቅድ / ዋጋ",
+    "Renew Subscription": "ደንበኝነትን ያድሱ",
+    "Send :amount via Telebirr (0919967772 · Kindalem Tazeb Belete), CBE Birr (1000774355654), or bank transfer and upload your payment screenshot to extend for :duration.": "ለ :duration ለማራዘም :amount በ Telebirr (0919967772 · Kindalem Tazeb Belete)፣ በ CBE Birr (1000774355654) ወይም በባንክ ዝውውር ይላኩ እና የክፍያ ስክሪንሾትዎን ይጫኑ።",
+    "Successfully submitted — awaiting admin approval": "በተሳካ ሁኔታ ተልኳል — የአስተዳዳሪ ማረጋገጫ በመጠባበቅ ላይ",
+    "Reference": "ማጣቀሻ",
+    "Subscription renewals": "የደንበኝነት እድሳቶች"
 }

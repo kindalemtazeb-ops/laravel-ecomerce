@@ -1228,5 +1228,10 @@
     "to the CBE account above and upload your payment screenshot.": "gara herrega CBE armaan oliitti dabarsiitii suuraa kaffaltii keessanii ol-fe'aa.",
     "Your payment details are used only to verify this seller subscription:": "Odeeffannoon kaffaltii keessanii maamilummaa gurgurtaa kana mirkaneessuuf qofa oola:",
     "Vendor subscription extended.": "Maamilummaan gurgurtaa dheeressameera.",
-    "Plan / Price": "Karoora / Gatii"
+    "Plan / Price": "Karoora / Gatii",
+    "Renew Subscription": "Maamilummaa haaromsi",
+    "Send :amount via Telebirr (0919967772 · Kindalem Tazeb Belete), CBE Birr (1000774355654), or bank transfer and upload your payment screenshot to extend for :duration.": ":duration dheeressuuf :amount karaa Telebirr (0919967772 · Kindalem Tazeb Belete), CBE Birr (1000774355654) yookaan dabarsa baankiitiin ergiitii suuraa kaffaltii ol-fe'aa.",
+    "Successfully submitted — awaiting admin approval": "Milkaa'inaan ergameera — mirkaneessa bulchaa eegaa jira",
+    "Reference": "Wabii",
+    "Subscription renewals": "Haaromsa maamilummaa"
 }
