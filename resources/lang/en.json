@@ -1233,5 +1233,8 @@
     "Send :amount via Telebirr (0919967772 · Kindalem Tazeb Belete), CBE Birr (1000774355654), or bank transfer and upload your payment screenshot to extend for :duration.": "Send :amount via Telebirr (0919967772 · Kindalem Tazeb Belete), CBE Birr (1000774355654), or bank transfer and upload your payment screenshot to extend for :duration.",
     "Successfully submitted — awaiting admin approval": "Successfully submitted — awaiting admin approval",
     "Reference": "Reference",
-    "Subscription renewals": "Subscription renewals"
+    "Subscription renewals": "Subscription renewals",
+    "Pay :amount": "Pay :amount",
+    "Paid · :amount": "Paid · :amount",
+    "Select plan & pay": "Select plan & pay"
 }

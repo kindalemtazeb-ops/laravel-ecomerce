@@ -6,10 +6,21 @@
         ? 100
         : ($totalSteps > 0 ? (int) round((max($currentStep - 1, 0) / $totalSteps) * 100) : 0);
 
+    $authVendor = auth()->user()?->vendor;
+    $step3Label = __('Select plan & pay');
+    if ($authVendor) {
+        $summary = $authVendor->subscriptionSummary();
+        $amountText = $summary['formattedAmount'] ?? (number_format((int) ($summary['amountEtb'] ?? 1000)).' ETB');
+        $isPaidActive = $authVendor->status === 'approved' && ($authVendor->subscription_status === 'active' || $authVendor->hasActiveSubscription());
+        $step3Label = $isPaidActive
+            ? __('Paid · :amount', ['amount' => $amountText])
+            : __('Pay :amount', ['amount' => $amountText]);
+    }
+
     $steps = [
         ['number' => 1, 'label' => __('Create account')],
         ['number' => 2, 'label' => __('Verify security')],
-        ['number' => 3, 'label' => __('Pay 500 ETB')],
+        ['number' => 3, 'label' => $step3Label],
         ['number' => 4, 'label' => __('Admin approval')],
     ];
 @endphp

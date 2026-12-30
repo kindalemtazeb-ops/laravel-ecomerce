@@ -174,7 +174,15 @@ class ProductController extends Controller
                 'step' => __('Step :current of 4', ['current' => 4]),
                 'createAccount' => __('Create account'),
                 'verifySecurity' => __('Verify security'),
-                'paySubscription' => __('Pay 500 ETB'),
+                'paySubscription' => (function () use ($vendor): string {
+                    $summary = $vendor->subscriptionSummary();
+                    $amountText = $summary['formattedAmount'] ?? (number_format((int) ($summary['amountEtb'] ?? 1000)).' ETB');
+                    $isPaidActive = $vendor->status === 'approved' && ($vendor->subscription_status === 'active' || $vendor->hasActiveSubscription());
+
+                    return $isPaidActive
+                        ? __('Paid · :amount', ['amount' => $amountText])
+                        : __('Pay :amount', ['amount' => $amountText]);
+                })(),
                 'adminApproval' => __('Admin approval'),
                 'progress' => __(':progress% complete', ['progress' => $vendor->status === 'approved' ? 100 : 75]),
                 'status' => __('Account status'),

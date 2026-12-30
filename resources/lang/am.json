@@ -1233,5 +1233,8 @@
     "Send :amount via Telebirr (0919967772 · Kindalem Tazeb Belete), CBE Birr (1000774355654), or bank transfer and upload your payment screenshot to extend for :duration.": "ለ :duration ለማራዘም :amount በ Telebirr (0919967772 · Kindalem Tazeb Belete)፣ በ CBE Birr (1000774355654) ወይም በባንክ ዝውውር ይላኩ እና የክፍያ ስክሪንሾትዎን ይጫኑ።",
     "Successfully submitted — awaiting admin approval": "በተሳካ ሁኔታ ተልኳል — የአስተዳዳሪ ማረጋገጫ በመጠባበቅ ላይ",
     "Reference": "ማጣቀሻ",
-    "Subscription renewals": "የደንበኝነት እድሳቶች"
+    "Subscription renewals": "የደንበኝነት እድሳቶች",
+    "Pay :amount": ":amount ይክፈሉ",
+    "Paid · :amount": "ተከፍሏል · :amount",
+    "Select plan & pay": "ዕቅድ ይምረጡ እና ይክፈሉ"
 }
