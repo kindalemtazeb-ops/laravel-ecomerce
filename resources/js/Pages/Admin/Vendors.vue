@@ -187,6 +187,9 @@ function rejectRenewal(renewal) {
                             </p>
                         </td>
                         <td class="min-w-[150px] px-2.5 py-2.5 text-xs leading-snug">
+                            <p v-if="vendor.subscription?.planLabel" class="font-semibold text-slate-700 dark:text-slate-200">
+                                {{ vendor.subscription.planLabel }} · {{ vendor.subscription.formattedAmount }}
+                            </p>
                             <p class="font-bold text-slate-800 dark:text-slate-100">
                                 {{ vendor.subscription?.status }}
                                 <span v-if="vendor.subscription?.remainingLabel" class="block font-semibold text-teal-800 dark:text-teal-300">

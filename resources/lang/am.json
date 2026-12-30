@@ -1212,5 +1212,21 @@
     "Ethiopian Coffee & Tea": "የኢትዮጵያ ቡና እና ሻይ",
     "Honey, Oils & Pantry": "ማር፣ ዘይት እና የምግብ ፍጆታዎች",
     "Ethiopian Market": "የኢትዮጵያ ገበያ",
-    "Browse all in :name": "በ:name ውስጥ ሁሉንም ያስሱ"
+    "Browse all in :name": "በ:name ውስጥ ሁሉንም ያስሱ",
+    "Daily": "ዕለታዊ",
+    "Weekly": "ሳምንታዊ",
+    "Yearly": "ዓመታዊ",
+    "1 day": "1 ቀን",
+    "Select subscription plan": "የደንበኝነት ዕቅድ ይምረጡ",
+    "Subscription plan": "የደንበኝነት ዕቅድ",
+    "Select a seller plan and choose Telebirr, CBE Birr, or Chapa to submit your subscription payment.": "የሻጭ ዕቅድ ይምረጡ እና የደንበኝነት ክፍያዎን ለማስገባት Telebirr፣ CBE Birr ወይም Chapa ይምረጡ።",
+    "Manual proof": "በእጅ ማረጋገጫ",
+    "Direct checkout": "ቀጥታ ክፍያ",
+    "Send": "ይላኩ",
+    "Transfer": "ያስተላልፉ",
+    "to the Telebirr number above and upload your payment screenshot.": "ወደ ላይኛው የTelebirr ቁጥር ይላኩ እና የክፍያ ስክሪንሾትዎን ይጫኑ።",
+    "to the CBE account above and upload your payment screenshot.": "ወደ ላይኛው የCBE ሂሳብ ያስተላልፉ እና የክፍያ ስክሪንሾትዎን ይጫኑ።",
+    "Your payment details are used only to verify this seller subscription:": "የክፍያ ዝርዝሮችዎ ይህን የሻጭ ደንበኝነት ለማረጋገጥ ብቻ ጥቅም ላይ ይውላሉ፦",
+    "Vendor subscription extended.": "የሻጭ ደንበኝነት ተራዝሟል።",
+    "Plan / Price": "ዕቅድ / ዋጋ"
 }

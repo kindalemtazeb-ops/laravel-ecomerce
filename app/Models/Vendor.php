@@ -32,6 +32,8 @@ class Vendor extends Model
         'appeal_submitted_at',
         'moderation_history',
         'subscription_status',
+        'subscription_plan',
+        'plan_amount',
         'approved_at',
         'subscription_expires_at',
         'subscription_amount_etb',
@@ -46,15 +48,67 @@ class Vendor extends Model
             'moderation_history' => 'array',
             'subscription_expires_at' => 'datetime',
             'subscription_amount_etb' => 'integer',
+            'plan_amount' => 'integer',
         ];
+    }
+
+    /**
+     * @return array<string, array{key: string, label: string, days: int, amount: int}>
+     */
+    public static function plans(): array
+    {
+        return config('payments.vendor_plans', [
+            'daily' => ['key' => 'daily', 'label' => 'Daily', 'days' => 1, 'amount' => 100],
+            'weekly' => ['key' => 'weekly', 'label' => 'Weekly', 'days' => 7, 'amount' => 500],
+            'monthly' => ['key' => 'monthly', 'label' => 'Monthly', 'days' => 30, 'amount' => 1000],
+            'yearly' => ['key' => 'yearly', 'label' => 'Yearly', 'days' => 365, 'amount' => 10000],
+        ]);
+    }
+
+    /**
+     * @return array{key: string, label: string, days: int, amount: int}
+     */
+    public static function planConfig(?string $planKey): array
+    {
+        $plans = self::plans();
+        $normalized = strtolower(trim((string) $planKey));
+
+        return $plans[$normalized] ?? $plans['monthly'];
+    }
+
+    /**
+     * @return list<array{key: string, label: string, days: int, amount: int, formattedAmount: string, durationLabel: string}>
+     */
+    public static function planOptions(): array
+    {
+        return array_values(array_map(static function (array $plan): array {
+            $days = (int) $plan['days'];
+            $amount = (int) $plan['amount'];
+
+            return [
+                'key' => (string) $plan['key'],
+                'label' => __((string) $plan['label']),
+                'days' => $days,
+                'amount' => $amount,
+                'formattedAmount' => number_format($amount).' ETB',
+                'durationLabel' => $days === 1 ? __('1 day') : __(':days days', ['days' => $days]),
+            ];
+        }, self::plans()));
+    }
+
+    public function effectivePlan(): array
+    {
+        return self::planConfig($this->subscription_plan);
     }
 
     public function effectiveSubscriptionExpiresAt(): CarbonInterface
     {
+        $days = (int) ($this->effectivePlan()['days'] ?? 30);
+
         return $this->subscription_expires_at
-            ?? ($this->approved_at?->copy()->addDays(30))
-            ?? ($this->updated_at?->copy()->addDays(30))
-            ?? now()->addDays(30);
+            ?? ($this->approved_at?->copy()->addDays($days))
+            ?? ($this->updated_at?->copy()->addDays($days))
+            ?? now()->addDays($days);
     }
 
     public function remainingSubscriptionDays(): int
@@ -84,14 +138,22 @@ class Vendor extends Model
      */
     public function subscriptionSummary(): array
     {
-        $amountEtb = (int) ($this->subscription_amount_etb ?: 500);
+        $plan = $this->effectivePlan();
+        $amountEtb = (int) ($this->plan_amount ?: $this->subscription_amount_etb ?: $plan['amount']);
+        $planLabel = __((string) $plan['label']);
+        $days = (int) $plan['days'];
+        $durationLabel = $days === 1 ? __('1 day') : __(':days days', ['days' => $days]);
+        $billingCycle = "{$planLabel} ({$durationLabel})";
         $isPendingRenewal = $this->subscription_status === 'pending_renewal';
 
         if ($this->status !== 'approved') {
             return [
                 'status' => __('Pending'),
-                'billingCycle' => __('Monthly (30 days)'),
+                'planKey' => (string) $plan['key'],
+                'planLabel' => $planLabel,
+                'billingCycle' => $billingCycle,
                 'amountEtb' => $amountEtb,
+                'formattedAmount' => number_format($amountEtb).' ETB',
                 'expiresAt' => null,
                 'remainingDays' => null,
                 'remainingLabel' => __('Pending approval'),
@@ -119,8 +181,11 @@ class Vendor extends Model
 
         return [
             'status' => $statusLabel,
-            'billingCycle' => __('Monthly (30 days)'),
+            'planKey' => (string) $plan['key'],
+            'planLabel' => $planLabel,
+            'billingCycle' => $billingCycle,
             'amountEtb' => $amountEtb,
+            'formattedAmount' => number_format($amountEtb).' ETB',
             'expiresAt' => $expiresAt->locale(app()->getLocale())->translatedFormat('M d, Y'),
             'remainingDays' => max(0, $remainingDays),
             'remainingLabel' => $remainingLabel,

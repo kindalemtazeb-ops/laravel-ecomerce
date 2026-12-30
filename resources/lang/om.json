@@ -1212,5 +1212,21 @@
     "Ethiopian Coffee & Tea": "Buna Itoophiyaa fi Shaayii",
     "Honey, Oils & Pantry": "Damma, Zayitaa fi Nyaata",
     "Ethiopian Market": "Gabaa Itoophiyaa",
-    "Browse all in :name": ":name keessaa hunda ilaali"
+    "Browse all in :name": ":name keessaa hunda ilaali",
+    "Daily": "Guyyaa guyyaan",
+    "Weekly": "Torban torbaniin",
+    "Yearly": "Waggaa waggaan",
+    "1 day": "Guyyaa 1",
+    "Select subscription plan": "Karoora maamilummaa filadhu",
+    "Subscription plan": "Karoora maamilummaa",
+    "Select a seller plan and choose Telebirr, CBE Birr, or Chapa to submit your subscription payment.": "Karoora gurgurtaa filadhuutii kaffaltii maamilummaa keessan galchuuf Telebirr, CBE Birr yookaan Chapa filadhu.",
+    "Manual proof": "Ragaa harkaa",
+    "Direct checkout": "Kaffaltii kallattii",
+    "Send": "Ergi",
+    "Transfer": "Dabarsi",
+    "to the Telebirr number above and upload your payment screenshot.": "gara lakkoofsa Telebirr armaan oliitti ergiitii suuraa kaffaltii keessanii ol-fe'aa.",
+    "to the CBE account above and upload your payment screenshot.": "gara herrega CBE armaan oliitti dabarsiitii suuraa kaffaltii keessanii ol-fe'aa.",
+    "Your payment details are used only to verify this seller subscription:": "Odeeffannoon kaffaltii keessanii maamilummaa gurgurtaa kana mirkaneessuuf qofa oola:",
+    "Vendor subscription extended.": "Maamilummaan gurgurtaa dheeressameera.",
+    "Plan / Price": "Karoora / Gatii"
 }

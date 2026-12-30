@@ -1212,5 +1212,21 @@
     "Ethiopian Coffee & Tea": "Ethiopian Coffee & Tea",
     "Honey, Oils & Pantry": "Honey, Oils & Pantry",
     "Ethiopian Market": "Ethiopian Market",
-    "Browse all in :name": "Browse all in :name"
+    "Browse all in :name": "Browse all in :name",
+    "Daily": "Daily",
+    "Weekly": "Weekly",
+    "Yearly": "Yearly",
+    "1 day": "1 day",
+    "Select subscription plan": "Select subscription plan",
+    "Subscription plan": "Subscription plan",
+    "Select a seller plan and choose Telebirr, CBE Birr, or Chapa to submit your subscription payment.": "Select a seller plan and choose Telebirr, CBE Birr, or Chapa to submit your subscription payment.",
+    "Manual proof": "Manual proof",
+    "Direct checkout": "Direct checkout",
+    "Send": "Send",
+    "Transfer": "Transfer",
+    "to the Telebirr number above and upload your payment screenshot.": "to the Telebirr number above and upload your payment screenshot.",
+    "to the CBE account above and upload your payment screenshot.": "to the CBE account above and upload your payment screenshot.",
+    "Your payment details are used only to verify this seller subscription:": "Your payment details are used only to verify this seller subscription:",
+    "Vendor subscription extended.": "Vendor subscription extended.",
+    "Plan / Price": "Plan / Price"
 }

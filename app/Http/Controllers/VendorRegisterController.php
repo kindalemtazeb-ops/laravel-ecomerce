@@ -155,8 +155,15 @@ class VendorRegisterController extends Controller
         $selectedMethod = in_array($requestedMethod, ['telebirr', 'cbe', 'chapa'], true) ? $requestedMethod : 'telebirr';
         $request->session()->put('vendor_selected_payment_method', $selectedMethod);
 
+        $plans = Vendor::planOptions();
+        $requestedPlan = strtolower((string) $request->query('plan', $vendor?->subscription_plan ?: $request->session()->get('vendor_selected_plan', 'monthly')));
+        $selectedPlan = array_key_exists($requestedPlan, Vendor::plans()) ? $requestedPlan : 'monthly';
+        $request->session()->put('vendor_selected_plan', $selectedPlan);
+
         return view('vendor.payment', [
             'selectedMethod' => $selectedMethod,
+            'selectedPlan' => $selectedPlan,
+            'plans' => $plans,
             'telebirr' => config('payments.telebirr', [
                 'account_name' => 'Kindalem Tazeb Belete',
                 'account_number' => '0919967772',
@@ -180,8 +187,10 @@ class VendorRegisterController extends Controller
 
         $hasExplicitMethod = $request->filled('payment_method');
         $method = strtolower((string) $request->input('payment_method', 'telebirr'));
+        $planKeys = array_keys(Vendor::plans());
 
         $validated = $request->validate([
+            'subscription_plan' => ['nullable', 'string', Rule::in($planKeys)],
             'payment_method' => ['nullable', 'string', Rule::in(['telebirr', 'cbe', 'chapa'])],
             'transaction_id' => ['nullable', 'string', 'max:255'],
             'payment_screenshot' => [
@@ -192,6 +201,10 @@ class VendorRegisterController extends Controller
                 'max:10240',
             ],
         ]);
+
+        $planConfig = Vendor::planConfig($validated['subscription_plan'] ?? $request->session()->get('vendor_selected_plan', 'monthly'));
+        $planKey = (string) $planConfig['key'];
+        $planAmount = (int) $planConfig['amount'];
 
         $existingVendor = Vendor::where('user_id', $user->id)->first();
 
@@ -211,7 +224,7 @@ class VendorRegisterController extends Controller
             $screenshotPath = $request->file('payment_screenshot')->store('vendor-payments', 'public');
         }
 
-        DB::transaction(function () use ($user, $method, $transactionId, $screenshotPath) {
+        DB::transaction(function () use ($user, $method, $transactionId, $screenshotPath, $planKey, $planAmount) {
             $sms = app(SmsService::class);
             $phoneE164 = filled($user->vendor_phone_number)
                 ? $sms->normalizePhoneNumber((string) $user->vendor_phone_number, $user->vendor_phone_country_code)
@@ -233,6 +246,9 @@ class VendorRegisterController extends Controller
                     'phone_e164' => $phoneE164 ?: null,
                     'country_code' => $user->vendor_phone_country_code,
                     'verification_method' => $verificationMethod,
+                    'subscription_plan' => $planKey,
+                    'plan_amount' => $planAmount,
+                    'subscription_amount_etb' => $planAmount,
                     'status' => 'pending',
                 ]
             );
@@ -241,6 +257,7 @@ class VendorRegisterController extends Controller
         });
 
         $request->session()->put('vendor_selected_payment_method', $method);
+        $request->session()->put('vendor_selected_plan', $planKey);
 
         $flashMessage = $method === 'chapa'
             ? __('Chapa subscription payment submitted. Your account is now awaiting admin approval.')

@@ -25,4 +25,30 @@ return [
             'account_number' => env('BANK_TRANSFER_ACCOUNT_NUMBER'),
         ],
     ],
+    'vendor_plans' => [
+        'daily' => [
+            'key' => 'daily',
+            'label' => 'Daily',
+            'days' => 1,
+            'amount' => 100,
+        ],
+        'weekly' => [
+            'key' => 'weekly',
+            'label' => 'Weekly',
+            'days' => 7,
+            'amount' => 500,
+        ],
+        'monthly' => [
+            'key' => 'monthly',
+            'label' => 'Monthly',
+            'days' => 30,
+            'amount' => 1000,
+        ],
+        'yearly' => [
+            'key' => 'yearly',
+            'label' => 'Yearly',
+            'days' => 365,
+            'amount' => 10000,
+        ],
+    ],
 ];

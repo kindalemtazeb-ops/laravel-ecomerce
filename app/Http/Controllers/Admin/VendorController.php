@@ -89,6 +89,7 @@ class VendorController extends Controller
                         ->all(),
                     'rawSubscriptionStatus' => strtolower((string) ($vendor->subscription_status ?: 'active')),
                     'subscriptionExpiresAt' => $vendor->subscription_expires_at?->format('Y-m-d') ?? '',
+                    'subscriptionPlan' => $vendor->effectivePlan()['key'],
                     'subscription' => $vendor->subscriptionSummary(),
                     'approveUrl' => route('admin.vendors.approve', $vendor->id),
                     'rejectUrl' => route('admin.vendors.reject', $vendor->id),
@@ -171,6 +172,9 @@ class VendorController extends Controller
 
         DB::transaction(function () use ($request, $vendor) {
             $now = now();
+            $plan = $vendor->effectivePlan();
+            $days = (int) ($plan['days'] ?? 30);
+            $amount = (int) ($plan['amount'] ?? 1000);
             $wasBlocked = in_array(strtolower((string) $vendor->status), ['suspended', 'rejected'], true);
             $auditNote = $vendor->status_reason ?: $vendor->appeal_note;
             $history = $vendor->appendModerationHistory(
@@ -190,10 +194,13 @@ class VendorController extends Controller
                 'appeal_submitted_at' => null,
                 'moderation_history' => $history,
                 'subscription_status' => 'active',
+                'subscription_plan' => (string) $plan['key'],
+                'plan_amount' => $amount,
+                'subscription_amount_etb' => $amount,
                 'approved_at' => $vendor->approved_at ?? $now,
-                'subscription_expires_at' => $vendor->subscription_expires_at && $vendor->subscription_expires_at->isFuture()
+                'subscription_expires_at' => $vendor->subscription_expires_at && $vendor->subscription_expires_at->isFuture() && ! $wasBlocked
                     ? $vendor->subscription_expires_at
-                    : $now->copy()->addMonth(),
+                    : $now->copy()->addDays($days),
             ]);
             $vendor->user?->update([
                 'role' => 'vendor',
@@ -264,6 +271,8 @@ class VendorController extends Controller
     {
         DB::transaction(function () use ($request, $renewal): void {
             $vendor = $renewal->vendor()->lockForUpdate()->firstOrFail();
+            $plan = $vendor->effectivePlan();
+            $days = (int) ($plan['days'] ?? 30);
             $baseDate = ($vendor->subscription_expires_at && $vendor->subscription_expires_at->isFuture())
                 ? $vendor->subscription_expires_at
                 : now();
@@ -279,11 +288,11 @@ class VendorController extends Controller
                 'status' => 'approved',
                 'subscription_status' => 'active',
                 'approved_at' => $vendor->approved_at ?? now(),
-                'subscription_expires_at' => $baseDate->copy()->addDays(30),
+                'subscription_expires_at' => $baseDate->copy()->addDays($days),
             ]);
         });
 
-        return back()->with('success', __('Vendor subscription extended by 30 days.'));
+        return back()->with('success', __('Vendor subscription extended.'));
     }
 
     public function rejectRenewal(Request $request, VendorSubscriptionRenewal $renewal): RedirectResponse

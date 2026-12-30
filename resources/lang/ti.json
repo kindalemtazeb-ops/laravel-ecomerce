@@ -1212,5 +1212,21 @@
     "Ethiopian Coffee & Tea": "ቡን ኢትዮጵያን ሻሂን",
     "Honey, Oils & Pantry": "መዓር፣ ዘይትን ቀለብን",
     "Ethiopian Market": "ዕዳጋ ኢትዮጵያ",
-    "Browse all in :name": "ኣብ :name ኩሉ ርኣዩ"
+    "Browse all in :name": "ኣብ :name ኩሉ ርኣዩ",
+    "Daily": "መዓልታዊ",
+    "Weekly": "ሰሙናዊ",
+    "Yearly": "ዓመታዊ",
+    "1 day": "1 መዓልቲ",
+    "Select subscription plan": "ናይ ኣባልነት መደብ ምረጽ",
+    "Subscription plan": "ናይ ኣባልነት መደብ",
+    "Select a seller plan and choose Telebirr, CBE Birr, or Chapa to submit your subscription payment.": "ናይ ሸያጢ መደብ ምረጽን ክፍሊት ኣባልነትካ ንምእታው Telebirr፣ CBE Birr ወይ Chapa ምረጽን።",
+    "Manual proof": "ብኢድ መረጋገጺ",
+    "Direct checkout": "ቀጥታዊ ክፍሊት",
+    "Send": "ስደድ",
+    "Transfer": "ኣሰጋግር",
+    "to the Telebirr number above and upload your payment screenshot.": "ናብቲ ኣብ ላዕሊ ዘሎ ቁጽሪ Telebirr ስደድ እሞ ስክሪንሾት ክፍሊትካ ስቐል።",
+    "to the CBE account above and upload your payment screenshot.": "ናብቲ ኣብ ላዕሊ ዘሎ ሕሳብ CBE ኣሰጋግር እሞ ስክሪንሾት ክፍሊትካ ስቐል።",
+    "Your payment details are used only to verify this seller subscription:": "ዝርዝር ክፍሊትካ ነዚ ናይ ሸያጢ ኣባልነት ንምርግጋጽ ጥራይ ይጥቀም፦",
+    "Vendor subscription extended.": "ናይ ሸያጢ ኣባልነት ተናዊሑ።",
+    "Plan / Price": "መደብ / ዋጋ"
 }

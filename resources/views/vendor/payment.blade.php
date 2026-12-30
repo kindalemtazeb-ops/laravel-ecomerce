@@ -25,14 +25,39 @@
                 if (! in_array($activeMethod, ['telebirr', 'cbe', 'chapa'], true)) {
                     $activeMethod = 'telebirr';
                 }
+                $activePlanKey = old('subscription_plan', $selectedPlan ?? 'monthly');
+                $activePlanObj = collect($plans ?? [])->firstWhere('key', $activePlanKey)
+                    ?? collect($plans ?? [])->firstWhere('key', 'monthly')
+                    ?? ['key' => 'monthly', 'label' => __('Monthly'), 'days' => 30, 'amount' => 1000, 'formattedAmount' => '1,000 ETB', 'durationLabel' => __('30 days')];
             @endphp
 
             <div class="mb-6">
                 <p class="text-xs font-bold uppercase tracking-[0.16em] text-indigo-700">{{ __('Seller subscription') }}</p>
                 <h1 class="mt-1 text-2xl font-black text-slate-950">{{ __('Complete your payment') }}</h1>
                 <p class="mt-2 text-sm leading-6 text-slate-600">
-                    {{ __('Choose Telebirr, CBE Birr, or Chapa to pay the monthly seller subscription of 500 ETB.') }}
+                    {{ __('Select a seller plan and choose Telebirr, CBE Birr, or Chapa to submit your subscription payment.') }}
                 </p>
+            </div>
+
+            <div class="mb-6">
+                <p class="mb-2 text-xs font-bold uppercase tracking-wider text-slate-600">{{ __('Select subscription plan') }}</p>
+                <div class="grid gap-2.5 sm:grid-cols-4" data-plan-cards>
+                    @foreach ($plans ?? [] as $planOption)
+                        @php($isSelectedPlan = $activePlanObj['key'] === $planOption['key'])
+                        <button
+                            type="button"
+                            data-plan-card="{{ $planOption['key'] }}"
+                            data-plan-amount="{{ $planOption['formattedAmount'] }}"
+                            data-plan-duration="{{ $planOption['durationLabel'] }}"
+                            data-plan-label="{{ $planOption['label'] }}"
+                            class="rounded-xl border p-3 text-left transition {{ $isSelectedPlan ? 'border-amber-500 bg-amber-50 ring-2 ring-amber-200' : 'border-slate-200 bg-white hover:border-slate-300' }}"
+                        >
+                            <p class="text-xs font-bold uppercase tracking-wide text-slate-500">{{ $planOption['label'] }}</p>
+                            <p class="mt-1 text-base font-black text-slate-950">{{ $planOption['formattedAmount'] }}</p>
+                            <p class="mt-0.5 text-[11px] font-medium text-slate-600">{{ $planOption['durationLabel'] }}</p>
+                        </button>
+                    @endforeach
+                </div>
             </div>
 
             @if (session('success'))
@@ -55,51 +80,56 @@
                 <button type="button" data-method-tab="telebirr"
                         class="rounded-xl border p-3.5 text-left text-sm transition {{ $activeMethod === 'telebirr' ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-200' : 'border-slate-200 bg-white hover:border-slate-300' }}">
                     <p class="font-bold text-slate-900">Telebirr</p>
-                    <p class="mt-0.5 text-xs text-slate-600">{{ __('Manual proof · 500 ETB') }}</p>
+                    <p class="mt-0.5 text-xs text-slate-600">{{ __('Manual proof') }} · <span data-plan-amount-display>{{ $activePlanObj['formattedAmount'] }}</span></p>
                 </button>
                 <button type="button" data-method-tab="cbe"
                         class="rounded-xl border p-3.5 text-left text-sm transition {{ $activeMethod === 'cbe' ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-200' : 'border-slate-200 bg-white hover:border-slate-300' }}">
                     <p class="font-bold text-slate-900">CBE Birr</p>
-                    <p class="mt-0.5 text-xs text-slate-600">{{ __('Bank transfer · 500 ETB') }}</p>
+                    <p class="mt-0.5 text-xs text-slate-600">{{ __('Bank transfer') }} · <span data-plan-amount-display>{{ $activePlanObj['formattedAmount'] }}</span></p>
                 </button>
                 <button type="button" data-method-tab="chapa"
                         class="rounded-xl border p-3.5 text-left text-sm transition {{ $activeMethod === 'chapa' ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-200' : 'border-slate-200 bg-white hover:border-slate-300' }}">
                     <p class="font-bold text-slate-900">Chapa</p>
-                    <p class="mt-0.5 text-xs text-slate-600">{{ __('Direct checkout · 500 ETB') }}</p>
+                    <p class="mt-0.5 text-xs text-slate-600">{{ __('Direct checkout') }} · <span data-plan-amount-display>{{ $activePlanObj['formattedAmount'] }}</span></p>
                 </button>
             </div>
 
             <div data-method-panel="telebirr" class="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 {{ $activeMethod === 'telebirr' ? '' : 'hidden' }}">
                 <div class="mb-2 flex items-center justify-between gap-3">
                     <h2 class="font-bold text-amber-950">{{ __('Telebirr payment details') }}</h2>
-                    <span class="rounded-full bg-white px-3 py-1 text-sm font-extrabold text-amber-900">500 ETB</span>
+                    <span class="rounded-full bg-white px-3 py-1 text-sm font-extrabold text-amber-900" data-plan-amount-display>{{ $activePlanObj['formattedAmount'] }}</span>
                 </div>
                 <p class="text-sm text-slate-700"><strong>{{ __('Account name:') }}</strong> {{ $telebirr['account_name'] ?? 'Kindalem Tazeb Belete' }}</p>
                 <p class="text-sm text-slate-700"><strong>{{ __('Telebirr number:') }}</strong> {{ $telebirr['account_number'] ?? '0919967772' }}</p>
-                <p class="mt-2 text-xs leading-5 text-slate-600">{{ __('Send 500 ETB to the Telebirr number above and upload your payment screenshot.') }}</p>
+                <p class="mt-2 text-xs leading-5 text-slate-600">
+                    {{ __('Send') }} <strong data-plan-amount-display>{{ $activePlanObj['formattedAmount'] }}</strong> {{ __('to the Telebirr number above and upload your payment screenshot.') }}
+                </p>
             </div>
 
             <div data-method-panel="cbe" class="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 {{ $activeMethod === 'cbe' ? '' : 'hidden' }}">
                 <div class="mb-2 flex items-center justify-between gap-3">
                     <h2 class="font-bold text-amber-950">{{ __('CBE Birr payment details') }}</h2>
-                    <span class="rounded-full bg-white px-3 py-1 text-sm font-extrabold text-amber-900">500 ETB</span>
+                    <span class="rounded-full bg-white px-3 py-1 text-sm font-extrabold text-amber-900" data-plan-amount-display>{{ $activePlanObj['formattedAmount'] }}</span>
                 </div>
                 <p class="text-sm text-slate-700"><strong>{{ __('Bank:') }}</strong> {{ $cbe['bank_name'] ?? 'Commercial Bank of Ethiopia' }}</p>
                 <p class="text-sm text-slate-700"><strong>{{ __('Account name:') }}</strong> {{ $cbe['account_name'] ?? 'Kindalem Tazeb Belete' }}</p>
                 <p class="text-sm text-slate-700"><strong>{{ __('Account number:') }}</strong> {{ $cbe['account_number'] ?? '1000774355654' }}</p>
-                <p class="mt-2 text-xs leading-5 text-slate-600">{{ __('Transfer 500 ETB to the CBE account above and upload your payment screenshot.') }}</p>
+                <p class="mt-2 text-xs leading-5 text-slate-600">
+                    {{ __('Transfer') }} <strong data-plan-amount-display>{{ $activePlanObj['formattedAmount'] }}</strong> {{ __('to the CBE account above and upload your payment screenshot.') }}
+                </p>
             </div>
 
             <div data-method-panel="chapa" class="mb-6 rounded-xl border border-indigo-200 bg-indigo-50 p-4 {{ $activeMethod === 'chapa' ? '' : 'hidden' }}">
                 <div class="mb-2 flex items-center justify-between gap-3">
                     <h2 class="font-bold text-indigo-950">{{ __('Chapa direct checkout') }}</h2>
-                    <span class="rounded-full bg-white px-3 py-1 text-sm font-extrabold text-indigo-900">500 ETB</span>
+                    <span class="rounded-full bg-white px-3 py-1 text-sm font-extrabold text-indigo-900" data-plan-amount-display>{{ $activePlanObj['formattedAmount'] }}</span>
                 </div>
                 <p class="text-xs leading-5 text-indigo-900">{{ __('No screenshot upload is required for Chapa. Enter an optional payer reference or leave blank to auto-generate one.') }}</p>
             </div>
 
             <form action="{{ route('vendor.payment.submit') }}" method="POST" enctype="multipart/form-data" class="grid gap-4">
                 @csrf
+                <input type="hidden" name="subscription_plan" id="subscription_plan_input" value="{{ $activePlanObj['key'] }}">
                 <input type="hidden" name="payment_method" id="payment_method_input" value="{{ $activeMethod }}">
 
                 <div data-chapa-reference-wrapper class="{{ $activeMethod === 'chapa' ? '' : 'hidden' }}">
@@ -130,12 +160,18 @@
             </form>
 
             <p class="mt-5 text-center text-xs leading-5 text-slate-500">
-                {{ __('Your payment details are used only to verify this 500 ETB seller subscription.') }}
+                {{ __('Your payment details are used only to verify this seller subscription:') }}
+                <strong data-plan-amount-display>{{ $activePlanObj['formattedAmount'] }}</strong>
+                (<span data-plan-duration-display>{{ $activePlanObj['durationLabel'] }}</span>).
             </p>
         </section>
 
         <script>
             (function () {
+                var planCards = document.querySelectorAll('[data-plan-card]');
+                var planInput = document.getElementById('subscription_plan_input');
+                var amountEls = document.querySelectorAll('[data-plan-amount-display]');
+                var durationEls = document.querySelectorAll('[data-plan-duration-display]');
                 var tabs = document.querySelectorAll('[data-method-tab]');
                 var panels = document.querySelectorAll('[data-method-panel]');
                 var methodInput = document.getElementById('payment_method_input');
@@ -181,6 +217,33 @@
                     if (submitBtn) submitBtn.textContent = labels[method].submit;
                     try { sessionStorage.setItem('vendor_payment_method', method); } catch (e) {}
                 }
+
+                function setPlan(planKey) {
+                    var selectedCard = null;
+                    planCards.forEach(function (card) {
+                        var active = card.getAttribute('data-plan-card') === planKey;
+                        if (active) selectedCard = card;
+                        card.classList.toggle('border-amber-500', active);
+                        card.classList.toggle('bg-amber-50', active);
+                        card.classList.toggle('ring-2', active);
+                        card.classList.toggle('ring-amber-200', active);
+                        card.classList.toggle('border-slate-200', !active);
+                        card.classList.toggle('bg-white', !active);
+                    });
+
+                    if (!selectedCard) return;
+                    if (planInput) planInput.value = planKey;
+                    var amountText = selectedCard.getAttribute('data-plan-amount') || '';
+                    var durationText = selectedCard.getAttribute('data-plan-duration') || '';
+                    amountEls.forEach(function (el) { el.textContent = amountText; });
+                    durationEls.forEach(function (el) { el.textContent = durationText; });
+                }
+
+                planCards.forEach(function (card) {
+                    card.addEventListener('click', function () {
+                        setPlan(card.getAttribute('data-plan-card'));
+                    });
+                });
 
                 tabs.forEach(function (tab) {
                     tab.addEventListener('click', function () {

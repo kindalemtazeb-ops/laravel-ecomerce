@@ -162,6 +162,7 @@ class ProductController extends Controller
                 'orders' => route('vendor.orders.index'),
                 'createProduct' => route('vendor.products.create'),
             ],
+            'plans' => Vendor::planOptions(),
             'paymentUrl' => route('vendor.payment'),
             'renewUrl' => route('vendor.subscription.renew'),
             'appealUrl' => route('vendor.appeal.submit'),
@@ -217,6 +218,7 @@ class ProductController extends Controller
                 'appealTitle' => __('Request review / Resubmit proof'),
                 'appealHint' => __('Explain how you resolved the issue or upload updated payment/verification proof for admin review.'),
                 'appealNoteLabel' => __('Explanation / appeal note'),
+                'appealPlanLabel' => __('Subscription plan'),
                 'appealReferenceLabel' => __('Payment reference (optional)'),
                 'appealProofLabel' => __('Upload updated payment proof (JPG, PNG, WEBP, PDF, max 5 MB)'),
                 'appealPaymentHint' => __('Upload your updated Telebirr, CBE Birr, or bank payment proof so admin can verify and restore your store.'),
@@ -245,6 +247,7 @@ class ProductController extends Controller
 
         if ($isPaymentResolution) {
             $validated = $request->validate([
+                'subscription_plan' => ['nullable', 'string', Rule::in(array_keys(Vendor::plans()))],
                 'appeal_proof' => ['required', 'file', 'mimes:jpeg,png,jpg,webp,pdf', 'max:5120'],
                 'appeal_reference' => ['nullable', 'string', 'max:120'],
                 'appeal_note' => ['nullable', 'string', 'max:1000'],
@@ -264,6 +267,16 @@ class ProductController extends Controller
             $proofPath = $request->file('appeal_proof')->store('vendor-appeals', 'public');
         }
 
+        $planUpdates = [];
+        if ($isPaymentResolution && filled($validated['subscription_plan'] ?? null)) {
+            $planConfig = Vendor::planConfig($validated['subscription_plan']);
+            $planUpdates = [
+                'subscription_plan' => (string) $planConfig['key'],
+                'plan_amount' => (int) $planConfig['amount'],
+                'subscription_amount_etb' => (int) $planConfig['amount'],
+            ];
+        }
+
         $note = filled($validated['appeal_note'] ?? null)
             ? trim((string) $validated['appeal_note'])
             : ($isPaymentResolution ? __('Updated payment proof submitted.') : null);
@@ -277,6 +290,7 @@ class ProductController extends Controller
         );
 
         $vendor->update([
+            ...$planUpdates,
             'appeal_note' => $note,
             'appeal_reference' => $reference,
             'appeal_proof_path' => $isPaymentResolution ? $proofPath : null,

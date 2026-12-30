@@ -1212,5 +1212,21 @@
     "Ethiopian Coffee & Tea": "القهوة الإثيوبية والشاي",
     "Honey, Oils & Pantry": "العسل والزيوت والمؤن",
     "Ethiopian Market": "السوق الإثيوبي",
-    "Browse all in :name": "تصفح الكل في :name"
+    "Browse all in :name": "تصفح الكل في :name",
+    "Daily": "يومي",
+    "Weekly": "أسبوعي",
+    "Yearly": "سنوي",
+    "1 day": "يوم واحد",
+    "Select subscription plan": "اختر خطة الاشتراك",
+    "Subscription plan": "خطة الاشتراك",
+    "Select a seller plan and choose Telebirr, CBE Birr, or Chapa to submit your subscription payment.": "اختر خطة البائع ثم اختر Telebirr أو CBE Birr أو Chapa لإرسال دفعة اشتراكك.",
+    "Manual proof": "إثبات يدوي",
+    "Direct checkout": "دفع مباشر",
+    "Send": "أرسل",
+    "Transfer": "حوّل",
+    "to the Telebirr number above and upload your payment screenshot.": "إلى رقم Telebirr أعلاه وارفع لقطة شاشة الدفع.",
+    "to the CBE account above and upload your payment screenshot.": "إلى حساب CBE أعلاه وارفع لقطة شاشة الدفع.",
+    "Your payment details are used only to verify this seller subscription:": "تُستخدم تفاصيل الدفع الخاصة بك للتحقق من اشتراك البائع هذا فقط:",
+    "Vendor subscription extended.": "تم تمديد اشتراك البائع.",
+    "Plan / Price": "الخطة / السعر"
 }

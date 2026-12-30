@@ -26,6 +26,10 @@ const props = defineProps({
         type: String,
         required: true,
     },
+    plans: {
+        type: Array,
+        default: () => [],
+    },
     appealUrl: {
         type: String,
         default: '/vendor/appeal',
@@ -53,6 +57,7 @@ const renewForm = useForm({
     screenshot: null,
 });
 const appealForm = useForm({
+    subscription_plan: props.vendor?.subscription?.planKey ?? 'monthly',
     appeal_note: props.vendor?.appeal?.note ?? '',
     appeal_reference: props.vendor?.appeal?.reference ?? '',
     appeal_proof: null,
@@ -158,6 +163,20 @@ function submitAppeal() {
                 </p>
                 <form class="mt-3 grid gap-3 sm:grid-cols-2" enctype="multipart/form-data" @submit.prevent="submitAppeal">
                     <template v-if="vendor.resolutionType === 'payment'">
+                        <label v-if="plans.length" class="grid gap-1 text-xs font-bold text-slate-700 dark:text-slate-200">
+                            {{ labels.appealPlanLabel || 'Subscription plan' }}
+                            <select
+                                v-model="appealForm.subscription_plan"
+                                class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+                            >
+                                <option v-for="plan in plans" :key="plan.key" :value="plan.key">
+                                    {{ plan.label }} — {{ plan.formattedAmount }} ({{ plan.durationLabel }})
+                                </option>
+                            </select>
+                            <span v-if="appealForm.errors.subscription_plan" class="text-xs font-semibold text-rose-700 dark:text-rose-400">
+                                {{ appealForm.errors.subscription_plan }}
+                            </span>
+                        </label>
                         <label class="grid gap-1 text-xs font-bold text-slate-700 dark:text-slate-200">
                             {{ labels.appealProofLabel }}
                             <input
@@ -243,27 +262,30 @@ function submitAppeal() {
             </div>
         </div>
 
-        <div v-if="vendor.subscription" class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-4">
+        <div v-if="vendor.subscription" class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-4 dark:border-slate-800 dark:bg-slate-900">
             <div>
-                <p class="text-xs font-bold uppercase tracking-wide text-slate-500">{{ labels.subscriptionStatus }}</p>
-                <p class="mt-1 text-base font-black text-slate-900">{{ vendor.subscription.status }}</p>
+                <p class="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ labels.subscriptionStatus }}</p>
+                <p class="mt-1 text-base font-black text-slate-900 dark:text-white">{{ vendor.subscription.status }}</p>
+                <p v-if="vendor.subscription.planLabel" class="mt-0.5 text-xs font-semibold text-teal-800 dark:text-teal-300">
+                    {{ vendor.subscription.planLabel }} · {{ vendor.subscription.formattedAmount }}
+                </p>
             </div>
             <div>
-                <p class="text-xs font-bold uppercase tracking-wide text-slate-500">{{ labels.billingCycle }}</p>
-                <p class="mt-1 text-sm font-semibold text-slate-800">{{ vendor.subscription.billingCycle }}</p>
+                <p class="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ labels.billingCycle }}</p>
+                <p class="mt-1 text-sm font-semibold text-slate-800 dark:text-slate-100">{{ vendor.subscription.billingCycle }}</p>
             </div>
             <div>
-                <p class="text-xs font-bold uppercase tracking-wide text-slate-500">{{ labels.remainingDays }}</p>
-                <p class="mt-1 text-sm font-extrabold text-teal-800">
+                <p class="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ labels.remainingDays }}</p>
+                <p class="mt-1 text-sm font-extrabold text-teal-800 dark:text-teal-300">
                     {{ vendor.subscription.remainingLabel }}
-                    <span v-if="vendor.subscription.expiresAt" class="block text-xs font-normal text-slate-500">
+                    <span v-if="vendor.subscription.expiresAt" class="block text-xs font-normal text-slate-500 dark:text-slate-400">
                         {{ vendor.subscription.expiresAt }}
                     </span>
                 </p>
             </div>
             <div>
-                <p class="text-xs font-bold uppercase tracking-wide text-slate-500">{{ labels.directPublish }}</p>
-                <p class="mt-1 text-xs font-bold" :class="vendor.subscription.canAutoPublish ? 'text-emerald-700' : 'text-amber-700'">
+                <p class="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ labels.directPublish }}</p>
+                <p class="mt-1 text-xs font-bold" :class="vendor.subscription.canAutoPublish ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'">
                     {{ vendor.subscription.canAutoPublish ? labels.directPublishEnabled : labels.directPublishRestricted }}
                 </p>
             </div>
