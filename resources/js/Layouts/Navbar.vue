@@ -30,6 +30,9 @@ const accountContainerRef = ref(null);
 const accountMenuOpen = ref(false);
 const categoryDrawerOpen = ref(false);
 const categoryButton = ref(null);
+const megaMenuRef = ref(null);
+const megaMenuOpen = ref(false);
+const activeMegaCategorySlug = ref('');
 const searchContainerRef = ref(null);
 const searchDropdownOpen = ref(false);
 const activeSuggestionIndex = ref(-1);
@@ -37,6 +40,12 @@ const activeSuggestionIndex = ref(-1);
 const labels = computed(() => props.storefront.labels);
 const links = computed(() => props.storefront.links);
 const categories = computed(() => props.storefront.categories);
+const categoryTree = computed(() => props.storefront.categoryTree ?? []);
+const activeMegaCategory = computed(() =>
+    categoryTree.value.find((cat) => cat.slug === activeMegaCategorySlug.value)
+    ?? categoryTree.value[0]
+    ?? null
+);
 const locales = computed(() => props.storefront.locales);
 const languageUrls = computed(() => props.storefront.languageUrls);
 const selectedCategory = ref('');
@@ -214,11 +223,15 @@ function handleDocumentClick(event) {
     if (accountContainerRef.value && !accountContainerRef.value.contains(event.target)) {
         accountMenuOpen.value = false;
     }
+    if (megaMenuRef.value && !megaMenuRef.value.contains(event.target)) {
+        megaMenuOpen.value = false;
+    }
 }
 
 function handleDocumentKeydown(event) {
     if (event.key === 'Escape') {
         accountMenuOpen.value = false;
+        megaMenuOpen.value = false;
         searchDropdownOpen.value = false;
         activeSuggestionIndex.value = -1;
     }
@@ -236,7 +249,27 @@ onBeforeUnmount(() => {
 });
 
 function openCategoryDrawer() {
+    if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+        megaMenuOpen.value = !megaMenuOpen.value;
+        if (megaMenuOpen.value && !activeMegaCategorySlug.value && categoryTree.value.length) {
+            activeMegaCategorySlug.value = categoryTree.value[0].slug;
+        }
+        return;
+    }
     categoryDrawerOpen.value = true;
+}
+
+function openMegaMenuOnHover() {
+    if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+        megaMenuOpen.value = true;
+        if (!activeMegaCategorySlug.value && categoryTree.value.length) {
+            activeMegaCategorySlug.value = categoryTree.value[0].slug;
+        }
+    }
+}
+
+function closeMegaMenu() {
+    megaMenuOpen.value = false;
 }
 
 function closeCategoryDrawer() {
@@ -479,18 +512,80 @@ function closeAccountMenu() {
                 class="mx-auto flex max-w-7xl flex-wrap items-start gap-2 px-4 py-2 text-[11px] font-semibold sm:gap-4 sm:px-6 sm:text-sm lg:flex-nowrap lg:items-center lg:px-8"
                 :aria-label="labels.allProducts"
             >
-                <button
-                    ref="categoryButton"
-                    type="button"
-                    class="flex w-fit shrink-0 items-center gap-2 rounded border border-white/30 px-3 py-1.5 transition hover:border-amber-300 hover:text-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300"
-                    aria-controls="storefront-category-drawer"
-                    aria-haspopup="dialog"
-                    :aria-expanded="categoryDrawerOpen"
-                    @click="openCategoryDrawer"
+                <div
+                    ref="megaMenuRef"
+                    class="relative shrink-0"
+                    @mouseenter="openMegaMenuOnHover"
+                    @mouseleave="closeMegaMenu"
                 >
-                    <span class="text-base leading-none" aria-hidden="true">≡</span>
-                    {{ labels.shopByCategory }}
-                </button>
+                    <button
+                        ref="categoryButton"
+                        type="button"
+                        class="flex w-fit shrink-0 items-center gap-2 rounded border border-white/30 px-3 py-1.5 transition hover:border-amber-300 hover:text-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300"
+                        aria-controls="storefront-category-drawer"
+                        aria-haspopup="true"
+                        :aria-expanded="megaMenuOpen || categoryDrawerOpen"
+                        @click="openCategoryDrawer"
+                    >
+                        <span class="text-base leading-none" aria-hidden="true">≡</span>
+                        {{ labels.shopByCategory }}
+                    </button>
+
+                    <!-- Desktop Jiji-style Flyout Mega-Menu -->
+                    <div
+                        v-if="megaMenuOpen && categoryTree.length"
+                        class="absolute start-0 top-full z-50 mt-1 hidden w-[min(46rem,92vw)] overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                        role="region"
+                        :aria-label="labels.shopByCategory"
+                    >
+                        <div class="max-h-[70vh] overflow-y-auto border-e border-slate-200 bg-slate-50/80 py-2 dark:border-slate-700 dark:bg-slate-950/60">
+                            <button
+                                v-for="cat in categoryTree"
+                                :key="cat.slug"
+                                type="button"
+                                class="flex w-full items-center justify-between gap-2 px-4 py-2 text-start text-xs font-semibold transition"
+                                :class="activeMegaCategory?.slug === cat.slug
+                                    ? 'bg-white text-teal-800 shadow-2xs dark:bg-slate-800 dark:text-teal-300'
+                                    : 'text-slate-700 hover:bg-white/70 hover:text-teal-800 dark:text-slate-300 dark:hover:bg-slate-800/70'"
+                                @mouseenter="activeMegaCategorySlug = cat.slug"
+                                @focus="activeMegaCategorySlug = cat.slug"
+                                @click="activeMegaCategorySlug = cat.slug"
+                            >
+                                <span class="truncate">{{ cat.name }}</span>
+                                <span aria-hidden="true" class="text-sm text-slate-400 rtl:rotate-180">›</span>
+                            </button>
+                        </div>
+
+                        <div v-if="activeMegaCategory" class="max-h-[70vh] overflow-y-auto p-5">
+                            <div class="mb-4 flex items-center justify-between gap-3 border-b border-slate-200 pb-3 dark:border-slate-700">
+                                <h3 class="text-base font-black text-slate-950 dark:text-white">
+                                    {{ activeMegaCategory.name }}
+                                </h3>
+                                <Link
+                                    :href="activeMegaCategory.url"
+                                    class="shrink-0 rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-800 transition hover:bg-teal-100 dark:bg-teal-950/70 dark:text-teal-300"
+                                    @click="closeMegaMenu"
+                                >
+                                    {{ labels.browseAll }} →
+                                </Link>
+                            </div>
+                            <div v-if="activeMegaCategory.children?.length" class="grid grid-cols-2 gap-2.5">
+                                <Link
+                                    v-for="sub in activeMegaCategory.children"
+                                    :key="sub.slug"
+                                    :href="sub.url"
+                                    class="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2 text-xs font-semibold text-slate-800 transition hover:border-teal-600 hover:bg-teal-50/60 hover:text-teal-900 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:border-teal-500 dark:hover:text-teal-300"
+                                    @click="closeMegaMenu"
+                                >
+                                    {{ sub.name }}
+                                </Link>
+                            </div>
+                            <p v-else class="text-xs text-slate-500 dark:text-slate-400">
+                                {{ labels.browseAll }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
 
                 <div class="flex w-full flex-none flex-wrap items-center gap-x-4 gap-y-2 py-1 sm:w-auto sm:flex-1 lg:flex-nowrap lg:gap-5">
                     <Link :href="links.shop" class="shrink-0 transition hover:text-amber-300">{{ labels.allProducts }}</Link>

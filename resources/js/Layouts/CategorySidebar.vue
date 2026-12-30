@@ -22,7 +22,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['close']);
-const activeCategory = ref(null);
+const expandedSlugs = ref({});
 const closeButton = ref(null);
 const labels = computed(() => props.storefront.labels);
 const links = computed(() => props.storefront.links);
@@ -38,7 +38,7 @@ watch(() => props.open, async (isOpen) => {
     }
 
     if (isOpen) {
-        activeCategory.value = null;
+        expandedSlugs.value = {};
         previousBodyOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
         await nextTick();
@@ -60,8 +60,11 @@ function closeDrawer() {
     emit('close');
 }
 
-function showMainMenu() {
-    activeCategory.value = null;
+function toggleAccordion(slug) {
+    expandedSlugs.value = {
+        ...expandedSlugs.value,
+        [slug]: !expandedSlugs.value[slug],
+    };
 }
 </script>
 
@@ -82,7 +85,7 @@ function showMainMenu() {
 
                 <aside
                     id="storefront-category-drawer"
-                    class="storefront-drawer-panel absolute inset-y-0 flex w-[min(24rem,90vw)] max-w-[90vw] flex-col bg-white text-slate-900 shadow-2xl"
+                    class="storefront-drawer-panel absolute inset-y-0 flex w-[min(24rem,90vw)] max-w-[90vw] flex-col bg-white text-slate-900 shadow-2xl dark:bg-slate-900 dark:text-slate-100"
                     :class="isRtl ? 'right-0' : 'left-0'"
                     :style="{ '--drawer-offset': isRtl ? '100%' : '-100%' }"
                     role="dialog"
@@ -118,79 +121,69 @@ function showMainMenu() {
                         </button>
                     </div>
 
-                    <div class="relative min-h-0 flex-1 overflow-hidden">
-                        <Transition name="category-panel" mode="out-in">
-                            <section
-                                :key="activeCategory?.slug ?? 'main-menu'"
-                                class="absolute inset-0 overflow-y-auto overscroll-contain"
-                                :aria-label="activeCategory ? activeCategory.name : labels.mainNavigation"
+                    <div class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                        <section aria-labelledby="storefront-menu-categories" class="border-b border-slate-200 py-3 dark:border-slate-700">
+                            <h2 id="storefront-menu-categories" class="px-5 pb-2 text-base font-extrabold">
+                                {{ labels.shopByCategory }}
+                            </h2>
+                            <Link
+                                :href="links.shop"
+                                class="flex items-center justify-between gap-3 px-5 py-3 text-sm font-bold transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700 dark:hover:bg-slate-800"
+                                @click="closeDrawer"
                             >
-                                <template v-if="activeCategory">
+                                <span>{{ labels.allProducts }}</span>
+                                <span aria-hidden="true" class="text-xl leading-none rtl:rotate-180">›</span>
+                            </Link>
+                            <div v-for="category in categories" :key="category.slug">
+                                <template v-if="category.children.length">
                                     <button
                                         type="button"
-                                        class="flex w-full items-center gap-3 border-y border-slate-200 px-5 py-3 text-left text-xs font-extrabold tracking-wide text-slate-600 transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
-                                        :aria-label="labels.mainMenu"
-                                        @click="showMainMenu"
+                                        class="flex w-full items-center justify-between gap-3 px-5 py-3 text-left text-sm font-semibold transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700 dark:hover:bg-slate-800"
+                                        :aria-expanded="Boolean(expandedSlugs[category.slug])"
+                                        @click="toggleAccordion(category.slug)"
                                     >
-                                        <span aria-hidden="true" class="text-lg leading-none">←</span>
-                                        <span>{{ labels.mainMenu.toUpperCase() }}</span>
+                                        <span>{{ category.name }}</span>
+                                        <span
+                                            aria-hidden="true"
+                                            class="text-lg leading-none transition-transform duration-150"
+                                            :class="expandedSlugs[category.slug] ? 'rotate-90' : ''"
+                                        >›</span>
                                     </button>
-                                    <h2 class="px-5 py-3 text-base font-extrabold">{{ activeCategory.name }}</h2>
-                                    <Link
-                                        :href="activeCategory.url"
-                                        class="flex items-center justify-between gap-3 px-5 py-3 text-sm font-bold transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
-                                        @click="closeDrawer"
+                                    <div
+                                        v-if="expandedSlugs[category.slug]"
+                                        class="border-y border-slate-100 bg-slate-50/80 py-1 dark:border-slate-800 dark:bg-slate-950/60"
                                     >
-                                        <span>{{ labels.browseAll }}</span>
-                                        <span aria-hidden="true" class="text-xl leading-none">›</span>
-                                    </Link>
-                                    <Link
-                                        v-for="subcategory in activeCategory.children"
-                                        :key="subcategory.slug"
-                                        :href="subcategory.url"
-                                        class="flex items-center justify-between gap-3 px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
-                                        @click="closeDrawer"
-                                    >
-                                        <span>{{ subcategory.name }}</span>
-                                        <span aria-hidden="true" class="text-xl leading-none">›</span>
-                                    </Link>
-                                </template>
-
-                                <template v-else>
-                                    <section aria-labelledby="storefront-menu-categories" class="border-b border-slate-200 py-3">
-                                        <h2 id="storefront-menu-categories" class="px-5 pb-2 text-base font-extrabold">
-                                            {{ labels.shopByCategory }}
-                                        </h2>
                                         <Link
-                                            :href="links.shop"
-                                            class="flex items-center justify-between gap-3 px-5 py-3 text-sm font-bold transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
+                                            :href="category.url"
+                                            class="flex items-center justify-between gap-3 px-7 py-2 text-xs font-bold text-teal-800 transition hover:bg-slate-100 dark:text-teal-300 dark:hover:bg-slate-800"
                                             @click="closeDrawer"
                                         >
-                                            <span>{{ labels.allProducts }}</span>
-                                            <span aria-hidden="true" class="text-xl leading-none">›</span>
+                                            <span>{{ labels.browseAll }}</span>
+                                            <span aria-hidden="true" class="rtl:rotate-180">›</span>
                                         </Link>
-                                        <template v-for="category in categories" :key="category.slug">
-                                            <button
-                                                v-if="category.children.length"
-                                                type="button"
-                                                class="flex w-full items-center justify-between gap-3 px-5 py-3 text-left text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
-                                                :aria-expanded="activeCategory?.slug === category.slug"
-                                                @click="activeCategory = category"
-                                            >
-                                                <span>{{ category.name }}</span>
-                                                <span aria-hidden="true" class="text-xl leading-none">›</span>
-                                            </button>
-                                            <Link
-                                                v-else
-                                                :href="category.url"
-                                                class="flex items-center justify-between gap-3 px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
-                                                @click="closeDrawer"
-                                            >
-                                                <span>{{ category.name }}</span>
-                                                <span aria-hidden="true" class="text-xl leading-none">›</span>
-                                            </Link>
-                                        </template>
-                                    </section>
+                                        <Link
+                                            v-for="subcategory in category.children"
+                                            :key="subcategory.slug"
+                                            :href="subcategory.url"
+                                            class="flex items-center justify-between gap-3 px-7 py-2 text-xs text-slate-700 transition hover:bg-slate-100 hover:text-teal-800 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-teal-300"
+                                            @click="closeDrawer"
+                                        >
+                                            <span>{{ subcategory.name }}</span>
+                                            <span aria-hidden="true" class="rtl:rotate-180">›</span>
+                                        </Link>
+                                    </div>
+                                </template>
+                                <Link
+                                    v-else
+                                    :href="category.url"
+                                    class="flex items-center justify-between gap-3 px-5 py-3 text-sm transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700 dark:hover:bg-slate-800"
+                                    @click="closeDrawer"
+                                >
+                                    <span>{{ category.name }}</span>
+                                    <span aria-hidden="true" class="text-xl leading-none rtl:rotate-180">›</span>
+                                </Link>
+                            </div>
+                        </section>
 
                                     <section aria-labelledby="storefront-menu-features" class="border-b border-slate-200 py-3">
                                         <h2 id="storefront-menu-features" class="px-5 pb-2 text-base font-extrabold">
@@ -315,9 +308,6 @@ function showMainMenu() {
                                             {{ labels.helloSignIn }}
                                         </Link>
                                     </section>
-                                </template>
-                            </section>
-                        </Transition>
                     </div>
                 </aside>
             </div>

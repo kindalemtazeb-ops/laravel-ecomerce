@@ -466,7 +466,7 @@ class ProductController extends Controller
         }
 
         return Inertia::render('Vendor/Products/Form', [
-            'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
+            'categories' => Category::groupedSelectOptions(),
             'submitUrl' => route('vendor.products.store'),
             'returnUrl' => route('vendor.products'),
             'method' => 'post',
@@ -633,7 +633,7 @@ class ProductController extends Controller
         $product = Product::where('id', $id)->where('vendor_id', $vendor->id)->firstOrFail();
 
         return Inertia::render('Vendor/Products/Form', [
-            'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
+            'categories' => Category::groupedSelectOptions(),
             'submitUrl' => route('vendor.products.update', $product->id),
             'returnUrl' => route('vendor.products'),
             'method' => 'put',

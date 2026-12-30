@@ -10,9 +10,16 @@ use Illuminate\Support\Facades\Cache;
 
 class Category extends Model
 {
-    private const STOREFRONT_CACHE_KEY = 'storefront.categories.v2';
+    private const STOREFRONT_CACHE_KEY = 'storefront.categories.v3';
 
-    protected $fillable = ['name', 'slug', 'parent_id'];
+    protected $fillable = ['name', 'slug', 'parent_id', 'sort_order'];
+
+    protected function casts(): array
+    {
+        return [
+            'sort_order' => 'integer',
+        ];
+    }
 
     protected static function booted(): void
     {
@@ -31,9 +38,13 @@ class Category extends Model
             self::STOREFRONT_CACHE_KEY,
             600,
             static fn (): array => self::query()
-                ->with('children:id,parent_id,name,slug')
+                ->with(['children' => static fn (HasMany $query) => $query
+                    ->select(['id', 'parent_id', 'name', 'slug', 'sort_order'])
+                    ->orderBy('sort_order')
+                    ->orderBy('name')])
+                ->orderBy('sort_order')
                 ->orderBy('name')
-                ->get(['id', 'parent_id', 'name', 'slug'])
+                ->get(['id', 'parent_id', 'name', 'slug', 'sort_order'])
                 ->toArray(),
         );
 
@@ -46,6 +57,25 @@ class Category extends Model
 
             return $category;
         }, $categoryAttributes));
+    }
+
+    /**
+     * @return list<array{id: int, name: string, children: list<array{id: int, name: string}>}>
+     */
+    public static function groupedSelectOptions(): array
+    {
+        return self::storefrontTree()
+            ->whereNull('parent_id')
+            ->values()
+            ->map(static fn (self $category): array => [
+                'id' => (int) $category->id,
+                'name' => __($category->name),
+                'children' => $category->children->map(static fn (self $child): array => [
+                    'id' => (int) $child->id,
+                    'name' => __($child->name),
+                ])->values()->all(),
+            ])
+            ->all();
     }
 
     // አንዲት ካቴጎሪ ብዙ ምርቶች (Products) ሊኖሯት ይችላል
@@ -61,6 +91,8 @@ class Category extends Model
 
     public function children(): HasMany
     {
-        return $this->hasMany(self::class, 'parent_id')->orderBy('name');
+        return $this->hasMany(self::class, 'parent_id')
+            ->orderBy('sort_order')
+            ->orderBy('name');
     }
 }

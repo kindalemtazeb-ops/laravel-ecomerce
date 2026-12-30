@@ -240,7 +240,7 @@ class ProductController extends Controller
 
     public function create(): InertiaResponse
     {
-        $categories = Category::query()->orderBy('name')->get(['id', 'name']);
+        $categories = Category::groupedSelectOptions();
 
         return Inertia::render('Admin/Products/Form', [
             'categories' => $categories,
@@ -289,7 +289,7 @@ class ProductController extends Controller
     public function edit(int $id): InertiaResponse
     {
         $product = Product::findOrFail($id);
-        $categories = Category::query()->orderBy('name')->get(['id', 'name']);
+        $categories = Category::groupedSelectOptions();
 
         return Inertia::render('Admin/Products/Form', [
             'categories' => $categories,

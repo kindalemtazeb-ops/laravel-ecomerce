@@ -88,13 +88,25 @@ function submit() {
                 <span v-if="form.errors.name" class="text-xs text-rose-700">{{ form.errors.name }}</span>
             </label>
 
-            <label class="grid gap-1 text-sm font-semibold text-slate-700">
+            <label class="grid gap-1 text-sm font-semibold text-slate-700 dark:text-slate-200">
                 {{ labels.category }}
-                <select v-model="form.category_id" required class="rounded-lg border border-slate-300 bg-white px-3 py-2">
+                <select v-model="form.category_id" required class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100">
                     <option value="">{{ labels.chooseCategory }}</option>
-                    <option v-for="category in categories" :key="category.id" :value="category.id">{{ category.name }}</option>
+                    <template v-for="category in categories" :key="category.id">
+                        <optgroup v-if="category.children?.length" :label="category.name">
+                            <option :value="category.id">{{ category.name }}</option>
+                            <option
+                                v-for="sub in category.children"
+                                :key="sub.id"
+                                :value="sub.id"
+                            >
+                                — {{ sub.name }}
+                            </option>
+                        </optgroup>
+                        <option v-else :value="category.id">{{ category.name }}</option>
+                    </template>
                 </select>
-                <span v-if="form.errors.category_id" class="text-xs text-rose-700">{{ form.errors.category_id }}</span>
+                <span v-if="form.errors.category_id" class="text-xs text-rose-700 dark:text-rose-400">{{ form.errors.category_id }}</span>
             </label>
 
             <label class="grid gap-1 text-sm font-semibold text-slate-700">
