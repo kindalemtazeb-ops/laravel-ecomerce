@@ -1236,5 +1236,13 @@
     "Subscription renewals": "የደንበኝነት እድሳቶች",
     "Pay :amount": ":amount ይክፈሉ",
     "Paid · :amount": "ተከፍሏል · :amount",
-    "Select plan & pay": "ዕቅድ ይምረጡ እና ይክፈሉ"
+    "Select plan & pay": "ዕቅድ ይምረጡ እና ይክፈሉ",
+    "Size": "መጠን",
+    "Select size": "መጠን ይምረጡ",
+    "Please select a size before adding to cart.": "ወደ ጋሪ ከማስገባትዎ በፊት እባክዎ መጠን ይምረጡ።",
+    "Please select a valid size.": "እባክዎ ትክክለኛ መጠን ይምረጡ።",
+    "Sizes / Variants (optional)": "መጠኖች / አማራጮች (አማራጭ)",
+    "Toggle standard sizes or enter custom/footwear sizes separated by commas (e.g., 39, 40, 41). Leave empty if not applicable.": "መደበኛ መጠኖችን ይምረጡ ወይም በኮማ የተለዩ የጫማ/ብጁ መጠኖችን ያስገቡ (ለምሳሌ 39, 40, 41)። አስፈላጊ ካልሆነ ባዶ ይተዉት።",
+    "e.g. 39, 40, 41, 42 or One Size": "ለምሳሌ 39, 40, 41, 42 ወይም አንድ መጠን",
+    "Add": "ጨምር"
 }

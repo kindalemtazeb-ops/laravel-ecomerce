@@ -213,9 +213,12 @@ function removeItem(item) {
                         >
 
                         <div class="min-w-0">
-                            <h2 class="break-words text-base font-extrabold text-slate-900">
+                            <h2 class="break-words text-base font-extrabold text-slate-900 dark:text-white">
                                 {{ item.name }}
                             </h2>
+                            <p v-if="item.size" class="mt-0.5 text-xs font-semibold text-teal-800 dark:text-teal-300">
+                                {{ labels.size || 'Size' }}: {{ item.size }}
+                            </p>
                             <p class="mt-1 text-sm font-bold text-slate-700">{{ formatPrice(item.unitPrice) }}</p>
                             <p
                                 class="mt-1 text-xs font-semibold"

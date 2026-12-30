@@ -1,5 +1,6 @@
 <script setup>
 import { Head, Link, useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
 import DashboardLayout from '../../../Layouts/DashboardLayout.vue';
 
 defineOptions({ layout: DashboardLayout });
@@ -35,17 +36,49 @@ const props = defineProps({
     },
 });
 
+const quickSizes = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'];
+const customSizesInput = ref('');
+
 const form = useForm({
     name: props.product?.name ?? '',
     category_id: props.product?.categoryId ?? '',
     description: props.product?.description ?? '',
     price: props.product?.price ?? '',
     stock: props.product?.stock ?? 0,
+    sizes: Array.isArray(props.product?.sizes) ? [...props.product.sizes] : [],
     is_ad: props.product?.isAd ?? false,
     image: null,
     images: [],
     removed_gallery_images: [],
 });
+
+function toggleSize(size) {
+    if (form.sizes.includes(size)) {
+        form.sizes = form.sizes.filter((item) => item !== size);
+    } else {
+        form.sizes = [...form.sizes, size];
+    }
+}
+
+function addCustomSizes() {
+    const parts = customSizesInput.value
+        .split(',')
+        .map((item) => item.trim())
+        .filter((item) => item.length > 0 && item.length <= 40);
+
+    if (!parts.length) {
+        return;
+    }
+
+    const next = [...form.sizes];
+    for (const part of parts) {
+        if (!next.includes(part)) {
+            next.push(part);
+        }
+    }
+    form.sizes = next;
+    customSizesInput.value = '';
+}
 
 function toggleRemoveGalleryImage(path) {
     if (form.removed_gallery_images.includes(path)) {
@@ -126,6 +159,65 @@ function submit() {
                     <input v-model="form.stock" type="number" min="0" step="1" required class="rounded-lg border border-slate-300 px-3 py-2">
                     <span v-if="form.errors.stock" class="text-xs text-rose-700">{{ form.errors.stock }}</span>
                 </label>
+            </div>
+
+            <div class="grid gap-2 rounded-xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-700 dark:bg-slate-800/60">
+                <div>
+                    <span class="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                        {{ labels.sizes || 'Sizes / Variants (optional)' }}
+                    </span>
+                    <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                        {{ labels.sizesHint || 'Toggle standard sizes or enter custom/footwear sizes separated by commas (e.g., 39, 40, 41). Leave empty if not applicable.' }}
+                    </p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button
+                        v-for="size in quickSizes"
+                        :key="size"
+                        type="button"
+                        class="rounded-full border px-3 py-1 text-xs font-bold transition"
+                        :class="form.sizes.includes(size)
+                            ? 'border-teal-700 bg-teal-700 text-white shadow-2xs dark:border-teal-500 dark:bg-teal-600'
+                            : 'border-slate-300 bg-white text-slate-700 hover:border-teal-500 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200'"
+                        @click="toggleSize(size)"
+                    >
+                        {{ size }}
+                    </button>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <input
+                        v-model="customSizesInput"
+                        type="text"
+                        :placeholder="labels.customSizesPlaceholder || 'e.g. 39, 40, 41, 42 or One Size'"
+                        class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+                        @keydown.enter.prevent="addCustomSizes"
+                    >
+                    <button
+                        type="button"
+                        class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+                        @click="addCustomSizes"
+                    >
+                        {{ labels.addCustomSizes || 'Add' }}
+                    </button>
+                </div>
+                <div v-if="form.sizes.length" class="flex flex-wrap gap-1.5 pt-1">
+                    <span
+                        v-for="size in form.sizes"
+                        :key="`selected-${size}`"
+                        class="inline-flex items-center gap-1 rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-bold text-teal-900 dark:bg-teal-900/50 dark:text-teal-200"
+                    >
+                        {{ size }}
+                        <button
+                            type="button"
+                            class="ml-0.5 text-teal-700 hover:text-rose-700 dark:text-teal-300"
+                            :aria-label="`Remove ${size}`"
+                            @click="toggleSize(size)"
+                        >
+                            &times;
+                        </button>
+                    </span>
+                </div>
+                <span v-if="form.errors.sizes" class="text-xs text-rose-700 dark:text-rose-400">{{ form.errors.sizes }}</span>
             </div>
 
             <label v-if="canFeature" class="flex items-center gap-2 text-sm font-semibold text-slate-700">

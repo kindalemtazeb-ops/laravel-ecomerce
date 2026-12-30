@@ -44,6 +44,7 @@ class ProductController extends Controller
                 'images' => $product->imageUrls(),
                 'price' => $product->price,
                 'stock' => $product->stock,
+                'sizes' => $product->normalizedSizes(),
                 'vendor' => $product->vendor?->shop_name ?? __('HabeshaCart store'),
                 'category' => $product->category
                     ? [
@@ -75,6 +76,9 @@ class ProductController extends Controller
                 'specifications' => __('Specifications'),
                 'category' => __('Category'),
                 'stock' => __('Stock'),
+                'size' => __('Size'),
+                'selectSize' => __('Select size'),
+                'sizeRequired' => __('Please select a size before adding to cart.'),
                 'relatedProducts' => __('Related products'),
                 'viewDetails' => __('View details'),
                 'quantity' => __('Quantity'),
@@ -530,6 +534,7 @@ class ProductController extends Controller
             'description' => ['nullable', 'string'],
             'price' => ['required', 'numeric', 'min:0'],
             'stock' => ['required', 'integer', 'min:0'],
+            'sizes' => ['nullable'],
             'is_ad' => ['nullable', 'boolean'],
             'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif', 'max:2048'],
             'images' => ['sometimes', 'array', 'max:5'],
@@ -547,6 +552,8 @@ class ProductController extends Controller
         $hasActiveSubscription = $vendor->hasActiveSubscription();
         $status = $hasActiveSubscription ? 'approved' : 'pending';
 
+        $sizes = Product::normalizeSizes($request->input('sizes', []));
+
         Product::create([
             'vendor_id' => $vendor->id,
             'category_id' => $validated['category_id'],
@@ -555,6 +562,7 @@ class ProductController extends Controller
             'description' => $validated['description'] ?? null,
             'price' => $validated['price'],
             'stock' => $validated['stock'],
+            'sizes' => $sizes !== [] ? $sizes : null,
             'is_ad' => $request->boolean('is_ad'),
             'image' => $imagePath,
             'gallery_images' => $galleryImages,
@@ -666,6 +674,7 @@ class ProductController extends Controller
                 'description' => $product->description,
                 'price' => (float) $product->price,
                 'stock' => $product->stock,
+                'sizes' => $product->normalizedSizes(),
                 'image' => $product->image && Storage::disk('public')->exists($product->image)
                     ? '/storage/'.ltrim($product->image, '/')
                     : null,
@@ -695,6 +704,10 @@ class ProductController extends Controller
             'description' => __('Description'),
             'price' => __('Price (ETB)'),
             'stock' => __('Stock quantity'),
+            'sizes' => __('Sizes / Variants (optional)'),
+            'sizesHint' => __('Toggle standard sizes or enter custom/footwear sizes separated by commas (e.g., 39, 40, 41). Leave empty if not applicable.'),
+            'customSizesPlaceholder' => __('e.g. 39, 40, 41, 42 or One Size'),
+            'addCustomSizes' => __('Add'),
             'image' => __('Main product image'),
             'galleryImages' => __('Additional product images'),
             'currentImage' => __('Current image'),
@@ -731,6 +744,7 @@ class ProductController extends Controller
             'description' => ['nullable', 'string'],
             'price' => ['required', 'numeric', 'min:0'],
             'stock' => ['required', 'integer', 'min:0'],
+            'sizes' => ['nullable'],
             'is_ad' => ['nullable', 'boolean'],
             'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif', 'max:2048'],
             'images' => ['sometimes', 'array', 'max:5'],
@@ -773,12 +787,15 @@ class ProductController extends Controller
             ? 'approved'
             : $product->status;
 
+        $sizes = Product::normalizeSizes($request->input('sizes', []));
+
         $product->update([
             'category_id' => $validated['category_id'],
             'name' => $validated['name'],
             'description' => $validated['description'] ?? null,
             'price' => $validated['price'],
             'stock' => $validated['stock'],
+            'sizes' => $sizes !== [] ? $sizes : null,
             'is_ad' => $request->boolean('is_ad'),
             'image' => $newImagePath ?? $oldImagePath,
             'gallery_images' => $galleryImages,

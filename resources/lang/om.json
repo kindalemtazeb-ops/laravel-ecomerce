@@ -1236,5 +1236,13 @@
     "Subscription renewals": "Haaromsa maamilummaa",
     "Pay :amount": ":amount kaffali",
     "Paid · :amount": "Kaffalameera · :amount",
-    "Select plan & pay": "Karoora filadhuutii kaffali"
+    "Select plan & pay": "Karoora filadhuutii kaffali",
+    "Size": "Hammi",
+    "Select size": "Hammi filadhu",
+    "Please select a size before adding to cart.": "Gara gaariitti dabaluun dura maaloo hammi filadhu.",
+    "Please select a valid size.": "Maaloo hammi sirrii filadhu.",
+    "Sizes / Variants (optional)": "Hammi / Gosoota (dirqama miti)",
+    "Toggle standard sizes or enter custom/footwear sizes separated by commas (e.g., 39, 40, 41). Leave empty if not applicable.": "Hammi idilee filadhu yookaan hammi kophee/addaa qoodduudhaan gargar baasii galchi (fkn, 39, 40, 41). Yoo hin barbaachisne duwwaa dhiisi.",
+    "e.g. 39, 40, 41, 42 or One Size": "fkn 39, 40, 41, 42 yookaan Hammi Tokko",
+    "Add": "Dabali"
 }

@@ -1236,5 +1236,13 @@
     "Subscription renewals": "Subscription renewals",
     "Pay :amount": "Pay :amount",
     "Paid · :amount": "Paid · :amount",
-    "Select plan & pay": "Select plan & pay"
+    "Select plan & pay": "Select plan & pay",
+    "Size": "Size",
+    "Select size": "Select size",
+    "Please select a size before adding to cart.": "Please select a size before adding to cart.",
+    "Please select a valid size.": "Please select a valid size.",
+    "Sizes / Variants (optional)": "Sizes / Variants (optional)",
+    "Toggle standard sizes or enter custom/footwear sizes separated by commas (e.g., 39, 40, 41). Leave empty if not applicable.": "Toggle standard sizes or enter custom/footwear sizes separated by commas (e.g., 39, 40, 41). Leave empty if not applicable.",
+    "e.g. 39, 40, 41, 42 or One Size": "e.g. 39, 40, 41, 42 or One Size",
+    "Add": "Add"
 }

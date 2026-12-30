@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -28,18 +29,33 @@ class CheckoutController extends Controller
             return redirect()->route('cart.index')->with('error', __('Your cart is empty'));
         }
 
+        $productIds = collect($cart)
+            ->map(static fn (mixed $details, int|string $key): int => is_array($details) && isset($details['product_id'])
+                ? (int) $details['product_id']
+                : (int) Str::before((string) $key, '::'))
+            ->filter(static fn (int $productId): bool => $productId > 0)
+            ->unique()
+            ->values()
+            ->all();
+
         $cartProducts = Product::query()
-            ->whereKey(array_keys($cart))
+            ->whereKey($productIds)
             ->get()
             ->keyBy('id');
         $total = 0;
         $cartIsAvailable = true;
         $manualPaymentMethods = $this->configuredManualPaymentMethods();
         $items = collect($cart)->map(function (mixed $details, int|string $id) use ($cartProducts, &$total, &$cartIsAvailable): array {
-            $product = $cartProducts->get($id);
+            $productId = is_array($details) && isset($details['product_id'])
+                ? (int) $details['product_id']
+                : (int) Str::before((string) $id, '::');
+            $product = $cartProducts->get($productId);
             $quantity = is_array($details)
                 ? filter_var($details['quantity'] ?? null, FILTER_VALIDATE_INT)
                 : false;
+            $size = is_array($details) && is_string($details['size'] ?? null) && trim($details['size']) !== ''
+                ? trim($details['size'])
+                : null;
             $isAvailable = $product
                 && $product->status === 'approved'
                 && $quantity !== false
@@ -55,7 +71,9 @@ class CheckoutController extends Controller
             $total += $lineTotal;
 
             return [
-                'id' => (int) $id,
+                'id' => (string) $id,
+                'productId' => $productId,
+                'size' => $size,
                 'name' => $product?->name
                     ?? (is_array($details) && is_string($details['name'] ?? null)
                         ? $details['name']
@@ -191,21 +209,28 @@ class CheckoutController extends Controller
         ])->filter(static fn ($part): bool => is_string($part) && trim($part) !== '')->implode(', ');
 
         $order = DB::transaction(function () use ($cart, $user, $validated, $screenshotPath, $formattedAddress): Order {
-            $products = [];
+            $orderLines = [];
+            $requestedByProduct = [];
             $totalAmount = 0;
 
             foreach ($cart as $id => $details) {
+                $productId = is_array($details) && isset($details['product_id'])
+                    ? (int) $details['product_id']
+                    : (is_numeric($id) ? (int) $id : (int) Str::before((string) $id, '::'));
                 $quantity = is_array($details)
                     ? filter_var($details['quantity'] ?? null, FILTER_VALIDATE_INT)
                     : false;
+                $size = is_array($details) && is_string($details['size'] ?? null) && trim($details['size']) !== ''
+                    ? trim($details['size'])
+                    : null;
 
-                if (! is_numeric($id) || $quantity === false || $quantity < 1) {
+                if ($productId <= 0 || $quantity === false || $quantity < 1) {
                     throw ValidationException::withMessages([
                         'cart' => __('The cart contains an invalid item.'),
                     ]);
                 }
 
-                $product = Product::query()->lockForUpdate()->find($id);
+                $product = Product::query()->lockForUpdate()->find($productId);
 
                 if (! $product || $product->status !== 'approved') {
                     throw ValidationException::withMessages([
@@ -213,7 +238,9 @@ class CheckoutController extends Controller
                     ]);
                 }
 
-                if ($quantity > $product->stock) {
+                $requestedByProduct[$productId] = ($requestedByProduct[$productId] ?? 0) + $quantity;
+
+                if ($requestedByProduct[$productId] > $product->stock) {
                     throw ValidationException::withMessages([
                         'cart' => __('Only :count available in stock for :product.', [
                             'count' => $product->stock,
@@ -222,7 +249,7 @@ class CheckoutController extends Controller
                     ]);
                 }
 
-                $products[$id] = ['product' => $product, 'quantity' => $quantity];
+                $orderLines[] = ['product' => $product, 'quantity' => $quantity, 'size' => $size];
                 $totalAmount += (float) $product->price * $quantity;
             }
 
@@ -243,11 +270,12 @@ class CheckoutController extends Controller
                 'payment_screenshot' => $screenshotPath,
             ]);
 
-            foreach ($products as ['product' => $product, 'quantity' => $quantity]) {
+            foreach ($orderLines as ['product' => $product, 'quantity' => $quantity, 'size' => $size]) {
                 OrderItem::create([
                     'order_id' => $order->id,
                     'product_id' => $product->id,
                     'quantity' => $quantity,
+                    'size' => $size,
                     'price' => $product->price,
                 ]);
 

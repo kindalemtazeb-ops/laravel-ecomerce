@@ -31,6 +31,7 @@ const props = defineProps({
 const page = usePage();
 const selectedImage = ref(props.product.images[0] ?? '');
 const selectedIndex = ref(0);
+const selectedSize = ref('');
 const quantity = ref(1);
 const addingToCart = ref(false);
 const cartError = ref('');
@@ -67,6 +68,7 @@ watch(() => props.product.images, (images) => {
 });
 
 watch(() => props.product.id, () => {
+    selectedSize.value = '';
     quantity.value = 1;
     cartError.value = '';
     cartSuccess.value = '';
@@ -201,11 +203,19 @@ function submitCart(shouldCheckout = false) {
         return;
     }
 
+    if (props.product.sizes?.length && !selectedSize.value) {
+        cartError.value = props.labels.sizeRequired || 'Please select a size before adding to cart.';
+        return;
+    }
+
     addingToCart.value = true;
     cartError.value = '';
     cartSuccess.value = '';
 
-    router.post(props.product.addToCartUrl, { quantity: quantity.value }, {
+    router.post(props.product.addToCartUrl, {
+        quantity: quantity.value,
+        size: selectedSize.value || null,
+    }, {
         preserveScroll: true,
         onSuccess: () => {
             cartSuccess.value = page.props.flash?.success ?? props.labels.productAdded;
@@ -220,9 +230,9 @@ function submitCart(shouldCheckout = false) {
             }
         },
         onError: (errors) => {
-            cartError.value = typeof errors.quantity === 'string'
-                ? errors.quantity
-                : '';
+            cartError.value = typeof errors.size === 'string'
+                ? errors.size
+                : (typeof errors.quantity === 'string' ? errors.quantity : '');
         },
         onFinish: () => {
             addingToCart.value = false;
@@ -393,6 +403,33 @@ function submitCart(shouldCheckout = false) {
                         </div>
                     </dl>
                 </section>
+
+                <div v-if="product.sizes?.length" class="mt-6 grid gap-2">
+                    <div class="flex items-center justify-between text-sm">
+                        <span class="font-extrabold text-slate-900 dark:text-slate-100">
+                            {{ labels.size || 'Size' }}
+                            <span v-if="selectedSize" class="ml-1.5 font-bold text-teal-800 dark:text-teal-300">: {{ selectedSize }}</span>
+                        </span>
+                        <span v-if="!selectedSize" class="text-xs font-medium text-slate-500 dark:text-slate-400">
+                            {{ labels.selectSize || 'Select size' }}
+                        </span>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button
+                            v-for="size in product.sizes"
+                            :key="size"
+                            type="button"
+                            class="min-w-[2.75rem] rounded-lg border px-3 py-1.5 text-sm font-bold transition"
+                            :class="selectedSize === size
+                                ? 'border-teal-700 bg-teal-700 text-white shadow-2xs dark:border-teal-500 dark:bg-teal-600'
+                                : 'border-slate-300 bg-white text-slate-800 hover:border-teal-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100'"
+                            :aria-pressed="selectedSize === size"
+                            @click="selectedSize = size; cartError = ''"
+                        >
+                            {{ size }}
+                        </button>
+                    </div>
+                </div>
 
                 <div v-if="product.stock > 0" class="mt-auto flex flex-col gap-3 pt-6 sm:flex-row">
                     <label class="sr-only" for="product-quantity">{{ labels.quantity }}</label>

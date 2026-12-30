@@ -80,6 +80,7 @@ class OrderController extends Controller
                     'sku' => $item->product?->slug ?: ($item->product_id ? 'HC-'.$item->product_id : '—'),
                     'name' => $item->product?->name ?? __('Item no longer available'),
                     'quantity' => $item->quantity,
+                    'size' => $item->size,
                     'price' => (float) $item->price,
                     'lineSubtotal' => round((float) $item->price * (int) $item->quantity, 2),
                     'stock' => $item->product?->stock,

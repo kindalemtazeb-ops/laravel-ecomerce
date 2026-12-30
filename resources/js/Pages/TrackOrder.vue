@@ -214,6 +214,7 @@ function searchOrder() {
                                 {{ $t('Sold by:') }} <strong>{{ item.soldBy }}</strong> · {{ item.sourceType }}
                             </p>
                             <p class="mt-1 text-xs text-slate-500">
+                                <span v-if="item.size" class="mr-2 font-semibold text-teal-800">{{ $t('Size') }}: {{ item.size }} ·</span>
                                 {{ labels.quantity }}: {{ item.quantity }} · {{ formatPrice(item.unitPrice) }}
                             </p>
                         </div>

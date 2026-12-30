@@ -1236,5 +1236,13 @@
     "Subscription renewals": "تجديدات الاشتراك",
     "Pay :amount": "ادفع :amount",
     "Paid · :amount": "مدفوع · :amount",
-    "Select plan & pay": "اختر الخطة وادفع"
+    "Select plan & pay": "اختر الخطة وادفع",
+    "Size": "المقاس",
+    "Select size": "اختر المقاس",
+    "Please select a size before adding to cart.": "يرجى اختيار المقاس قبل الإضافة إلى السلة.",
+    "Please select a valid size.": "يرجى اختيار مقاس صالح.",
+    "Sizes / Variants (optional)": "المقاسات / الخيارات (اختياري)",
+    "Toggle standard sizes or enter custom/footwear sizes separated by commas (e.g., 39, 40, 41). Leave empty if not applicable.": "بدّل المقاسات القياسية أو أدخل مقاسات مخصصة أو للأحذية مفصولة بفواصل (مثل 39, 40, 41). اتركه فارغًا إذا لم ينطبق.",
+    "e.g. 39, 40, 41, 42 or One Size": "مثل 39, 40, 41, 42 أو مقاس واحد",
+    "Add": "إضافة"
 }

@@ -261,6 +261,7 @@ class ProductController extends Controller
             'description' => ['nullable', 'string'],
             'price' => ['required', 'numeric', 'min:0'],
             'stock' => ['required', 'integer', 'min:0'],
+            'sizes' => ['nullable'],
             'is_ad' => ['nullable', 'boolean'],
             'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif', 'max:2048'],
             'images' => ['sometimes', 'array', 'max:5'],
@@ -276,6 +277,8 @@ class ProductController extends Controller
         unset($validated['images']);
 
         $validated['is_ad'] = $request->boolean('is_ad');
+        $sizes = Product::normalizeSizes($request->input('sizes', []));
+        $validated['sizes'] = $sizes !== [] ? $sizes : null;
 
         Product::create([
             ...$validated,
@@ -303,6 +306,7 @@ class ProductController extends Controller
                 'description' => $product->description,
                 'price' => (float) $product->price,
                 'stock' => $product->stock,
+                'sizes' => $product->normalizedSizes(),
                 'isAd' => $product->is_ad,
                 'image' => $product->image && Storage::disk('public')->exists($product->image)
                     ? '/storage/'.ltrim($product->image, '/')
@@ -329,6 +333,7 @@ class ProductController extends Controller
             'description' => ['nullable', 'string'],
             'price' => ['required', 'numeric', 'min:0'],
             'stock' => ['required', 'integer', 'min:0'],
+            'sizes' => ['nullable'],
             'is_ad' => ['nullable', 'boolean'],
             'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif', 'max:2048'],
             'images' => ['sometimes', 'array', 'max:5'],
@@ -371,6 +376,8 @@ class ProductController extends Controller
                 ->map(static fn ($image): string => $image->store('products', 'public'))
                 ->all(),
         );
+        $sizes = Product::normalizeSizes($request->input('sizes', []));
+        $validated['sizes'] = $sizes !== [] ? $sizes : null;
         unset($validated['images'], $validated['removed_gallery_images']);
 
         $product->update($validated);
@@ -407,6 +414,10 @@ class ProductController extends Controller
             'description' => __('Description'),
             'price' => __('Price (ETB)'),
             'stock' => __('Stock quantity'),
+            'sizes' => __('Sizes / Variants (optional)'),
+            'sizesHint' => __('Toggle standard sizes or enter custom/footwear sizes separated by commas (e.g., 39, 40, 41). Leave empty if not applicable.'),
+            'customSizesPlaceholder' => __('e.g. 39, 40, 41, 42 or One Size'),
+            'addCustomSizes' => __('Add'),
             'isAd' => __('Feature as an advertisement'),
             'image' => __('Main product image'),
             'galleryImages' => __('Additional product images'),

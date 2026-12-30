@@ -6,6 +6,8 @@ use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 
@@ -14,18 +16,33 @@ class CartController extends Controller
     public function index(): InertiaResponse
     {
         $cart = session('cart', []);
+        $productIds = collect($cart)
+            ->map(static fn (mixed $details, int|string $key): int => is_array($details) && isset($details['product_id'])
+                ? (int) $details['product_id']
+                : (int) Str::before((string) $key, '::'))
+            ->filter(static fn (int $productId): bool => $productId > 0)
+            ->unique()
+            ->values()
+            ->all();
+
         $cartProducts = Product::query()
-            ->select(['id', 'name', 'price', 'stock', 'status', 'image'])
-            ->whereKey(array_keys($cart))
+            ->select(['id', 'name', 'price', 'stock', 'status', 'image', 'sizes'])
+            ->whereKey($productIds)
             ->get()
             ->keyBy('id');
 
         $items = collect($cart)->map(function (mixed $details, int|string $id) use ($cartProducts): array {
-            $product = $cartProducts->get($id);
+            $productId = is_array($details) && isset($details['product_id'])
+                ? (int) $details['product_id']
+                : (int) Str::before((string) $id, '::');
+            $product = $cartProducts->get($productId);
             $quantity = is_array($details)
                 ? filter_var($details['quantity'] ?? null, FILTER_VALIDATE_INT)
                 : false;
             $quantity = $quantity === false ? 0 : $quantity;
+            $size = is_array($details) && is_string($details['size'] ?? null) && trim($details['size']) !== ''
+                ? trim($details['size'])
+                : null;
             $isAvailable = $product
                 && $product->status === 'approved'
                 && $quantity > 0
@@ -33,7 +50,9 @@ class CartController extends Controller
             $unitPrice = $product ? (float) $product->price : 0;
 
             return [
-                'id' => (int) $id,
+                'id' => (string) $id,
+                'productId' => $productId,
+                'size' => $size,
                 'name' => $product?->name
                     ?? (is_array($details) && is_string($details['name'] ?? null)
                         ? $details['name']
@@ -45,8 +64,8 @@ class CartController extends Controller
                 'lineTotal' => $isAvailable ? $unitPrice * $quantity : 0,
                 'isAvailable' => $isAvailable,
                 'canUpdate' => $product?->status === 'approved' && $product->stock > 0,
-                'updateUrl' => route('cart.update', ['id' => $id]),
-                'removeUrl' => route('cart.remove', ['id' => $id]),
+                'updateUrl' => route('cart.update', ['id' => (string) $id]),
+                'removeUrl' => route('cart.remove', ['id' => (string) $id]),
             ];
         })->values();
         $subtotal = $items->sum('lineTotal');
@@ -70,6 +89,7 @@ class CartController extends Controller
                 'item' => __('Product item'),
                 'price' => __('Price'),
                 'quantity' => __('Quantity'),
+                'size' => __('Size'),
                 'stock' => __('In stock'),
                 'unavailable' => __('This product is no longer available.'),
                 'remove' => __('Remove item'),
@@ -89,28 +109,43 @@ class CartController extends Controller
     public function add(Request $request, int $id): RedirectResponse
     {
         $product = Product::query()
-            ->select(['id', 'name', 'price', 'stock', 'status', 'image'])
+            ->select(['id', 'name', 'price', 'stock', 'status', 'image', 'sizes'])
             ->findOrFail($id);
         abort_unless($product->status === 'approved', 404);
 
+        $availableSizes = $product->normalizedSizes();
+        $sizeRules = $availableSizes !== []
+            ? ['required', 'string', Rule::in($availableSizes)]
+            : ['nullable', 'string', 'max:40'];
+
         $validated = $request->validate([
             'quantity' => ['sometimes', 'required', 'integer', 'min:1'],
+            'size' => $sizeRules,
         ], [
             'quantity.required' => __('Enter a valid quantity.'),
             'quantity.integer' => __('Enter a valid quantity.'),
             'quantity.min' => __('Enter a valid quantity.'),
+            'size.required' => __('Please select a size before adding to cart.'),
+            'size.in' => __('Please select a valid size.'),
         ]);
         $requestedQuantity = (int) ($validated['quantity'] ?? 1);
+        $selectedSize = isset($validated['size']) && trim((string) $validated['size']) !== ''
+            ? trim((string) $validated['size'])
+            : null;
+        $cartKey = $selectedSize !== null ? "{$id}::{$selectedSize}" : (string) $id;
         $cart = session('cart', []);
-        $currentQuantity = (int) ($cart[$id]['quantity'] ?? 0);
+        $currentQuantity = (int) ($cart[$cartKey]['quantity'] ?? 0);
+        $totalProductQuantity = $this->totalProductQuantityInCart($cart, $id);
 
-        if ($product->stock < $currentQuantity + $requestedQuantity) {
+        if ($product->stock < $totalProductQuantity + $requestedQuantity) {
             return back()->withErrors([
                 'quantity' => __('Only :count available in stock.', ['count' => $product->stock]),
             ]);
         }
 
-        $cart[$id] = [
+        $cart[$cartKey] = [
+            'product_id' => $product->id,
+            'size' => $selectedSize,
             'name' => $product->name,
             'quantity' => $currentQuantity + $requestedQuantity,
             'price' => $product->price,
@@ -122,7 +157,7 @@ class CartController extends Controller
         return back()->with('success', __('Product added to cart.'));
     }
 
-    public function update(Request $request, int $id): JsonResponse|RedirectResponse
+    public function update(Request $request, string $id): JsonResponse|RedirectResponse
     {
         $validated = $request->validate([
             'quantity' => ['required', 'integer', 'min:1'],
@@ -144,9 +179,13 @@ class CartController extends Controller
             return back()->with('error', __('This product is no longer available.'));
         }
 
+        $entry = $cart[$id];
+        $productId = is_array($entry) && isset($entry['product_id'])
+            ? (int) $entry['product_id']
+            : (int) Str::before($id, '::');
         $product = Product::query()
             ->select(['id', 'name', 'price', 'stock', 'status', 'image'])
-            ->find($id);
+            ->find($productId);
 
         if (! $product || $product->status !== 'approved') {
             if ($request->expectsJson()) {
@@ -158,7 +197,8 @@ class CartController extends Controller
             return back()->with('error', __('This product is no longer available.'));
         }
 
-        if ((int) $validated['quantity'] > $product->stock) {
+        $otherSizesQuantity = $this->totalProductQuantityInCart($cart, $productId, $id);
+        if ((int) $validated['quantity'] + $otherSizesQuantity > $product->stock) {
             $message = __('Only :count available in stock.', ['count' => $product->stock]);
 
             if ($request->expectsJson()) {
@@ -174,6 +214,8 @@ class CartController extends Controller
         }
 
         $cart[$id] = [
+            'product_id' => $product->id,
+            'size' => is_array($entry) ? ($entry['size'] ?? null) : null,
             'name' => $product->name,
             'quantity' => (int) $validated['quantity'],
             'price' => $product->price,
@@ -191,7 +233,7 @@ class CartController extends Controller
         return back()->with('success', __('Cart updated.'));
     }
 
-    public function remove(int $id): RedirectResponse
+    public function remove(string $id): RedirectResponse
     {
         $cart = session('cart', []);
         unset($cart[$id]);
@@ -203,5 +245,26 @@ class CartController extends Controller
         }
 
         return back()->with('success', __('Product removed from cart.'));
+    }
+
+    private function totalProductQuantityInCart(array $cart, int $productId, ?string $exceptKey = null): int
+    {
+        $total = 0;
+
+        foreach ($cart as $key => $details) {
+            if ($exceptKey !== null && (string) $key === $exceptKey) {
+                continue;
+            }
+
+            $itemProductId = is_array($details) && isset($details['product_id'])
+                ? (int) $details['product_id']
+                : (int) Str::before((string) $key, '::');
+
+            if ($itemProductId === $productId && is_array($details)) {
+                $total += max(0, (int) ($details['quantity'] ?? 0));
+            }
+        }
+
+        return $total;
     }
 }

@@ -55,6 +55,7 @@ class TrackingController extends Controller
                 'id' => $item->id,
                 'name' => $item->product?->name ?? __('Item no longer available'),
                 'quantity' => $item->quantity,
+                'size' => $item->size,
                 'unitPrice' => (float) $item->price,
                 'lineTotal' => (float) $item->price * $item->quantity,
                 ...$order->itemSourceDetails($item),

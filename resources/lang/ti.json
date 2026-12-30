@@ -1236,5 +1236,13 @@
     "Subscription renewals": "ሕድሳት ኣባልነት",
     "Pay :amount": ":amount ክፈል",
     "Paid · :amount": "ተኸፊሉ · :amount",
-    "Select plan & pay": "መደብ ምረጽን ክፈልን"
+    "Select plan & pay": "መደብ ምረጽን ክፈልን",
+    "Size": "ዓቐን",
+    "Select size": "ዓቐን ምረጽ",
+    "Please select a size before adding to cart.": "ናብ ጋሪ ቅድሚ ምእታውካ በጃኻ ዓቐን ምረጽ።",
+    "Please select a valid size.": "በጃኻ ቅኑዕ ዓቐን ምረጽ።",
+    "Sizes / Variants (optional)": "ዓቐናት / ኣማራጺታት (ኣማራጺ)",
+    "Toggle standard sizes or enter custom/footwear sizes separated by commas (e.g., 39, 40, 41). Leave empty if not applicable.": "ስሩዕ ዓቐናት ምረጽ ወይ ብኮማ ዝተፈለዩ ናይ ሳእኒ/ፍሉይ ዓቐናት ኣእቱ (ንኣብነት 39, 40, 41)። ዘየድሊ እንተኾይኑ ባዶ ግደፎ።",
+    "e.g. 39, 40, 41, 42 or One Size": "ንኣብነት 39, 40, 41, 42 ወይ ሓደ ዓቐን",
+    "Add": "ወስኽ"
 }

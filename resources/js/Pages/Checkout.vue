@@ -392,6 +392,9 @@ function submitOrder() {
                                     <img :src="item.image" :alt="item.name" loading="lazy" class="h-10 w-10 rounded-lg bg-slate-50 object-contain p-1 dark:bg-slate-900">
                                     <div class="min-w-0">
                                         <span class="block break-words font-bold text-slate-900 dark:text-slate-100">{{ item.name }}</span>
+                                        <span v-if="item.size" class="block text-[11px] font-semibold text-teal-800 dark:text-teal-300">
+                                            {{ labels.size || $t('Size') }}: {{ item.size }}
+                                        </span>
                                         <span class="text-slate-500 dark:text-slate-400">
                                             {{ labels.quantity }}: {{ item.quantity }} · {{ formatPrice(item.unitPrice) }} {{ labels.each }}
                                         </span>

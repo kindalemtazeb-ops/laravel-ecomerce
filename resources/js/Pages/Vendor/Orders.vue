@@ -113,6 +113,9 @@ function saveTracking(order) {
                                     <span class="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700 dark:bg-slate-700 dark:text-slate-200">
                                         #{{ item.productId || '—' }} · {{ item.sku }}
                                     </span>
+                                    <span v-if="item.size" class="rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold text-teal-900 dark:bg-teal-900/50 dark:text-teal-200">
+                                        {{ $t('Size') }}: {{ item.size }}
+                                    </span>
                                 </div>
                                 <span
                                     class="rounded-full px-2 py-0.5 text-[10px] font-bold"

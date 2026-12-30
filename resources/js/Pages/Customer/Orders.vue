@@ -95,7 +95,12 @@ function formatPrice(price) {
                     <ul class="grid gap-2">
                         <li v-for="item in order.items" :key="item.id" class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm">
                             <div class="grid gap-0.5">
-                                <span class="font-semibold">{{ item.name }} × {{ item.quantity }}</span>
+                                <span class="font-semibold">
+                                    {{ item.name }} × {{ item.quantity }}
+                                    <span v-if="item.size" class="ml-1.5 inline-block rounded-full bg-teal-100 px-2 py-0.5 text-[11px] font-bold text-teal-900">
+                                        {{ $t('Size') }}: {{ item.size }}
+                                    </span>
+                                </span>
                                 <span class="text-xs text-slate-600">
                                     {{ $t('Sold by:') }} <strong>{{ item.soldBy }}</strong> · {{ item.sourceType }}
                                 </span>

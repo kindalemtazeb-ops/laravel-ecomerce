@@ -19,6 +19,7 @@ class Product extends Model
         'description',
         'price',
         'stock',
+        'sizes',
         'is_ad',
         'image',
         'gallery_images',
@@ -31,8 +32,45 @@ class Product extends Model
             'is_ad' => 'boolean',
             'price' => 'decimal:2',
             'stock' => 'integer',
+            'sizes' => 'array',
             'gallery_images' => 'array',
         ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function normalizeSizes(mixed $input): array
+    {
+        $raw = is_array($input)
+            ? $input
+            : (is_string($input) ? explode(',', $input) : []);
+
+        $normalized = [];
+        foreach ($raw as $entry) {
+            if (! is_scalar($entry)) {
+                continue;
+            }
+
+            $value = trim((string) $entry);
+            if ($value === '' || mb_strlen($value) > 40) {
+                continue;
+            }
+
+            if (! in_array($value, $normalized, true)) {
+                $normalized[] = $value;
+            }
+        }
+
+        return array_slice($normalized, 0, 30);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function normalizedSizes(): array
+    {
+        return self::normalizeSizes($this->sizes ?? []);
     }
 
     public function imageUrl(): string
