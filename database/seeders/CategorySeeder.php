@@ -48,7 +48,24 @@ class CategorySeeder extends Seeder
                     ['name' => 'TVs & Audio', 'slug' => 'tvs-audio'],
                     ['name' => 'Cameras & Photography', 'slug' => 'cameras-photography'],
                     ['name' => 'Gaming & Consoles', 'slug' => 'gaming-consoles'],
+                    ['name' => 'Networking & Wi-Fi', 'slug' => 'networking-wifi'],
+                    ['name' => 'Printers & Scanners', 'slug' => 'printers-scanners'],
                     ['name' => 'Software', 'slug' => 'software'],
+                    ['name' => 'Power & Surge Protection', 'slug' => 'power-surge-protection'],
+                ],
+            ],
+            [
+                'name' => 'Home & Kitchen',
+                'slug' => 'home-kitchen',
+                'children' => [
+                    ['name' => 'Cookware & Bakeware', 'slug' => 'cookware-bakeware'],
+                    ['name' => 'Kitchen Appliances', 'slug' => 'kitchen-appliances'],
+                    ['name' => 'Dining & Serveware', 'slug' => 'dining-serveware'],
+                    ['name' => 'Bedding & Bath', 'slug' => 'bedding-bath'],
+                    ['name' => 'Storage & Organization', 'slug' => 'storage-organization'],
+                    ['name' => 'Cleaning Supplies', 'slug' => 'cleaning-supplies'],
+                    ['name' => 'Lighting', 'slug' => 'lighting'],
+                    ['name' => 'Tools & Home Improvement', 'slug' => 'tools-home-improvement'],
                 ],
             ],
             [
@@ -56,9 +73,11 @@ class CategorySeeder extends Seeder
                 'slug' => 'home-furniture-appliances',
                 'children' => [
                     ['name' => 'Furniture', 'slug' => 'furniture'],
-                    ['name' => 'Kitchen Appliances', 'slug' => 'kitchen-appliances'],
                     ['name' => 'Home Decor & Bedding', 'slug' => 'home-decor-bedding'],
                     ['name' => 'Household Supplies', 'slug' => 'household-supplies'],
+                    ['name' => 'Refrigerators & Washers', 'slug' => 'refrigerators-washers'],
+                    ['name' => 'Office Furniture', 'slug' => 'office-furniture'],
+                    ['name' => 'Outdoor & Garden', 'slug' => 'outdoor-garden'],
                 ],
             ],
             [
@@ -70,6 +89,7 @@ class CategorySeeder extends Seeder
                     ['name' => 'Shoes & Footwear', 'slug' => 'shoes-footwear'],
                     ['name' => 'Bags & Accessories', 'slug' => 'bags-accessories'],
                     ['name' => 'Habesha Traditional Attire', 'slug' => 'habesha-traditional-attire'],
+                    ['name' => 'Watches & Jewelry', 'slug' => 'watches-jewelry'],
                 ],
             ],
             [
@@ -130,6 +150,16 @@ class CategorySeeder extends Seeder
                     ['name' => "Kids' Clothing & Shoes", 'slug' => 'kids-clothing-shoes'],
                     ['name' => 'Toys & Games', 'slug' => 'toys-games'],
                     ['name' => 'Feeding & Nursery', 'slug' => 'feeding-nursery'],
+                ],
+            ],
+            [
+                'name' => 'Grocery & Ethiopian Spices',
+                'slug' => 'grocery-ethiopian-spices',
+                'children' => [
+                    ['name' => 'Berbere & Mitmita', 'slug' => 'berbere-mitmita'],
+                    ['name' => 'Teff, Grains & Flour', 'slug' => 'teff-grains-flour'],
+                    ['name' => 'Ethiopian Coffee & Tea', 'slug' => 'ethiopian-coffee-tea'],
+                    ['name' => 'Honey, Oils & Pantry', 'slug' => 'honey-oils-pantry'],
                 ],
             ],
             [
