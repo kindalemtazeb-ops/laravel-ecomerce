@@ -523,51 +523,79 @@ class HomeController extends Controller
                 })->values()->all();
             };
 
+            $usedProductIds = [];
+
             $homeCategories = $categories
                 ->whereNull('parent_id')
                 ->filter(static fn (Category $category): bool => $activeCategorySlugs->contains($category->slug))
                 ->values()
-                ->map(static function (Category $category) use ($allHomeProducts, $activeCategorySlugs, $mapHomeProduct, $dedupeCategoryPreview): array {
-                    $childIds = $category->children->pluck('id')->all();
+                ->map(static function (Category $category) use ($allHomeProducts, $activeCategorySlugs, $mapHomeProduct, $dedupeCategoryPreview, &$usedProductIds): ?array {
                     $directProducts = $allHomeProducts
                         ->where('category_id', $category->id)
+                        ->reject(static fn (Product $product): bool => isset($usedProductIds[$product->id]))
                         ->unique('id')
                         ->values();
-                    $childProducts = $allHomeProducts
-                        ->filter(static fn (Product $product): bool => in_array($product->category_id, $childIds, true))
-                        ->unique('id')
-                        ->values();
-                    $categoryProducts = $directProducts->concat($childProducts)->unique('id')->values();
 
-                    $previewItems = collect($dedupeCategoryPreview($categoryProducts))->take(4)->map($mapHomeProduct)->values()->all();
+                    $previewItems = collect($dedupeCategoryPreview($directProducts))
+                        ->take(4)
+                        ->each(static function (Product $product) use (&$usedProductIds): void {
+                            $usedProductIds[$product->id] = true;
+                        })
+                        ->map($mapHomeProduct)
+                        ->values()
+                        ->all();
+
+                    $children = $category->children
+                        ->filter(static fn (Category $subcategory): bool => $activeCategorySlugs->contains($subcategory->slug))
+                        ->map(static function (Category $subcategory) use ($allHomeProducts, $mapHomeProduct, $dedupeCategoryPreview, &$usedProductIds): ?array {
+                            $subProducts = $allHomeProducts
+                                ->where('category_id', $subcategory->id)
+                                ->reject(static fn (Product $product): bool => isset($usedProductIds[$product->id]))
+                                ->unique('id')
+                                ->values();
+
+                            $subPreviewItems = collect($dedupeCategoryPreview($subProducts))
+                                ->take(4)
+                                ->each(static function (Product $product) use (&$usedProductIds): void {
+                                    $usedProductIds[$product->id] = true;
+                                })
+                                ->map($mapHomeProduct)
+                                ->values()
+                                ->all();
+
+                            if ($subPreviewItems === []) {
+                                return null;
+                            }
+
+                            return [
+                                'id' => $subcategory->id,
+                                'name' => __($subcategory->name),
+                                'slug' => $subcategory->slug,
+                                'total_count' => $subProducts->count(),
+                                'items' => $subPreviewItems,
+                                'products_preview' => $subPreviewItems,
+                            ];
+                        })
+                        ->filter()
+                        ->values()
+                        ->all();
+
+                    if ($previewItems === [] && $children === []) {
+                        return null;
+                    }
 
                     return [
                         'id' => $category->id,
                         'name' => __($category->name),
                         'slug' => $category->slug,
-                        'total_count' => $categoryProducts->count(),
+                        'total_count' => $directProducts->count(),
                         'items' => $previewItems,
                         'products_preview' => $previewItems,
-                        'children' => $category->children
-                            ->filter(static fn (Category $subcategory): bool => $activeCategorySlugs->contains($subcategory->slug))
-                            ->map(static function (Category $subcategory) use ($allHomeProducts, $mapHomeProduct, $dedupeCategoryPreview): array {
-                                $subProducts = $allHomeProducts
-                                    ->where('category_id', $subcategory->id)
-                                    ->unique('id')
-                                    ->values();
-                                $subPreviewItems = collect($dedupeCategoryPreview($subProducts))->take(4)->map($mapHomeProduct)->values()->all();
-
-                                return [
-                                    'id' => $subcategory->id,
-                                    'name' => __($subcategory->name),
-                                    'slug' => $subcategory->slug,
-                                    'total_count' => $subProducts->count(),
-                                    'items' => $subPreviewItems,
-                                    'products_preview' => $subPreviewItems,
-                                ];
-                            })->values()->all(),
+                        'children' => $children,
                     ];
                 })
+                ->filter()
+                ->values()
                 ->all();
 
             $selectedCategory = $request->filled('category')

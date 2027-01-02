@@ -418,26 +418,32 @@ function pickUniqueCardProducts(candidates, limit = 4) {
 const quadCards = computed(() => {
     const prods = props.discoveryProducts.length ? props.discoveryProducts : props.featuredProducts;
     const seenCardSlugs = new Set();
+    const seenProductIds = new Set();
     const cards = [];
+
+    const takeUnseenProducts = (candidates) => {
+        const filtered = candidates.filter((p) => {
+            const pid = p?.id;
+            if (pid === undefined || pid === null) return true;
+            return !seenProductIds.has(pid);
+        });
+        const picked = pickUniqueCardProducts(filtered, 4);
+        picked.forEach((p) => {
+            if (p?.id !== undefined && p?.id !== null) {
+                seenProductIds.add(p.id);
+            }
+        });
+        return picked;
+    };
 
     for (const cat of allCategories.value) {
         if (!seenCardSlugs.has(cat.slug)) {
-            const previewCandidates = Array.isArray(cat.items) && cat.items.length
+            const hasBackendList = Array.isArray(cat.items);
+            const directMatches = hasBackendList
                 ? cat.items
-                : null;
+                : prods.filter((p) => (p?.category_slug || '').toLowerCase().trim() === cat.slug.toLowerCase());
 
-            const directMatches = previewCandidates ?? prods.filter(
-                (p) => (p?.category_slug || '').toLowerCase().trim() === cat.slug.toLowerCase(),
-            );
-            const childMatches = !previewCandidates && directMatches.length < 4
-                ? prods.filter(
-                      (p) =>
-                          (p?.category_slug || '').toLowerCase().trim() !== cat.slug.toLowerCase()
-                          && productBelongsToCategory(p, cat),
-                  )
-                : [];
-
-            const matched = pickUniqueCardProducts([...directMatches, ...childMatches], 4);
+            const matched = takeUnseenProducts(directMatches);
             if (matched.length) {
                 seenCardSlugs.add(cat.slug);
 
@@ -455,14 +461,16 @@ const quadCards = computed(() => {
             const subSlug = (sub?.slug || '').trim();
             if (!subSlug || seenCardSlugs.has(subSlug)) continue;
 
-            const subPreviewCandidates = Array.isArray(sub.items) && sub.items.length
+            const hasSubBackendList = Array.isArray(sub.items) || Array.isArray(sub.products_preview);
+            const subMatches = Array.isArray(sub.items)
                 ? sub.items
-                : (Array.isArray(sub.products_preview) && sub.products_preview.length ? sub.products_preview : null);
+                : (Array.isArray(sub.products_preview)
+                    ? sub.products_preview
+                    : prods.filter((p) => (p?.category_slug || '').toLowerCase().trim() === subSlug.toLowerCase()));
 
-            const subMatches = subPreviewCandidates ?? prods.filter(
-                (p) => (p?.category_slug || '').toLowerCase().trim() === subSlug.toLowerCase(),
-            );
-            const matchedSub = pickUniqueCardProducts(subMatches, 4);
+            if (hasSubBackendList && !subMatches.length) continue;
+
+            const matchedSub = takeUnseenProducts(subMatches);
             if (!matchedSub.length) continue;
 
             seenCardSlugs.add(subSlug);
