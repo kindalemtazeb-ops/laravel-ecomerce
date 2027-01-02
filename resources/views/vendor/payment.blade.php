@@ -13,7 +13,7 @@
             <x-back-button :fallback="route('vendor.setup.index')" />
             @include('layouts.language-switcher')
         </div>
-        <a href="{{ route('home') }}" class="mb-6 rounded text-2xl font-black tracking-tight text-slate-950 focus:outline-none focus:ring-2 focus:ring-amber-400" aria-label="{{ __('HabeshaCart home') }}">
+        <a href="{{ route('home') }}" data-ajax-nav class="mb-6 rounded text-2xl font-black tracking-tight text-slate-950 focus:outline-none focus:ring-2 focus:ring-amber-400" aria-label="{{ __('HabeshaCart home') }}">
             HABESHA<span class="text-amber-500">CART</span>
         </a>
 

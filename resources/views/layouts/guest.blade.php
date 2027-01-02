@@ -31,6 +31,7 @@
                 <div class="mx-auto flex w-full max-w-5xl items-center justify-between gap-4">
                     <a
                         href="{{ route('home') }}"
+                        data-ajax-nav
                         class="group inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/90 px-3.5 py-1.5 text-sm font-medium text-slate-700 shadow-xs transition-all hover:border-emerald-500/60 hover:bg-slate-50 hover:text-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-emerald-300"
                     >
                         <span aria-hidden="true" class="transition-transform group-hover:-translate-x-0.5 rtl:rotate-180 rtl:group-hover:translate-x-0.5">←</span>
@@ -51,7 +52,7 @@
                 </div>
             </header>
             <main class="flex flex-1 flex-col items-center justify-center px-4 py-10 sm:py-14">
-                <a href="{{ route('home') }}" class="mb-6 rounded focus:outline-none focus:ring-2 focus:ring-amber-400" aria-label="{{ __('HabeshaCart home') }}">
+                <a href="{{ route('home') }}" data-ajax-nav class="mb-6 rounded focus:outline-none focus:ring-2 focus:ring-amber-400" aria-label="{{ __('HabeshaCart home') }}">
                     <span class="text-2xl font-black tracking-tight text-slate-950">HABESHA<span class="text-amber-500">CART</span></span>
                 </a>
                 <section class="w-full {{ request()->routeIs('vendor.*') ? 'max-w-xl' : 'max-w-md' }} overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">

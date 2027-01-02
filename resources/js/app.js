@@ -6,7 +6,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import Alpine from 'alpinejs';
 import { useTheme } from './composables/useTheme';
 import { translate } from './composables/useI18n';
-import { closeAllDrawers, finishProgressBar, initPjax, startProgressBar } from './utils/pjax';
+import { closeAllDrawers, finishProgressBar, initPjax, registerInertiaBootHandler, startProgressBar } from './utils/pjax';
 
 const { isDark, toggleTheme } = useTheme();
 
@@ -56,25 +56,55 @@ window.addEventListener('habesha:pjax-blade', () => {
     initAjaxUi();
 });
 
-if (document.getElementById('app') && document.querySelector('script[data-page]')) {
-    router.on('start', () => {
-        closeAllDrawers();
-        startProgressBar();
-    });
-    router.on('finish', () => {
-        finishProgressBar();
-    });
+let inertiaBooted = false;
 
-    createInertiaApp({
-        progress: false,
-        resolve: (name) => resolvePageComponent(`./Pages/${name}.vue`, import.meta.glob('./Pages/**/*.vue')),
-        setup({ el, App, props, plugin }) {
-            const vueApp = createApp({ render: () => h(App, props) }).use(plugin);
-            vueApp.config.globalProperties.$t = (key, params = {}) => translate(key, params);
-            vueApp.mount(el);
-        },
-    });
+function bootInertiaApp() {
+    if (inertiaBooted) {
+        return;
+    }
+
+    if (document.getElementById('app') && document.querySelector('script[data-page]')) {
+        inertiaBooted = true;
+        router.on('start', () => {
+            closeAllDrawers();
+            startProgressBar();
+        });
+        router.on('finish', () => {
+            finishProgressBar();
+        });
+
+        createInertiaApp({
+            progress: false,
+            resolve: (name) => resolvePageComponent(`./Pages/${name}.vue`, import.meta.glob('./Pages/**/*.vue')),
+            setup({ el, App, props, plugin }) {
+                const vueApp = createApp({ render: () => h(App, props) }).use(plugin);
+                vueApp.config.globalProperties.$t = (key, params = {}) => translate(key, params);
+                vueApp.mount(el);
+            },
+        });
+    }
 }
+
+registerInertiaBootHandler((doc) => {
+    const nextScript = doc.querySelector('script[data-page]');
+    const nextApp = doc.getElementById('app');
+    if (!nextScript || !nextApp) {
+        return;
+    }
+
+    const pjaxBar = document.getElementById('habesha-pjax-bar');
+    document.body.innerHTML = '';
+    if (pjaxBar) {
+        document.body.appendChild(pjaxBar);
+    }
+    document.body.className = doc.body?.className || 'font-sans antialiased';
+    document.body.appendChild(document.importNode(nextScript, true));
+    document.body.appendChild(document.importNode(nextApp, true));
+    inertiaBooted = false;
+    bootInertiaApp();
+});
+
+bootInertiaApp();
 
 window.Alpine = Alpine;
 

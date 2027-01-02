@@ -21,6 +21,11 @@ let barEl = null;
 let barTimer = null;
 let activeController = null;
 let initialized = false;
+let inertiaBootHandler = null;
+
+export function registerInertiaBootHandler(handler) {
+    inertiaBootHandler = typeof handler === 'function' ? handler : null;
+}
 
 function ensureBar() {
     if (barEl || typeof document === 'undefined') {
@@ -294,7 +299,21 @@ function applyHtmlDocumentSwap(doc, url, { pushState = true } = {}) {
         return true;
     }
 
-    if (doc.querySelector('script[data-page]')) {
+    if (doc.querySelector('script[data-page]') && doc.getElementById('app')) {
+        if (typeof inertiaBootHandler === 'function') {
+            if (doc.title) document.title = doc.title;
+            if (doc.documentElement.lang) document.documentElement.lang = doc.documentElement.lang;
+            if (doc.documentElement.dir) document.documentElement.dir = doc.documentElement.dir;
+
+            if (pushState) {
+                window.history.pushState({ pjax: false }, doc.title || '', url);
+            }
+
+            inertiaBootHandler(doc, url);
+            window.dispatchEvent(new CustomEvent('habesha:url-changed', { detail: { url } }));
+            window.scrollTo({ top: 0, behavior: 'auto' });
+            return true;
+        }
         return false;
     }
 
