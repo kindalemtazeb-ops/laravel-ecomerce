@@ -45,57 +45,6 @@ async function handlePjaxBlade(event) {
     }
 }
 
-function handleBladeMainClick(event) {
-    if (!bladeContent.value) {
-        return;
-    }
-
-    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-        return;
-    }
-
-    const anchor = event.target.closest('a[href]');
-    if (!anchor) return;
-    if (anchor.hasAttribute('download') || anchor.hasAttribute('data-no-pjax')) return;
-    const target = anchor.getAttribute('target');
-    if (target && target !== '_self') return;
-
-    const rawHref = anchor.getAttribute('href') || '';
-    if (rawHref === '' || rawHref.startsWith('#') || rawHref.startsWith('mailto:') || rawHref.startsWith('tel:') || rawHref.startsWith('javascript:')) {
-        return;
-    }
-
-    let parsed;
-    try {
-        parsed = new URL(anchor.href, window.location.origin);
-    } catch {
-        return;
-    }
-
-    if (parsed.origin !== window.location.origin) {
-        return;
-    }
-
-    if (parsed.pathname === '/auth' || parsed.pathname.startsWith('/auth/')) {
-        return;
-    }
-
-    const bladePaths = ['/contact', '/help', '/about', '/vendor/register'];
-    const fullPath = `${parsed.pathname}${parsed.search}${parsed.hash}`;
-
-    if (bladePaths.includes(parsed.pathname)) {
-        event.preventDefault();
-        pjaxNavigate(fullPath, { pushState: true });
-        return;
-    }
-
-    if (parsed.pathname === '/' || parsed.pathname === '/shop' || parsed.pathname.startsWith('/product/') || parsed.pathname === '/track-order' || parsed.pathname === '/cart' || parsed.pathname === '/orders' || parsed.pathname === '/wishlist') {
-        event.preventDefault();
-        bladeContent.value = null;
-        router.visit(fullPath);
-    }
-}
-
 function handlePopState(event) {
     if (event.state?.pjaxBlade && event.state?.url) {
         pjaxNavigate(event.state.url, { pushState: false });
@@ -175,8 +124,8 @@ watchEffect(() => {
         <main
             v-if="bladeContent"
             key="blade-main"
+            data-blade-main
             :class="bladeContent.className"
-            @click="handleBladeMainClick"
             v-html="bladeContent.html"
         />
         <main v-else key="inertia-main" class="flex-1 overflow-x-clip">

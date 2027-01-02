@@ -1,3 +1,4 @@
+import { router } from '@inertiajs/vue3';
 import { ajaxRequest, getCsrfToken, redirectToLogin } from './ajax';
 
 const EXCLUDED_PREFIXES = [
@@ -131,6 +132,9 @@ function shouldInterceptLink(anchor) {
 function shouldInterceptForm(form) {
     if (!form || !(form instanceof HTMLFormElement)) return false;
     if (form.hasAttribute('data-no-ajax') || form.hasAttribute('data-no-pjax')) return false;
+    if (String(form.enctype || '').toLowerCase() === 'multipart/form-data' || form.querySelector('input[type="file"]')) {
+        return false;
+    }
     const target = form.getAttribute('target');
     if (target && target !== '_self') return false;
 
@@ -359,7 +363,7 @@ export async function pjaxNavigate(url, { pushState = true } = {}) {
             method: 'GET',
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
-                Accept: 'text/html, application/json',
+                Accept: 'application/json, text/html',
             },
             credentials: 'same-origin',
             signal: activeController.signal,
@@ -381,6 +385,36 @@ export async function pjaxNavigate(url, { pushState = true } = {}) {
         if (!response.ok || !sameOrigin) {
             showPjaxToast('Unable to load the requested page. Please try again.');
             return;
+        }
+
+        const contentType = response.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+            const payload = await response.json();
+            if (typeof payload?.html === 'string' && payload.html.trim() !== '') {
+                closeAllDrawers();
+                const currentMain = document.querySelector('main');
+                if (isInertiaDocument()) {
+                    window.dispatchEvent(new CustomEvent('habesha:pjax-blade', {
+                        detail: {
+                            url: payload.active || resolvedUrl,
+                            title: payload.title || document.title,
+                            html: payload.html,
+                            className: currentMain?.className || 'flex-1 overflow-x-clip',
+                            scripts: [],
+                        },
+                    }));
+                } else if (currentMain) {
+                    currentMain.innerHTML = payload.html;
+                    window.dispatchEvent(new CustomEvent('habesha:pjax-loaded', { detail: { url: resolvedUrl } }));
+                }
+                if (payload.title) document.title = payload.title;
+                if (pushState) {
+                    window.history.pushState({ pjaxBlade: isInertiaDocument(), pjax: !isInertiaDocument(), url: resolvedUrl }, payload.title || '', resolvedUrl);
+                }
+                syncActiveNavLinks(payload.active || resolvedUrl);
+                window.scrollTo({ top: 0, behavior: 'auto' });
+                return;
+            }
         }
 
         const html = await response.text();
@@ -532,13 +566,22 @@ export function initPjax() {
         const url = new URL(anchor.href, window.location.origin);
 
         if (isInertiaDocument()) {
-            // Inside Inertia shell: intercept Blade-only links cleanly without full reload;
-            // Inertia <Link> components handle Inertia routes natively in bubble phase.
+            // Inside Inertia shell: intercept Blade-only links cleanly without full reload.
             if (isBladeOnlyPath(url.pathname)) {
                 event.preventDefault();
                 event.stopPropagation();
                 closeAllDrawers();
                 pjaxNavigate(anchor.href, { pushState: true });
+                return;
+            }
+
+            // If clicking a plain <a> inside a PJAX-swapped Blade <main> targeting an Inertia route (e.g., Return to HabeshaCart -> /),
+            // route via Inertia without a full reload.
+            if (anchor.closest('[data-blade-main]') || anchor.hasAttribute('data-ajax-nav')) {
+                event.preventDefault();
+                event.stopPropagation();
+                closeAllDrawers();
+                router.visit(`${url.pathname}${url.search}${url.hash}`);
             }
             return;
         }

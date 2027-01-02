@@ -2,7 +2,6 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { translate } from '../composables/useI18n';
-import { pjaxNavigate } from '../utils/pjax';
 import CategorySidebar from './CategorySidebar.vue';
 import LanguageSwitcher from '../Components/LanguageSwitcher.vue';
 import ThemeToggle from '../Components/ThemeToggle.vue';
@@ -82,12 +81,6 @@ function isNavActive(href) {
         return target.pathname === current.pathname && !current.searchParams.get('sort');
     } catch {
         return false;
-    }
-}
-
-function navigateBladePjax(url) {
-    if (typeof url === 'string' && url !== '') {
-        pjaxNavigate(url, { pushState: true });
     }
 }
 const accountContainerRef = ref(null);
@@ -588,7 +581,6 @@ function closeAccountMenu() {
                         :href="links.contact"
                         class="shrink-0 transition hover:text-amber-300"
                         :class="isNavActive(links.contact) ? 'font-extrabold text-amber-300 underline decoration-amber-300 underline-offset-4' : ''"
-                        @click.prevent="navigateBladePjax(links.contact)"
                     >
                         {{ labels.contactUs }}
                     </a>
@@ -596,7 +588,6 @@ function closeAccountMenu() {
                         :href="links.help"
                         class="shrink-0 transition hover:text-amber-300"
                         :class="isNavActive(links.help) ? 'font-extrabold text-amber-300 underline decoration-amber-300 underline-offset-4' : ''"
-                        @click.prevent="navigateBladePjax(links.help)"
                     >
                         {{ labels.help }}
                     </a>
@@ -604,7 +595,6 @@ function closeAccountMenu() {
                         :href="links.vendorRegister"
                         class="shrink-0 transition hover:text-amber-300"
                         :class="isNavActive(links.vendorRegister) ? 'font-extrabold text-amber-300 underline decoration-amber-300 underline-offset-4' : ''"
-                        @click.prevent="navigateBladePjax(links.vendorRegister)"
                     >
                         {{ labels.sellOnHabeshaCart }}
                     </a>
@@ -612,7 +602,6 @@ function closeAccountMenu() {
                         :href="links.about"
                         class="shrink-0 transition hover:text-amber-300"
                         :class="isNavActive(links.about) ? 'font-extrabold text-amber-300 underline decoration-amber-300 underline-offset-4' : ''"
-                        @click.prevent="navigateBladePjax(links.about)"
                     >
                         {{ labels.aboutUs }}
                     </a>
