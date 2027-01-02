@@ -248,11 +248,28 @@ export function showPjaxToast(message) {
     }, 3500);
 }
 
+export function closeAllDrawers() {
+    if (typeof window === 'undefined' || typeof document === 'undefined') {
+        return;
+    }
+
+    window.dispatchEvent(new CustomEvent('habesha:close-drawer'));
+    document.body.style.overflow = '';
+    document.body.classList.remove('overflow-hidden');
+
+    const bladeDialog = document.getElementById('storefront-menu-dialog');
+    if (bladeDialog && typeof bladeDialog.close === 'function' && bladeDialog.open) {
+        bladeDialog.close();
+    }
+}
+
 function applyHtmlDocumentSwap(doc, url, { pushState = true } = {}) {
     const nextMain = doc.querySelector('main');
     if (!nextMain || nextMain.innerHTML.trim() === '') {
         return false;
     }
+
+    closeAllDrawers();
 
     if (isInertiaDocument() && !doc.querySelector('script[data-page]')) {
         window.dispatchEvent(new CustomEvent('habesha:pjax-blade', {
@@ -501,12 +518,14 @@ export function initPjax() {
             if (isBladeOnlyPath(url.pathname)) {
                 event.preventDefault();
                 event.stopPropagation();
+                closeAllDrawers();
                 pjaxNavigate(anchor.href, { pushState: true });
             }
             return;
         }
 
         event.preventDefault();
+        closeAllDrawers();
         pjaxNavigate(anchor.href, { pushState: true });
     }, true);
 
@@ -526,6 +545,7 @@ export function initPjax() {
     });
 
     window.addEventListener('popstate', (event) => {
+        closeAllDrawers();
         if (!isInertiaDocument() && event.state?.pjax) {
             pjaxNavigate(window.location.href, { pushState: false });
         }

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Link } from '@inertiajs/vue3';
 
 const props = defineProps({
@@ -64,15 +64,46 @@ watch(() => props.open, async (isOpen) => {
     }
 
     document.body.style.overflow = previousBodyOverflow;
+    document.body.classList.remove('overflow-hidden');
+});
+
+function handleExternalClose() {
+    if (props.open) {
+        closeDrawer();
+    }
+    if (typeof document !== 'undefined') {
+        document.body.style.overflow = previousBodyOverflow;
+        document.body.classList.remove('overflow-hidden');
+    }
+}
+
+onMounted(() => {
+    if (typeof window !== 'undefined') {
+        window.addEventListener('habesha:close-drawer', handleExternalClose);
+        window.addEventListener('habesha:pjax-blade', handleExternalClose);
+        window.addEventListener('habesha:pjax-loaded', handleExternalClose);
+        window.addEventListener('popstate', handleExternalClose);
+    }
 });
 
 onBeforeUnmount(() => {
     if (typeof document !== 'undefined') {
         document.body.style.overflow = previousBodyOverflow;
+        document.body.classList.remove('overflow-hidden');
+    }
+    if (typeof window !== 'undefined') {
+        window.removeEventListener('habesha:close-drawer', handleExternalClose);
+        window.removeEventListener('habesha:pjax-blade', handleExternalClose);
+        window.removeEventListener('habesha:pjax-loaded', handleExternalClose);
+        window.removeEventListener('popstate', handleExternalClose);
     }
 });
 
 function closeDrawer() {
+    if (typeof document !== 'undefined') {
+        document.body.style.overflow = previousBodyOverflow;
+        document.body.classList.remove('overflow-hidden');
+    }
     emit('close');
 }
 

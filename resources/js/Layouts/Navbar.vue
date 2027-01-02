@@ -34,12 +34,16 @@ watch(() => page.url, (nextUrl) => {
 });
 
 function syncActiveUrlFromWindow() {
+    categoryDrawerOpen.value = false;
+    accountMenuOpen.value = false;
     if (typeof window !== 'undefined') {
         activeUrl.value = `${window.location.pathname}${window.location.search}`;
     }
 }
 
 function handlePjaxBladeNav(event) {
+    categoryDrawerOpen.value = false;
+    accountMenuOpen.value = false;
     if (event?.detail?.url) {
         try {
             const parsed = new URL(event.detail.url, window.location.origin);
@@ -53,6 +57,8 @@ function handlePjaxBladeNav(event) {
 }
 
 function handleUrlChanged(event) {
+    categoryDrawerOpen.value = false;
+    accountMenuOpen.value = false;
     if (event?.detail?.url) {
         try {
             const parsed = new URL(event.detail.url, window.location.origin);
