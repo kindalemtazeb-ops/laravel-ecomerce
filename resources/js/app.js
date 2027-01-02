@@ -1,12 +1,12 @@
 
 
-import { createInertiaApp } from '@inertiajs/vue3';
+import { createInertiaApp, router } from '@inertiajs/vue3';
 import { createApp, h } from 'vue';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import Alpine from 'alpinejs';
 import { useTheme } from './composables/useTheme';
 import { translate } from './composables/useI18n';
-import { initPjax } from './utils/pjax';
+import { closeAllDrawers, finishProgressBar, initPjax, startProgressBar } from './utils/pjax';
 
 const { isDark, toggleTheme } = useTheme();
 
@@ -57,12 +57,16 @@ window.addEventListener('habesha:pjax-blade', () => {
 });
 
 if (document.getElementById('app') && document.querySelector('script[data-page]')) {
+    router.on('start', () => {
+        closeAllDrawers();
+        startProgressBar();
+    });
+    router.on('finish', () => {
+        finishProgressBar();
+    });
+
     createInertiaApp({
-        progress: {
-            color: '#F59E0B',
-            delay: 100,
-            showSpinner: false,
-        },
+        progress: false,
         resolve: (name) => resolvePageComponent(`./Pages/${name}.vue`, import.meta.glob('./Pages/**/*.vue')),
         setup({ el, App, props, plugin }) {
             const vueApp = createApp({ render: () => h(App, props) }).use(plugin);

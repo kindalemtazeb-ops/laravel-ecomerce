@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { router, usePage } from '@inertiajs/vue3';
 import { ajaxRequest } from '../utils/ajax';
+import { finishProgressBar, pjaxNavigate, startProgressBar } from '../utils/pjax';
 
 defineProps({
     variant: {
@@ -34,6 +35,7 @@ async function switchLanguage(languageCode, languageUrl) {
         return;
     }
 
+    startProgressBar();
     try {
         const result = await ajaxRequest(languageUrl, { method: 'POST' });
         if (result.redirected) {
@@ -46,10 +48,16 @@ async function switchLanguage(languageCode, languageUrl) {
             document.documentElement.lang = nextLocale;
             document.documentElement.dir = nextDir;
             router.reload({ preserveScroll: true });
+            const currentPath = `${window.location.pathname}${window.location.search}`;
+            if (['/contact', '/help', '/about', '/vendor/register'].some((p) => currentPath === p || currentPath.startsWith(`${p}/`))) {
+                await pjaxNavigate(window.location.href, { pushState: false });
+            }
             return;
         }
     } catch {
         // Fallback to standard navigation
+    } finally {
+        finishProgressBar();
     }
 
     window.location.href = languageUrl;
