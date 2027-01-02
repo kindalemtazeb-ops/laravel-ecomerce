@@ -38,13 +38,22 @@ function bindThemeToggles() {
     });
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+function initAjaxUi() {
     bindThemeToggles();
+    initCarousels();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    initAjaxUi();
     initPjax();
 });
 
 window.addEventListener('habesha:pjax-loaded', () => {
-    bindThemeToggles();
+    initAjaxUi();
+});
+
+window.addEventListener('habesha:pjax-blade', () => {
+    initAjaxUi();
 });
 
 if (document.getElementById('app') && document.querySelector('script[data-page]')) {
@@ -67,66 +76,70 @@ window.Alpine = Alpine;
 
 Alpine.start();
 
-// Keep the grid fallback for no-JavaScript users and expose controls only when scrolling is needed.
-document.querySelectorAll('[data-carousel]').forEach((carousel) => {
-    const track = carousel.querySelector('[data-carousel-track]');
-    const controls = carousel.querySelector('[data-carousel-controls]');
-    const previousButton = carousel.querySelector('[data-carousel-prev]');
-    const nextButton = carousel.querySelector('[data-carousel-next]');
+function initCarousels() {
+    document.querySelectorAll('[data-carousel]').forEach((carousel) => {
+        if (carousel.dataset.carouselBound === '1') {
+            return;
+        }
+        carousel.dataset.carouselBound = '1';
+        const track = carousel.querySelector('[data-carousel-track]');
+        const controls = carousel.querySelector('[data-carousel-controls]');
+        const previousButton = carousel.querySelector('[data-carousel-prev]');
+        const nextButton = carousel.querySelector('[data-carousel-next]');
 
-    if (!track) {
-        return;
-    }
+        if (!track) {
+            return;
+        }
 
-    if (
-        !(track instanceof HTMLElement)
-        || !(controls instanceof HTMLElement)
-        || !(previousButton instanceof HTMLButtonElement)
-        || !(nextButton instanceof HTMLButtonElement)
-    ) {
-        console.error('Carousel markup is missing its track, controls, or navigation buttons.');
+        if (
+            !(track instanceof HTMLElement)
+            || !(controls instanceof HTMLElement)
+            || !(previousButton instanceof HTMLButtonElement)
+            || !(nextButton instanceof HTMLButtonElement)
+        ) {
+            console.error('Carousel markup is missing its track, controls, or navigation buttons.');
 
-        return;
-    }
+            return;
+        }
 
-    track.classList.add('is-carousel-track');
-    const carouselItems = Array.from(track.children).filter((item) => item instanceof HTMLElement);
-    const indicators = Array.from(carousel.querySelectorAll('[data-carousel-indicator]'));
+        track.classList.add('is-carousel-track');
+        const carouselItems = Array.from(track.children).filter((item) => item instanceof HTMLElement);
+        const indicators = Array.from(carousel.querySelectorAll('[data-carousel-indicator]'));
 
-    const activeSlideIndex = () => carouselItems.reduce((closestIndex, item, index) => {
-        const closestItem = carouselItems[closestIndex];
+        const activeSlideIndex = () => carouselItems.reduce((closestIndex, item, index) => {
+            const closestItem = carouselItems[closestIndex];
 
-        return Math.abs(item.offsetLeft - track.offsetLeft - track.scrollLeft)
-            < Math.abs(closestItem.offsetLeft - track.offsetLeft - track.scrollLeft)
-            ? index
-            : closestIndex;
-    }, 0);
+            return Math.abs(item.offsetLeft - track.offsetLeft - track.scrollLeft)
+                < Math.abs(closestItem.offsetLeft - track.offsetLeft - track.scrollLeft)
+                ? index
+                : closestIndex;
+        }, 0);
 
-    const updateControls = () => {
-        const maxScroll = Math.max(track.scrollWidth - track.clientWidth, 0);
-        const scrollPosition = Math.min(Math.max(track.scrollLeft, 0), maxScroll);
-        const hasOverflow = maxScroll > 1;
-        const shouldShowControls = hasOverflow || carousel.hasAttribute('data-carousel-always-controls');
+        const updateControls = () => {
+            const maxScroll = Math.max(track.scrollWidth - track.clientWidth, 0);
+            const scrollPosition = Math.min(Math.max(track.scrollLeft, 0), maxScroll);
+            const hasOverflow = maxScroll > 1;
+            const shouldShowControls = hasOverflow || carousel.hasAttribute('data-carousel-always-controls');
 
-        controls.classList.toggle('hidden', !shouldShowControls);
-        controls.classList.toggle('flex', shouldShowControls);
-        previousButton.disabled = scrollPosition <= 1;
-        nextButton.disabled = scrollPosition >= maxScroll - 1;
+            controls.classList.toggle('hidden', !shouldShowControls);
+            controls.classList.toggle('flex', shouldShowControls);
+            previousButton.disabled = scrollPosition <= 1;
+            nextButton.disabled = scrollPosition >= maxScroll - 1;
 
-        const currentSlide = activeSlideIndex();
-        indicators.forEach((indicator, index) => {
-            const isCurrentSlide = index === currentSlide;
+            const currentSlide = activeSlideIndex();
+            indicators.forEach((indicator, index) => {
+                const isCurrentSlide = index === currentSlide;
 
-            indicator.setAttribute('aria-current', String(isCurrentSlide));
-            indicator.classList.toggle('is-active', isCurrentSlide);
-        });
-    };
+                indicator.setAttribute('aria-current', String(isCurrentSlide));
+                indicator.classList.toggle('is-active', isCurrentSlide);
+            });
+        };
 
-    const scrollByViewport = (direction) => {
-        const trackStyles = window.getComputedStyle(track);
-        const scrollDistance = track.clientWidth
-            - Number.parseFloat(trackStyles.paddingLeft)
-            - Number.parseFloat(trackStyles.paddingRight);
+        const scrollByViewport = (direction) => {
+            const trackStyles = window.getComputedStyle(track);
+            const scrollDistance = track.clientWidth
+                - Number.parseFloat(trackStyles.paddingLeft)
+                - Number.parseFloat(trackStyles.paddingRight);
 
         track.scrollBy({
             left: direction * scrollDistance,
@@ -210,8 +223,9 @@ document.querySelectorAll('[data-carousel]').forEach((carousel) => {
         startAutoplay();
     }
 
-    updateControls();
-});
+        updateControls();
+    });
+}
 
 const shopFilterToggle = document.querySelector('[data-shop-filter-toggle]');
 const shopFilterPanel = document.querySelector('[data-shop-filter-panel]');

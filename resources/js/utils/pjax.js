@@ -1,20 +1,20 @@
-import { ajaxRequest, redirectToLogin } from './ajax';
+import { ajaxRequest, getCsrfToken, redirectToLogin } from './ajax';
 
 const EXCLUDED_PREFIXES = [
     '/auth',
-    '/login',
     '/logout',
-    '/register',
-    '/admin',
-    '/vendor/dashboard',
-    '/vendor/products',
-    '/vendor/orders',
-    '/vendor/payment',
-    '/vendor/subscription',
-    '/vendor/appeal',
-    '/vendor/profile-photo',
-    '/vendor/verify',
     '/lang',
+];
+
+const BLADE_ONLY_PREFIXES = [
+    '/contact',
+    '/help',
+    '/about',
+    '/vendor/register',
+    '/vendor/verify',
+    '/vendor/setup',
+    '/vendor/payment',
+    '/vendor/onboarding',
 ];
 
 let barEl = null;
@@ -86,6 +86,10 @@ function isInertiaDocument() {
     );
 }
 
+function isBladeOnlyPath(pathname) {
+    return BLADE_ONLY_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+}
+
 function shouldInterceptLink(anchor) {
     if (!anchor || !anchor.href) return false;
     if (anchor.hasAttribute('download') || anchor.hasAttribute('data-no-pjax')) return false;
@@ -106,6 +110,29 @@ function shouldInterceptLink(anchor) {
     let url;
     try {
         url = new URL(anchor.href, window.location.origin);
+    } catch {
+        return false;
+    }
+
+    if (url.origin !== window.location.origin) return false;
+
+    if (EXCLUDED_PREFIXES.some((prefix) => url.pathname === prefix || url.pathname.startsWith(`${prefix}/`))) {
+        return false;
+    }
+
+    return true;
+}
+
+function shouldInterceptForm(form) {
+    if (!form || !(form instanceof HTMLFormElement)) return false;
+    if (form.hasAttribute('data-no-ajax') || form.hasAttribute('data-no-pjax')) return false;
+    const target = form.getAttribute('target');
+    if (target && target !== '_self') return false;
+
+    const action = form.getAttribute('action') || window.location.href;
+    let url;
+    try {
+        url = new URL(action, window.location.origin);
     } catch {
         return false;
     }
@@ -160,6 +187,93 @@ function syncActiveNavLinks(currentUrl) {
             // Ignore malformed URLs
         }
     });
+    window.dispatchEvent(new CustomEvent('habesha:url-changed', {
+        detail: { url: `${current.pathname}${current.search}` },
+    }));
+}
+
+function renderInlineFormErrors(form, errors) {
+    form.querySelectorAll('[data-ajax-error]').forEach((el) => el.remove());
+
+    const entries = Object.entries(errors || {});
+    if (!entries.length) return;
+
+    entries.forEach(([field, messages]) => {
+        const messageText = Array.isArray(messages) ? messages[0] : String(messages);
+        const input = form.querySelector(`[name="${CSS.escape(field)}"]`);
+        const errorEl = document.createElement('p');
+        errorEl.setAttribute('data-ajax-error', field);
+        errorEl.setAttribute('role', 'alert');
+        errorEl.className = 'mt-1 text-xs font-semibold text-rose-700 dark:text-rose-400';
+        errorEl.textContent = messageText;
+
+        if (input && input.parentElement) {
+            input.parentElement.appendChild(errorEl);
+        } else {
+            form.prepend(errorEl);
+        }
+    });
+}
+
+function applyHtmlDocumentSwap(doc, url, { pushState = true } = {}) {
+    const nextMain = doc.querySelector('main');
+    if (!nextMain) {
+        return false;
+    }
+
+    if (isInertiaDocument() && !doc.querySelector('script[data-page]')) {
+        if (doc.title) document.title = doc.title;
+        if (doc.documentElement.lang) document.documentElement.lang = doc.documentElement.lang;
+        if (doc.documentElement.dir) document.documentElement.dir = doc.documentElement.dir;
+
+        if (pushState) {
+            window.history.pushState({ pjaxBlade: true, url }, doc.title || '', url);
+        }
+
+        window.dispatchEvent(new CustomEvent('habesha:pjax-blade', {
+            detail: {
+                url,
+                title: doc.title || '',
+                html: nextMain.innerHTML,
+                className: nextMain.className || 'flex-1 overflow-x-clip',
+                scripts: extractInlineScripts(doc),
+            },
+        }));
+        window.dispatchEvent(new CustomEvent('habesha:url-changed', { detail: { url } }));
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        return true;
+    }
+
+    if (doc.querySelector('script[data-page]')) {
+        return false;
+    }
+
+    const currentMain = document.querySelector('main');
+    if (!currentMain) {
+        return false;
+    }
+
+    currentMain.replaceWith(document.importNode(nextMain, true));
+
+    const nextHeader = doc.querySelector('header');
+    const currentHeader = document.querySelector('header');
+    if (currentHeader && nextHeader) {
+        currentHeader.replaceWith(document.importNode(nextHeader, true));
+    }
+
+    if (doc.title) document.title = doc.title;
+    if (doc.documentElement.lang) document.documentElement.lang = doc.documentElement.lang;
+    if (doc.documentElement.dir) document.documentElement.dir = doc.documentElement.dir;
+
+    if (pushState) {
+        window.history.pushState({ pjax: true }, doc.title || '', url);
+    }
+
+    syncActiveNavLinks(url);
+    runInlineScripts(extractInlineScripts(doc));
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    window.dispatchEvent(new CustomEvent('habesha:pjax-loaded', { detail: { url } }));
+    return true;
 }
 
 export async function pjaxNavigate(url, { pushState = true } = {}) {
@@ -176,7 +290,7 @@ export async function pjaxNavigate(url, { pushState = true } = {}) {
             method: 'GET',
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
-                Accept: 'text/html,application/xhtml+xml',
+                Accept: 'text/html, application/json',
             },
             credentials: 'same-origin',
             signal: activeController.signal,
@@ -194,86 +308,94 @@ export async function pjaxNavigate(url, { pushState = true } = {}) {
 
         const html = await response.text();
         const doc = new DOMParser().parseFromString(html, 'text/html');
-        const nextMain = doc.querySelector('main');
+        const swapped = applyHtmlDocumentSwap(doc, response.url || url, { pushState });
 
-        if (!nextMain) {
-            window.location.assign(url);
-            return;
+        if (!swapped) {
+            window.location.assign(response.url || url);
         }
-
-        // If inside Inertia shell, emit a PJAX swap event so AppLayout renders the Blade <main> without a full reload
-        if (isInertiaDocument() && !doc.querySelector('script[data-page]')) {
-            if (doc.title) {
-                document.title = doc.title;
-            }
-            if (doc.documentElement.lang) {
-                document.documentElement.lang = doc.documentElement.lang;
-            }
-            if (doc.documentElement.dir) {
-                document.documentElement.dir = doc.documentElement.dir;
-            }
-
-            if (pushState) {
-                window.history.pushState({ pjaxBlade: true, url }, doc.title || '', url);
-            }
-
-            window.dispatchEvent(new CustomEvent('habesha:pjax-blade', {
-                detail: {
-                    url,
-                    title: doc.title || '',
-                    html: nextMain.innerHTML,
-                    className: nextMain.className || 'flex-1 overflow-x-clip',
-                    scripts: extractInlineScripts(doc),
-                },
-            }));
-
-            window.scrollTo({ top: 0, behavior: 'auto' });
-            return;
-        }
-
-        // If target is an Inertia page when coming from a Blade page, load it cleanly
-        if (doc.querySelector('script[data-page]')) {
-            window.location.assign(url);
-            return;
-        }
-
-        const currentMain = document.querySelector('main');
-        if (!currentMain) {
-            window.location.assign(url);
-            return;
-        }
-
-        currentMain.replaceWith(document.importNode(nextMain, true));
-
-        const nextHeader = doc.querySelector('header');
-        const currentHeader = document.querySelector('header');
-        if (currentHeader && nextHeader) {
-            currentHeader.replaceWith(document.importNode(nextHeader, true));
-        }
-
-        if (doc.title) {
-            document.title = doc.title;
-        }
-        if (doc.documentElement.lang) {
-            document.documentElement.lang = doc.documentElement.lang;
-        }
-        if (doc.documentElement.dir) {
-            document.documentElement.dir = doc.documentElement.dir;
-        }
-
-        if (pushState) {
-            window.history.pushState({ pjax: true }, doc.title || '', url);
-        }
-
-        syncActiveNavLinks(url);
-        runInlineScripts(extractInlineScripts(doc));
-        window.scrollTo({ top: 0, behavior: 'auto' });
-        window.dispatchEvent(new CustomEvent('habesha:pjax-loaded', { detail: { url } }));
     } catch (error) {
         if (error?.name !== 'AbortError') {
             window.location.assign(url);
         }
     } finally {
+        finishProgressBar();
+    }
+}
+
+async function handleGlobalFormSubmit(form) {
+    const action = form.getAttribute('action') || window.location.href;
+    const method = (form.getAttribute('method') || 'GET').toUpperCase();
+    const submitButtons = Array.from(form.querySelectorAll('button[type="submit"], input[type="submit"]'));
+
+    submitButtons.forEach((btn) => {
+        btn.disabled = true;
+    });
+    startProgressBar();
+
+    try {
+        let fetchUrl = action;
+        const headers = {
+            'X-Requested-With': 'XMLHttpRequest',
+            Accept: 'text/html, application/json',
+        };
+        const fetchOptions = {
+            method,
+            headers,
+            credentials: 'same-origin',
+        };
+
+        if (method === 'GET' || method === 'HEAD') {
+            const params = new URLSearchParams(new FormData(form));
+            const target = new URL(action, window.location.origin);
+            params.forEach((val, key) => target.searchParams.set(key, String(val)));
+            fetchUrl = target.toString();
+        } else {
+            headers['X-CSRF-TOKEN'] = getCsrfToken();
+            fetchOptions.body = new FormData(form);
+        }
+
+        const response = await fetch(fetchUrl, fetchOptions);
+
+        if (response.status === 401 || response.status === 419) {
+            redirectToLogin();
+            return;
+        }
+
+        const contentType = response.headers.get('content-type') || '';
+
+        if (response.status === 422 && contentType.includes('application/json')) {
+            const payload = await response.json();
+            renderInlineFormErrors(form, payload?.errors || { form: [payload?.message || 'Validation failed.'] });
+            return;
+        }
+
+        if (contentType.includes('application/json')) {
+            const payload = await response.json();
+            if (payload?.redirect) {
+                await pjaxNavigate(payload.redirect, { pushState: true });
+                return;
+            }
+            if (response.ok) {
+                await pjaxNavigate(window.location.href, { pushState: false });
+                return;
+            }
+        }
+
+        const html = await response.text();
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const targetUrl = response.url || fetchUrl;
+        const swapped = applyHtmlDocumentSwap(doc, targetUrl, { pushState: method === 'GET' || response.redirected });
+
+        if (!swapped) {
+            window.location.assign(targetUrl);
+        }
+    } catch {
+        form.setAttribute('data-no-ajax', '1');
+        form.submit();
+    } finally {
+        submitButtons.forEach((btn) => {
+            btn.disabled = false;
+        });
         finishProgressBar();
     }
 }
@@ -284,7 +406,7 @@ export function initPjax() {
     }
     initialized = true;
 
-    // Blade-to-Blade AJAX language switching
+    // AJAX language switching for Blade pages
     document.addEventListener('click', async (event) => {
         const langLink = event.target.closest('a[data-ajax-lang]');
         if (!langLink || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
@@ -292,6 +414,7 @@ export function initPjax() {
         }
 
         event.preventDefault();
+        event.stopPropagation();
         const locale = langLink.getAttribute('data-ajax-lang') || 'en';
         startProgressBar();
 
@@ -312,13 +435,10 @@ export function initPjax() {
         } finally {
             finishProgressBar();
         }
-    });
+    }, true);
 
-    // Blade-to-Blade PJAX link interception (Inertia handles its own <Link> elements)
+    // Global capture-phase click interception for internal links
     document.addEventListener('click', (event) => {
-        if (isInertiaDocument()) {
-            return;
-        }
         if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
             return;
         }
@@ -328,8 +448,36 @@ export function initPjax() {
             return;
         }
 
+        const url = new URL(anchor.href, window.location.origin);
+
+        if (isInertiaDocument()) {
+            // Inside Inertia shell: intercept Blade-only links cleanly without full reload;
+            // Inertia <Link> components handle Inertia routes natively in bubble phase.
+            if (isBladeOnlyPath(url.pathname)) {
+                event.preventDefault();
+                event.stopPropagation();
+                pjaxNavigate(anchor.href, { pushState: true });
+            }
+            return;
+        }
+
         event.preventDefault();
         pjaxNavigate(anchor.href, { pushState: true });
+    }, true);
+
+    // Global AJAX form submission for standard (non-Inertia) forms
+    document.addEventListener('submit', (event) => {
+        if (event.defaultPrevented) {
+            return;
+        }
+
+        const form = event.target;
+        if (!shouldInterceptForm(form)) {
+            return;
+        }
+
+        event.preventDefault();
+        handleGlobalFormSubmit(form);
     });
 
     window.addEventListener('popstate', (event) => {
