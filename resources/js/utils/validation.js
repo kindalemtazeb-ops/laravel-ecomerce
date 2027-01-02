@@ -1,3 +1,11 @@
+export function isValidEmail(value) {
+    if (typeof value !== 'string') return false;
+    const trimmed = value.trim();
+    if (!trimmed) return false;
+
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
+}
+
 export function isValidPersonName(value) {
     if (typeof value !== 'string') return false;
     const trimmed = value.trim();

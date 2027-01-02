@@ -1,7 +1,9 @@
 <script setup>
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-import { computed, watch } from 'vue';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { computed, ref, watch } from 'vue';
 import ThemeToggle from '../../Components/ThemeToggle.vue';
+import { ajaxRequest } from '../../utils/ajax';
+import { isValidEmail } from '../../utils/validation';
 
 const props = defineProps({
     labels: {
@@ -55,16 +57,53 @@ const storefront = computed(() => page.props.storefront ?? {});
 const locales = computed(() => storefront.value.locales ?? {});
 const languageUrls = computed(() => storefront.value.languageUrls ?? {});
 const flash = computed(() => page.props.flash ?? {});
+const touched = ref({ email: false, password: false });
 
-function changeLocale(event) {
-    const languageUrl = languageUrls.value[event.target.value];
+const clientEmailError = computed(() => {
+    if (!touched.value.email && !form.email) return '';
+    const trimmed = String(form.email ?? '').trim();
+    if (!trimmed) return 'Please enter your email address.';
+    return isValidEmail(trimmed) ? '' : 'Please enter a valid email address.';
+});
 
-    if (typeof languageUrl === 'string') {
-        window.location.href = languageUrl;
+const clientPasswordError = computed(() => {
+    if (!touched.value.password) return '';
+    return String(form.password ?? '').length > 0 ? '' : 'Please enter your password.';
+});
+
+async function changeLocale(event) {
+    const nextLocale = event.target.value;
+    const languageUrl = languageUrls.value[nextLocale];
+
+    if (typeof languageUrl !== 'string') {
+        return;
     }
+
+    try {
+        const result = await ajaxRequest(languageUrl, { method: 'POST' });
+        if (result.redirected) return;
+        if (result.ok) {
+            document.documentElement.lang = result.data?.locale || nextLocale;
+            document.documentElement.dir = result.data?.dir || (nextLocale === 'ar' ? 'rtl' : 'ltr');
+            router.reload({ preserveScroll: true });
+            return;
+        }
+    } catch {
+        // Fallback to standard navigation
+    }
+
+    window.location.href = languageUrl;
 }
 
 function submit() {
+    touched.value.email = true;
+    touched.value.password = true;
+    form.email = String(form.email ?? '').trim();
+
+    if (clientEmailError.value || clientPasswordError.value) {
+        return;
+    }
+
     if (typeof window !== 'undefined') {
         try {
             window.sessionStorage.setItem('hc_workspace_tab_auth', '1');
@@ -156,12 +195,13 @@ function submit() {
                                 name="email"
                                 required
                                 autocomplete="username"
-                                :aria-invalid="Boolean(form.errors.email)"
-                                :aria-describedby="form.errors.email ? 'email-error' : null"
+                                :aria-invalid="Boolean(form.errors.email || clientEmailError)"
+                                :aria-describedby="(form.errors.email || clientEmailError) ? 'email-error' : null"
                                 class="block w-full rounded-lg border-slate-300 shadow-sm focus:border-amber-400 focus:ring-amber-400"
+                                @blur="touched.email = true; form.email = String(form.email ?? '').trim()"
                             >
-                            <p v-if="form.errors.email" id="email-error" class="text-sm text-red-700" role="alert">
-                                {{ form.errors.email }}
+                            <p v-if="form.errors.email || clientEmailError" id="email-error" class="text-sm text-red-700" role="alert">
+                                {{ form.errors.email || clientEmailError }}
                             </p>
                         </div>
 
@@ -174,12 +214,13 @@ function submit() {
                                 name="password"
                                 required
                                 autocomplete="current-password"
-                                :aria-invalid="Boolean(form.errors.password)"
-                                :aria-describedby="form.errors.password ? 'password-error' : null"
+                                :aria-invalid="Boolean(form.errors.password || clientPasswordError)"
+                                :aria-describedby="(form.errors.password || clientPasswordError) ? 'password-error' : null"
                                 class="block w-full rounded-lg border-slate-300 shadow-sm focus:border-amber-400 focus:ring-amber-400"
+                                @blur="touched.password = true"
                             >
-                            <p v-if="form.errors.password" id="password-error" class="text-sm text-red-700" role="alert">
-                                {{ form.errors.password }}
+                            <p v-if="form.errors.password || clientPasswordError" id="password-error" class="text-sm text-red-700" role="alert">
+                                {{ form.errors.password || clientPasswordError }}
                             </p>
                         </div>
 

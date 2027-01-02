@@ -1,6 +1,7 @@
 import { ajaxRequest, redirectToLogin } from './ajax';
 
 const EXCLUDED_PREFIXES = [
+    '/auth',
     '/login',
     '/logout',
     '/register',

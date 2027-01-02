@@ -75,6 +75,10 @@ function handleBladeMainClick(event) {
         return;
     }
 
+    if (parsed.pathname === '/auth' || parsed.pathname.startsWith('/auth/')) {
+        return;
+    }
+
     const bladePaths = ['/contact', '/help', '/about', '/vendor/register'];
     const fullPath = `${parsed.pathname}${parsed.search}${parsed.hash}`;
 
