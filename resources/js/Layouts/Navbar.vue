@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { translate } from '../composables/useI18n';
+import { pjaxNavigate } from '../utils/pjax';
 import CategorySidebar from './CategorySidebar.vue';
 import LanguageSwitcher from '../Components/LanguageSwitcher.vue';
 import ThemeToggle from '../Components/ThemeToggle.vue';
@@ -26,18 +27,48 @@ const props = defineProps({
 });
 
 const page = usePage();
+const activeUrl = ref(typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : (page.url || '/'));
+
+watch(() => page.url, (nextUrl) => {
+    activeUrl.value = nextUrl || '/';
+});
+
+function syncActiveUrlFromWindow() {
+    if (typeof window !== 'undefined') {
+        activeUrl.value = `${window.location.pathname}${window.location.search}`;
+    }
+}
+
+function handlePjaxBladeNav(event) {
+    if (event?.detail?.url) {
+        try {
+            const parsed = new URL(event.detail.url, window.location.origin);
+            activeUrl.value = `${parsed.pathname}${parsed.search}`;
+            return;
+        } catch {
+            // Fallback
+        }
+    }
+    syncActiveUrlFromWindow();
+}
 
 function isNavActive(href) {
     if (!href) return false;
     try {
         const target = new URL(href, 'http://localhost');
-        const current = new URL(page.url || '/', 'http://localhost');
+        const current = new URL(activeUrl.value || '/', 'http://localhost');
         if (target.search) {
             return target.pathname === current.pathname && target.search === current.search;
         }
         return target.pathname === current.pathname && !current.searchParams.get('sort');
     } catch {
         return false;
+    }
+}
+
+function navigateBladePjax(url) {
+    if (typeof url === 'string' && url !== '') {
+        pjaxNavigate(url, { pushState: true });
     }
 }
 const accountContainerRef = ref(null);
@@ -242,11 +273,15 @@ onMounted(() => {
     loadRecentSearches();
     document.addEventListener('click', handleDocumentClick);
     document.addEventListener('keydown', handleDocumentKeydown);
+    window.addEventListener('habesha:pjax-blade', handlePjaxBladeNav);
+    window.addEventListener('popstate', syncActiveUrlFromWindow);
 });
 
 onBeforeUnmount(() => {
     document.removeEventListener('click', handleDocumentClick);
     document.removeEventListener('keydown', handleDocumentKeydown);
+    window.removeEventListener('habesha:pjax-blade', handlePjaxBladeNav);
+    window.removeEventListener('popstate', syncActiveUrlFromWindow);
 });
 
 function openCategoryDrawer() {
@@ -528,12 +563,38 @@ function closeAccountMenu() {
                     >
                         {{ labels.trackOrder }}
                     </Link>
-                    <a :href="links.contact" class="shrink-0 transition hover:text-amber-300">{{ labels.contactUs }}</a>
-                    <a :href="links.help" class="shrink-0 transition hover:text-amber-300">{{ labels.help }}</a>
-                    <a :href="links.vendorRegister" class="shrink-0 transition hover:text-amber-300">
+                    <a
+                        :href="links.contact"
+                        class="shrink-0 transition hover:text-amber-300"
+                        :class="isNavActive(links.contact) ? 'font-extrabold text-amber-300 underline decoration-amber-300 underline-offset-4' : ''"
+                        @click.prevent="navigateBladePjax(links.contact)"
+                    >
+                        {{ labels.contactUs }}
+                    </a>
+                    <a
+                        :href="links.help"
+                        class="shrink-0 transition hover:text-amber-300"
+                        :class="isNavActive(links.help) ? 'font-extrabold text-amber-300 underline decoration-amber-300 underline-offset-4' : ''"
+                        @click.prevent="navigateBladePjax(links.help)"
+                    >
+                        {{ labels.help }}
+                    </a>
+                    <a
+                        :href="links.vendorRegister"
+                        class="shrink-0 transition hover:text-amber-300"
+                        :class="isNavActive(links.vendorRegister) ? 'font-extrabold text-amber-300 underline decoration-amber-300 underline-offset-4' : ''"
+                        @click.prevent="navigateBladePjax(links.vendorRegister)"
+                    >
                         {{ labels.sellOnHabeshaCart }}
                     </a>
-                    <a :href="links.about" class="shrink-0 transition hover:text-amber-300">{{ labels.aboutUs }}</a>
+                    <a
+                        :href="links.about"
+                        class="shrink-0 transition hover:text-amber-300"
+                        :class="isNavActive(links.about) ? 'font-extrabold text-amber-300 underline decoration-amber-300 underline-offset-4' : ''"
+                        @click.prevent="navigateBladePjax(links.about)"
+                    >
+                        {{ labels.aboutUs }}
+                    </a>
                     <Link
                         v-if="user"
                         :href="links.wishlist"

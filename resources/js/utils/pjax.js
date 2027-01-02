@@ -1,6 +1,20 @@
 import { ajaxRequest, redirectToLogin } from './ajax';
 
-const EXCLUDED_PREFIXES = ['/login', '/logout', '/register', '/admin', '/vendor', '/lang'];
+const EXCLUDED_PREFIXES = [
+    '/login',
+    '/logout',
+    '/register',
+    '/admin',
+    '/vendor/dashboard',
+    '/vendor/products',
+    '/vendor/orders',
+    '/vendor/payment',
+    '/vendor/subscription',
+    '/vendor/appeal',
+    '/vendor/profile-photo',
+    '/vendor/verify',
+    '/lang',
+];
 
 let barEl = null;
 let barTimer = null;
@@ -78,7 +92,13 @@ function shouldInterceptLink(anchor) {
     if (target && target !== '_self') return false;
 
     const rawHref = anchor.getAttribute('href') || '';
-    if (rawHref === '' || rawHref.startsWith('#') || rawHref.startsWith('mailto:') || rawHref.startsWith('tel:') || rawHref.startsWith('javascript:')) {
+    if (
+        rawHref === '' ||
+        rawHref.startsWith('#') ||
+        rawHref.startsWith('mailto:') ||
+        rawHref.startsWith('tel:') ||
+        rawHref.startsWith('javascript:')
+    ) {
         return false;
     }
 
@@ -96,6 +116,30 @@ function shouldInterceptLink(anchor) {
     }
 
     return true;
+}
+
+function extractInlineScripts(doc) {
+    return Array.from(doc.querySelectorAll('body script'))
+        .filter((script) => !script.src && (!script.type || script.type === 'text/javascript'))
+        .map((script) => script.textContent || '')
+        .filter((code) => code.trim() !== '');
+}
+
+export function runInlineScripts(scripts) {
+    if (typeof document === 'undefined' || !Array.isArray(scripts)) {
+        return;
+    }
+
+    scripts.forEach((code) => {
+        try {
+            const scriptEl = document.createElement('script');
+            scriptEl.textContent = `(function(){${code}\n})();`;
+            document.body.appendChild(scriptEl);
+            scriptEl.remove();
+        } catch {
+            // Ignore non-critical inline script errors during PJAX swap
+        }
+    });
 }
 
 function syncActiveNavLinks(currentUrl) {
@@ -149,16 +193,51 @@ export async function pjaxNavigate(url, { pushState = true } = {}) {
 
         const html = await response.text();
         const doc = new DOMParser().parseFromString(html, 'text/html');
+        const nextMain = doc.querySelector('main');
 
-        // If target is an Inertia page or lacks <main>, let full navigation handle the runtime switch cleanly
-        if (doc.querySelector('script[data-page]') || !doc.querySelector('main')) {
+        if (!nextMain) {
+            window.location.assign(url);
+            return;
+        }
+
+        // If inside Inertia shell, emit a PJAX swap event so AppLayout renders the Blade <main> without a full reload
+        if (isInertiaDocument() && !doc.querySelector('script[data-page]')) {
+            if (doc.title) {
+                document.title = doc.title;
+            }
+            if (doc.documentElement.lang) {
+                document.documentElement.lang = doc.documentElement.lang;
+            }
+            if (doc.documentElement.dir) {
+                document.documentElement.dir = doc.documentElement.dir;
+            }
+
+            if (pushState) {
+                window.history.pushState({ pjaxBlade: true, url }, doc.title || '', url);
+            }
+
+            window.dispatchEvent(new CustomEvent('habesha:pjax-blade', {
+                detail: {
+                    url,
+                    title: doc.title || '',
+                    html: nextMain.innerHTML,
+                    className: nextMain.className || 'flex-1 overflow-x-clip',
+                    scripts: extractInlineScripts(doc),
+                },
+            }));
+
+            window.scrollTo({ top: 0, behavior: 'auto' });
+            return;
+        }
+
+        // If target is an Inertia page when coming from a Blade page, load it cleanly
+        if (doc.querySelector('script[data-page]')) {
             window.location.assign(url);
             return;
         }
 
         const currentMain = document.querySelector('main');
-        const nextMain = doc.querySelector('main');
-        if (!currentMain || !nextMain) {
+        if (!currentMain) {
             window.location.assign(url);
             return;
         }
@@ -186,6 +265,7 @@ export async function pjaxNavigate(url, { pushState = true } = {}) {
         }
 
         syncActiveNavLinks(url);
+        runInlineScripts(extractInlineScripts(doc));
         window.scrollTo({ top: 0, behavior: 'auto' });
         window.dispatchEvent(new CustomEvent('habesha:pjax-loaded', { detail: { url } }));
     } catch (error) {

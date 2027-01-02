@@ -1,8 +1,9 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue';
-import { usePage } from '@inertiajs/vue3';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue';
+import { router, usePage } from '@inertiajs/vue3';
 import Footer from './Footer.vue';
 import Navbar from './Navbar.vue';
+import { pjaxNavigate, runInlineScripts } from '../utils/pjax';
 
 const page = usePage();
 
@@ -11,6 +12,8 @@ const user = computed(() => page.props.auth?.user ?? null);
 const liveCartCount = ref(Math.max(0, Number(page.props.cartCount ?? 0)));
 const cartCount = computed(() => liveCartCount.value);
 const locale = computed(() => page.props.locale ?? 'en');
+const bladeContent = ref(null);
+let removeInertiaStartListener = null;
 
 watch(() => page.props.cartCount, (value) => {
     liveCartCount.value = Math.max(0, Number(value ?? 0));
@@ -22,15 +25,58 @@ function handleCartUpdated(event) {
     }
 }
 
+async function handlePjaxBlade(event) {
+    const detail = event?.detail;
+    if (!detail?.html) {
+        return;
+    }
+
+    bladeContent.value = {
+        html: detail.html,
+        className: detail.className || 'flex-1 overflow-x-clip',
+        url: detail.url,
+    };
+
+    await nextTick();
+    if (Array.isArray(detail.scripts) && detail.scripts.length) {
+        runInlineScripts(detail.scripts);
+    }
+}
+
+function handlePopState(event) {
+    if (event.state?.pjaxBlade && event.state?.url) {
+        pjaxNavigate(event.state.url, { pushState: false });
+        return;
+    }
+
+    if (bladeContent.value) {
+        bladeContent.value = null;
+    }
+}
+
 onMounted(() => {
     if (typeof window !== 'undefined') {
         window.addEventListener('habesha:cart-updated', handleCartUpdated);
+        window.addEventListener('habesha:pjax-blade', handlePjaxBlade);
+        window.addEventListener('popstate', handlePopState);
     }
+
+    removeInertiaStartListener = router.on('start', () => {
+        if (bladeContent.value) {
+            bladeContent.value = null;
+        }
+    });
 });
 
 onBeforeUnmount(() => {
     if (typeof window !== 'undefined') {
         window.removeEventListener('habesha:cart-updated', handleCartUpdated);
+        window.removeEventListener('habesha:pjax-blade', handlePjaxBlade);
+        window.removeEventListener('popstate', handlePopState);
+    }
+
+    if (typeof removeInertiaStartListener === 'function') {
+        removeInertiaStartListener();
     }
 });
 
@@ -55,7 +101,12 @@ watchEffect(() => {
             :locale="locale"
         />
 
-        <main class="flex-1 overflow-x-clip">
+        <main
+            v-if="bladeContent"
+            :class="bladeContent.className"
+            v-html="bladeContent.html"
+        />
+        <main v-else class="flex-1 overflow-x-clip">
             <slot />
         </main>
 
