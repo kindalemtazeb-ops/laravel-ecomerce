@@ -9,9 +9,11 @@ use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
 
 class SocialAuthController extends Controller
 {
@@ -71,12 +73,28 @@ class SocialAuthController extends Controller
 
         try {
             $socialUser = Socialite::driver($provider)->user();
-        } catch (GuzzleException|\InvalidArgumentException $exception) {
+        } catch (InvalidStateException $exception) {
+            Log::warning('Social OAuth invalid state during callback.', [
+                'provider' => $provider,
+                'has_state' => $request->has('state'),
+                'has_code' => $request->has('code'),
+            ]);
+
+            return $this->authenticationFailure(
+                $request,
+                __(ucfirst($provider).' sign-in session expired or state did not match. Please try again.'),
+            );
+        } catch (GuzzleException|\InvalidArgumentException|\Throwable $exception) {
+            Log::warning('Social OAuth callback failed.', [
+                'provider' => $provider,
+                'exception' => $exception::class,
+                'message' => $exception->getMessage(),
+            ]);
             report($exception);
 
             return $this->authenticationFailure(
                 $request,
-                ucfirst($provider).' sign-in could not be completed. Please check the provider configuration and try again.',
+                __(ucfirst($provider).' sign-in could not be completed. Please check the provider configuration and try again.'),
             );
         }
 
@@ -145,6 +163,7 @@ class SocialAuthController extends Controller
 
         Auth::login($user, true);
         $request->session()->regenerate();
+        $this->grantWorkspaceTabAndClearStaleIntended($request);
         $this->clearFlow($request);
 
         return $this->redirectAfterAuthentication($user);
@@ -236,6 +255,7 @@ class SocialAuthController extends Controller
 
         Auth::login($user, true);
         $request->session()->regenerate();
+        $this->grantWorkspaceTabAndClearStaleIntended($request);
         $this->clearFlow($request);
 
         return $this->redirectAfterAuthentication($user);
@@ -312,10 +332,20 @@ class SocialAuthController extends Controller
         return redirect()->route($returnRoute)->with('error', $message);
     }
 
+    private function grantWorkspaceTabAndClearStaleIntended(Request $request): void
+    {
+        $request->session()->flash('hc_tab_auth_grant', true);
+
+        $intended = $request->session()->get('url.intended');
+        if (is_string($intended) && Str::contains($intended, ['/login', '/register', '/auth/'])) {
+            $request->session()->forget('url.intended');
+        }
+    }
+
     private function redirectAfterAuthentication(User $user): RedirectResponse
     {
         if ($user->role !== 'vendor') {
-            return redirect()->intended(route('dashboard'));
+            return redirect()->intended(route('home'));
         }
 
         if (! $user->hasVerifiedEmail()) {
@@ -324,10 +354,6 @@ class SocialAuthController extends Controller
 
         if (! $user->vendor_phone_verified_at) {
             return redirect()->route('vendor.verification.phone');
-        }
-
-        if (! $user->two_factor_verified) {
-            return redirect()->route('vendor.verification.two-factor');
         }
 
         $hasVendorProfile = Vendor::where('user_id', $user->id)->exists();

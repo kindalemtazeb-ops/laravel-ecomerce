@@ -23,6 +23,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'auth' => fn (): array => [
                 'user' => $request->user()?->only(['id', 'name', 'email', 'role']),
+                'tabGrant' => (bool) $request->session()->get('hc_tab_auth_grant', false),
             ],
             'dashboard' => fn (): array => $this->dashboardData($request),
             'cartCount' => fn (): int => $this->cartCount($request),

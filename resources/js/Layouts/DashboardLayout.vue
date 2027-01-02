@@ -20,6 +20,10 @@ onMounted(() => {
     }
 
     try {
+        if (page.props.auth?.tabGrant) {
+            window.sessionStorage.setItem(TAB_AUTH_KEY, '1');
+        }
+
         if (!window.sessionStorage.getItem(TAB_AUTH_KEY)) {
             tabAuthorized.value = false;
             const logoutUrl = page.props.storefront?.links?.logout || '/logout';
