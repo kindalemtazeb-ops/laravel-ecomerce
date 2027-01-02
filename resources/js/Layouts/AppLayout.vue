@@ -39,6 +39,7 @@ async function handlePjaxBlade(event) {
     };
 
     await nextTick();
+    window.dispatchEvent(new CustomEvent('habesha:url-changed', { detail: { url: detail.url } }));
     if (Array.isArray(detail.scripts) && detail.scripts.length) {
         runInlineScripts(detail.scripts);
     }
@@ -173,11 +174,12 @@ watchEffect(() => {
 
         <main
             v-if="bladeContent"
+            key="blade-main"
             :class="bladeContent.className"
             @click="handleBladeMainClick"
             v-html="bladeContent.html"
         />
-        <main v-else class="flex-1 overflow-x-clip">
+        <main v-else key="inertia-main" class="flex-1 overflow-x-clip">
             <slot />
         </main>
 

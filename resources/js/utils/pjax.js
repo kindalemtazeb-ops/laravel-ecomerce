@@ -215,21 +215,46 @@ function renderInlineFormErrors(form, errors) {
     });
 }
 
+export function showPjaxToast(message) {
+    if (typeof document === 'undefined' || !message) return;
+
+    let toast = document.getElementById('habesha-pjax-toast');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'habesha-pjax-toast';
+        toast.setAttribute('role', 'status');
+        toast.setAttribute('aria-live', 'polite');
+        toast.style.cssText = [
+            'position:fixed',
+            'bottom:1.25rem',
+            'right:1.25rem',
+            'z-index:9999',
+            'max-width:22rem',
+            'padding:0.75rem 1rem',
+            'border-radius:0.75rem',
+            'background:#991b1b',
+            'color:#ffffff',
+            'font-size:0.8125rem',
+            'font-weight:700',
+            'box-shadow:0 10px 25px rgba(0,0,0,0.2)',
+        ].join(';');
+        document.body.appendChild(toast);
+    }
+
+    toast.textContent = message;
+    toast.style.display = 'block';
+    setTimeout(() => {
+        if (toast) toast.style.display = 'none';
+    }, 3500);
+}
+
 function applyHtmlDocumentSwap(doc, url, { pushState = true } = {}) {
     const nextMain = doc.querySelector('main');
-    if (!nextMain) {
+    if (!nextMain || nextMain.innerHTML.trim() === '') {
         return false;
     }
 
     if (isInertiaDocument() && !doc.querySelector('script[data-page]')) {
-        if (doc.title) document.title = doc.title;
-        if (doc.documentElement.lang) document.documentElement.lang = doc.documentElement.lang;
-        if (doc.documentElement.dir) document.documentElement.dir = doc.documentElement.dir;
-
-        if (pushState) {
-            window.history.pushState({ pjaxBlade: true, url }, doc.title || '', url);
-        }
-
         window.dispatchEvent(new CustomEvent('habesha:pjax-blade', {
             detail: {
                 url,
@@ -239,7 +264,15 @@ function applyHtmlDocumentSwap(doc, url, { pushState = true } = {}) {
                 scripts: extractInlineScripts(doc),
             },
         }));
-        window.dispatchEvent(new CustomEvent('habesha:url-changed', { detail: { url } }));
+
+        if (doc.title) document.title = doc.title;
+        if (doc.documentElement.lang) document.documentElement.lang = doc.documentElement.lang;
+        if (doc.documentElement.dir) document.documentElement.dir = doc.documentElement.dir;
+
+        if (pushState) {
+            window.history.pushState({ pjaxBlade: true, url }, doc.title || '', url);
+        }
+
         window.scrollTo({ top: 0, behavior: 'auto' });
         return true;
     }
@@ -301,21 +334,33 @@ export async function pjaxNavigate(url, { pushState = true } = {}) {
             return;
         }
 
-        if (!response.ok) {
-            window.location.assign(url);
+        const resolvedUrl = response.url || url;
+        let sameOrigin = false;
+        try {
+            sameOrigin = new URL(resolvedUrl, window.location.origin).origin === window.location.origin;
+        } catch {
+            sameOrigin = false;
+        }
+
+        if (!response.ok || !sameOrigin) {
+            showPjaxToast('Unable to load the requested page. Please try again.');
             return;
         }
 
         const html = await response.text();
         const doc = new DOMParser().parseFromString(html, 'text/html');
-        const swapped = applyHtmlDocumentSwap(doc, response.url || url, { pushState });
+        const swapped = applyHtmlDocumentSwap(doc, resolvedUrl, { pushState });
 
         if (!swapped) {
-            window.location.assign(response.url || url);
+            if (doc.querySelector('script[data-page]')) {
+                window.location.assign(resolvedUrl);
+                return;
+            }
+            showPjaxToast('Unable to render the requested page content.');
         }
     } catch (error) {
         if (error?.name !== 'AbortError') {
-            window.location.assign(url);
+            showPjaxToast('Network error while loading page. Please try again.');
         }
     } finally {
         finishProgressBar();
