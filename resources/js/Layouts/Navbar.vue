@@ -52,6 +52,19 @@ function handlePjaxBladeNav(event) {
     syncActiveUrlFromWindow();
 }
 
+function handleUrlChanged(event) {
+    if (event?.detail?.url) {
+        try {
+            const parsed = new URL(event.detail.url, window.location.origin);
+            activeUrl.value = `${parsed.pathname}${parsed.search}`;
+            return;
+        } catch {
+            // Fallback
+        }
+    }
+    syncActiveUrlFromWindow();
+}
+
 function isNavActive(href) {
     if (!href) return false;
     try {
@@ -274,6 +287,7 @@ onMounted(() => {
     document.addEventListener('click', handleDocumentClick);
     document.addEventListener('keydown', handleDocumentKeydown);
     window.addEventListener('habesha:pjax-blade', handlePjaxBladeNav);
+    window.addEventListener('habesha:url-changed', handleUrlChanged);
     window.addEventListener('popstate', syncActiveUrlFromWindow);
 });
 
@@ -281,6 +295,7 @@ onBeforeUnmount(() => {
     document.removeEventListener('click', handleDocumentClick);
     document.removeEventListener('keydown', handleDocumentKeydown);
     window.removeEventListener('habesha:pjax-blade', handlePjaxBladeNav);
+    window.removeEventListener('habesha:url-changed', handleUrlChanged);
     window.removeEventListener('popstate', syncActiveUrlFromWindow);
 });
 

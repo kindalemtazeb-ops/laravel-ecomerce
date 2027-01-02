@@ -14,6 +14,7 @@ const cartCount = computed(() => liveCartCount.value);
 const locale = computed(() => page.props.locale ?? 'en');
 const bladeContent = ref(null);
 let removeInertiaStartListener = null;
+let removeInertiaNavigateListener = null;
 
 watch(() => page.props.cartCount, (value) => {
     liveCartCount.value = Math.max(0, Number(value ?? 0));
@@ -43,14 +44,68 @@ async function handlePjaxBlade(event) {
     }
 }
 
+function handleBladeMainClick(event) {
+    if (!bladeContent.value) {
+        return;
+    }
+
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+    }
+
+    const anchor = event.target.closest('a[href]');
+    if (!anchor) return;
+    if (anchor.hasAttribute('download') || anchor.hasAttribute('data-no-pjax')) return;
+    const target = anchor.getAttribute('target');
+    if (target && target !== '_self') return;
+
+    const rawHref = anchor.getAttribute('href') || '';
+    if (rawHref === '' || rawHref.startsWith('#') || rawHref.startsWith('mailto:') || rawHref.startsWith('tel:') || rawHref.startsWith('javascript:')) {
+        return;
+    }
+
+    let parsed;
+    try {
+        parsed = new URL(anchor.href, window.location.origin);
+    } catch {
+        return;
+    }
+
+    if (parsed.origin !== window.location.origin) {
+        return;
+    }
+
+    const bladePaths = ['/contact', '/help', '/about', '/vendor/register'];
+    const fullPath = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+
+    if (bladePaths.includes(parsed.pathname)) {
+        event.preventDefault();
+        pjaxNavigate(fullPath, { pushState: true });
+        return;
+    }
+
+    if (parsed.pathname === '/' || parsed.pathname === '/shop' || parsed.pathname.startsWith('/product/') || parsed.pathname === '/track-order' || parsed.pathname === '/cart' || parsed.pathname === '/orders' || parsed.pathname === '/wishlist') {
+        event.preventDefault();
+        bladeContent.value = null;
+        router.visit(fullPath);
+    }
+}
+
 function handlePopState(event) {
     if (event.state?.pjaxBlade && event.state?.url) {
         pjaxNavigate(event.state.url, { pushState: false });
         return;
     }
 
+    const currentPath = `${window.location.pathname}${window.location.search}`;
     if (bladeContent.value) {
         bladeContent.value = null;
+    }
+
+    window.dispatchEvent(new CustomEvent('habesha:url-changed', { detail: { url: currentPath } }));
+
+    if (page.url !== currentPath) {
+        router.visit(currentPath, { replace: true, preserveScroll: true });
     }
 }
 
@@ -66,6 +121,14 @@ onMounted(() => {
             bladeContent.value = null;
         }
     });
+
+    removeInertiaNavigateListener = router.on('navigate', (event) => {
+        if (bladeContent.value) {
+            bladeContent.value = null;
+        }
+        const nextUrl = event?.detail?.page?.url || `${window.location.pathname}${window.location.search}`;
+        window.dispatchEvent(new CustomEvent('habesha:url-changed', { detail: { url: nextUrl } }));
+    });
 });
 
 onBeforeUnmount(() => {
@@ -77,6 +140,9 @@ onBeforeUnmount(() => {
 
     if (typeof removeInertiaStartListener === 'function') {
         removeInertiaStartListener();
+    }
+    if (typeof removeInertiaNavigateListener === 'function') {
+        removeInertiaNavigateListener();
     }
 });
 
@@ -104,6 +170,7 @@ watchEffect(() => {
         <main
             v-if="bladeContent"
             :class="bladeContent.className"
+            @click="handleBladeMainClick"
             v-html="bladeContent.html"
         />
         <main v-else class="flex-1 overflow-x-clip">
