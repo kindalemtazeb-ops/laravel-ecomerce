@@ -1,7 +1,8 @@
 <script setup>
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import AppLayout from '../Layouts/AppLayout.vue';
+import { ajaxRequest, emitCartCount } from '../utils/ajax';
 
 defineOptions({ layout: AppLayout });
 
@@ -17,6 +18,10 @@ const props = defineProps({
     vendors: {
         type: Array,
         required: true,
+    },
+    availableSizes: {
+        type: Array,
+        default: () => [],
     },
     filters: {
         type: Object,
@@ -41,15 +46,22 @@ const props = defineProps({
 });
 
 const page = usePage();
-const filterKeys = ['category', 'subcategory', 'min_price', 'max_price', 'vendor', 'sort'];
+const filterKeys = ['category', 'subcategory', 'size', 'min_price', 'max_price', 'vendor', 'sort', 'search'];
 const filterValues = ref({ ...props.filters });
 const pageQuery = ref(queryFromUrl(page.url));
+const localProducts = ref(props.products);
+const localResultsCount = ref(props.resultsCount);
+const localSearchSummary = ref(props.searchSummary);
+const isFiltering = ref(false);
+const filterErrors = ref({});
 const mobileFiltersOpen = ref(false);
 const addingProductId = ref(null);
 const cartError = ref('');
 const cartSuccess = ref('');
 const brokenUrls = ref(new Set());
 let feedbackTimer = null;
+let searchDebounceTimer = null;
+let activeFilterController = null;
 
 const transparentBlank =
     "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='180' viewBox='0 0 240 180'%3E%3C/svg%3E";
@@ -79,17 +91,19 @@ function handleBrokenImg(event, src) {
     }
 }
 
-const errors = computed(() => page.props.errors ?? {});
+const errors = computed(() => ({ ...(page.props.errors ?? {}), ...filterErrors.value }));
 
 const hasActiveFilters = computed(() =>
     Boolean(
         filterValues.value.category ||
         filterValues.value.subcategory ||
+        filterValues.value.size ||
         filterValues.value.min_price ||
         filterValues.value.max_price ||
         filterValues.value.vendor ||
         filterValues.value.sort === 'popular' ||
-        props.searchSummary
+        filterValues.value.search ||
+        localSearchSummary.value
     )
 );
 
@@ -195,8 +209,29 @@ watch(() => props.filters, (filters) => {
     filterValues.value = { ...filters };
 }, { deep: true });
 
+watch(() => props.products, (nextProducts) => {
+    localProducts.value = nextProducts;
+}, { deep: true });
+
+watch(() => props.resultsCount, (nextCount) => {
+    localResultsCount.value = nextCount;
+});
+
+watch(() => props.searchSummary, (nextSummary) => {
+    localSearchSummary.value = nextSummary;
+});
+
 watch(() => page.url, (url) => {
     pageQuery.value = queryFromUrl(url);
+});
+
+onBeforeUnmount(() => {
+    if (searchDebounceTimer) {
+        clearTimeout(searchDebounceTimer);
+    }
+    if (activeFilterController) {
+        activeFilterController.abort();
+    }
 });
 
 function queryFromUrl(url) {
@@ -215,7 +250,7 @@ function queryFromUrl(url) {
     return query;
 }
 
-function visitFilters(changes = {}, clear = false) {
+async function visitFilters(changes = {}, clear = false) {
     const query = { ...pageQuery.value };
 
     delete query.page;
@@ -235,12 +270,92 @@ function visitFilters(changes = {}, clear = false) {
     });
 
     pageQuery.value = query;
+    filterErrors.value = {};
 
-    router.get(props.shopUrl, query, {
-        preserveState: true,
-        preserveScroll: true,
-        replace: true,
+    const params = new URLSearchParams();
+    Object.entries(query).forEach(([key, value]) => {
+        if (Array.isArray(value)) {
+            value.forEach((v) => params.append(key, String(v)));
+        } else if (value !== null && value !== undefined && value !== '') {
+            params.set(key, String(value));
+        }
     });
+
+    const queryString = params.toString();
+    const nextUrl = queryString ? `${props.shopUrl}?${queryString}` : props.shopUrl;
+
+    if (typeof window !== 'undefined' && window.history?.replaceState) {
+        window.history.replaceState({}, '', nextUrl);
+    }
+
+    if (activeFilterController) {
+        activeFilterController.abort();
+    }
+    activeFilterController = new AbortController();
+    isFiltering.value = true;
+
+    try {
+        const ajaxUrl = queryString ? `${props.shopUrl}?${queryString}&ajax=1` : `${props.shopUrl}?ajax=1`;
+        const result = await ajaxRequest(ajaxUrl, {
+            method: 'GET',
+            signal: activeFilterController.signal,
+        });
+
+        if (result.redirected) {
+            return;
+        }
+
+        if (!result.ok) {
+            if (result.status === 422 && result.errors) {
+                const flatErrors = {};
+                Object.entries(result.errors).forEach(([k, v]) => {
+                    flatErrors[k] = Array.isArray(v) ? v[0] : v;
+                });
+                filterErrors.value = flatErrors;
+                return;
+            }
+            router.get(props.shopUrl, query, { preserveState: true, preserveScroll: true, replace: true });
+            return;
+        }
+
+        if (result.data?.products) {
+            localProducts.value = result.data.products;
+        }
+        if (result.data?.resultsCount !== undefined) {
+            localResultsCount.value = result.data.resultsCount;
+        }
+        if (result.data?.searchSummary !== undefined) {
+            localSearchSummary.value = result.data.searchSummary;
+        }
+        if (result.data?.filters) {
+            filterValues.value = { ...result.data.filters };
+        }
+    } catch (error) {
+        if (error?.name !== 'AbortError') {
+            router.get(props.shopUrl, query, {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            });
+        }
+    } finally {
+        isFiltering.value = false;
+    }
+}
+
+function selectSizeFilter(size) {
+    const nextSize = filterValues.value.size === size ? '' : size;
+    filterValues.value.size = nextSize;
+    visitFilters({ size: nextSize });
+}
+
+function onSearchInput() {
+    if (searchDebounceTimer) {
+        clearTimeout(searchDebounceTimer);
+    }
+    searchDebounceTimer = setTimeout(() => {
+        visitFilters({ search: filterValues.value.search });
+    }, 300);
 }
 
 function selectCategoryCard(categorySlug, subcategorySlug = '') {
@@ -292,8 +407,8 @@ function formatEtbPrice(price) {
 }
 
 function popularRank(index) {
-    const currentPage = Number(props.products?.current_page ?? 1);
-    const perPage = Number(props.products?.per_page ?? 12);
+    const currentPage = Number(localProducts.value?.current_page ?? 1);
+    const perPage = Number(localProducts.value?.per_page ?? 12);
 
     return (currentPage - 1) * perPage + index + 1;
 }
@@ -333,28 +448,44 @@ function showCartMessage(message, isError = false) {
     }, 2500);
 }
 
-function addToCart(product) {
+async function addToCart(product) {
     if (addingProductId.value !== null) {
+        return;
+    }
+
+    if (Array.isArray(product.sizes) && product.sizes.length > 0) {
+        router.visit(product.href);
         return;
     }
 
     addingProductId.value = product.id;
 
-    router.post(product.addToCartUrl, { quantity: 1 }, {
-        preserveScroll: true,
-        preserveState: true,
-        onSuccess: () => {
-            showCartMessage(page.props.flash?.success ?? props.labels.productAdded, false);
-        },
-        onError: (requestErrors) => {
-            if (typeof requestErrors.quantity === 'string') {
-                showCartMessage(requestErrors.quantity, true);
-            }
-        },
-        onFinish: () => {
-            addingProductId.value = null;
-        },
-    });
+    try {
+        const result = await ajaxRequest(product.addToCartUrl, {
+            method: 'POST',
+            body: { quantity: 1 },
+        });
+
+        if (result.redirected) {
+            return;
+        }
+
+        if (!result.ok) {
+            const msg = result.errors?.size?.[0] || result.errors?.quantity?.[0] || result.message || props.labels.unavailable;
+            showCartMessage(msg, true);
+            return;
+        }
+
+        if (typeof result.data?.cartCount === 'number') {
+            emitCartCount(result.data.cartCount);
+        }
+
+        showCartMessage(result.message || props.labels.productAdded, false);
+    } catch {
+        showCartMessage(props.labels.unavailable, true);
+    } finally {
+        addingProductId.value = null;
+    }
 }
 
 const TILE_PASTEL_TINTS = [
@@ -383,7 +514,7 @@ function tilePastelClass(index) {
                     >
                         {{ labels.popular || 'Popular products' }}
                     </span>
-                    <span class="font-semibold">{{ resultsCount }}</span>
+                    <span class="font-semibold">{{ localResultsCount }}</span>
                     <template v-if="selectedCategory">
                         <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
                             <span>{{ selectedCategory.name }}</span>
@@ -400,8 +531,8 @@ function tilePastelClass(index) {
                             </button>
                         </span>
                     </template>
-                    <template v-else-if="searchSummary">
-                        <span class="font-extrabold text-[#C45500]">{{ searchSummary }}</span>
+                    <template v-else-if="localSearchSummary">
+                        <span class="font-extrabold text-[#C45500]">{{ localSearchSummary }}</span>
                     </template>
                 </div>
 
@@ -602,16 +733,31 @@ function tilePastelClass(index) {
                         class="space-y-5"
                         :class="mobileFiltersOpen ? 'block' : 'hidden lg:block'"
                     >
-                        <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
-                            <h2 class="text-sm font-extrabold text-slate-900">{{ labels.filters }}</h2>
+                        <div class="flex items-center justify-between border-b border-slate-200 pb-2.5 dark:border-slate-700">
+                            <h2 class="text-sm font-extrabold text-slate-900 dark:text-slate-100">{{ labels.filters }}</h2>
                             <button
                                 v-if="hasActiveFilters"
                                 type="button"
-                                class="text-xs font-semibold text-[#007185] hover:text-[#C7511F] hover:underline"
+                                class="text-xs font-semibold text-[#007185] hover:text-[#C7511F] hover:underline dark:text-teal-400"
                                 @click="clearFilters"
                             >
                                 {{ labels.clearFilters }}
                             </button>
+                        </div>
+
+                        <!-- Live Search Filter -->
+                        <div class="space-y-1.5">
+                            <label for="shop-live-search" class="block text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-slate-100">
+                                {{ $t('Search') }}
+                            </label>
+                            <input
+                                id="shop-live-search"
+                                v-model="filterValues.search"
+                                type="search"
+                                :placeholder="$t('Search products...')"
+                                class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-700 focus:ring-teal-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-400"
+                                @input="onSearchInput"
+                            >
                         </div>
 
                         <!-- Amazon-style clickable Department list -->
@@ -708,6 +854,28 @@ function tilePastelClass(index) {
                             </p>
                         </fieldset>
 
+                        <!-- Size Filter -->
+                        <div v-if="availableSizes.length" class="space-y-2 border-t border-slate-200 pt-4 dark:border-slate-700">
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-slate-100">
+                                {{ $t('Size') }}
+                            </h3>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button
+                                    v-for="size in availableSizes"
+                                    :key="size"
+                                    type="button"
+                                    class="rounded-md border px-2 py-1 text-xs font-bold transition"
+                                    :class="filterValues.size === size
+                                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                                        : 'border-slate-300 bg-white text-slate-700 hover:border-teal-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200'"
+                                    :aria-pressed="filterValues.size === size"
+                                    @click="selectSizeFilter(size)"
+                                >
+                                    {{ size }}
+                                </button>
+                            </div>
+                        </div>
+
                         <!-- Sellers -->
                         <div v-if="vendors.length" class="space-y-2 border-t border-slate-200 pt-4">
                             <label for="shop-vendor" class="block text-xs font-extrabold uppercase tracking-wider text-slate-900">
@@ -729,13 +897,13 @@ function tilePastelClass(index) {
                 </aside>
 
                 <!-- Right Product Grid (Amazon 4-Column Cards) -->
-                <section :aria-label="labels.pageTitle" class="min-w-0">
+                <section :aria-label="labels.pageTitle" class="min-w-0 transition-opacity" :class="isFiltering ? 'opacity-60' : 'opacity-100'">
                     <div
-                        v-if="products.data.length"
+                        v-if="localProducts.data.length"
                         class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
                     >
                         <article
-                            v-for="(product, idx) in products.data"
+                            v-for="(product, idx) in localProducts.data"
                             :key="product.id"
                             class="flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white p-3 transition hover:shadow-md dark:border-slate-700 dark:bg-slate-900"
                         >
@@ -862,12 +1030,12 @@ function tilePastelClass(index) {
 
                     <!-- Pagination -->
                     <nav
-                        v-if="products.links.length > 3"
+                        v-if="localProducts.links.length > 3"
                         class="mt-6 min-w-0 overflow-x-auto"
                         :aria-label="labels.pagination"
                     >
                         <div class="flex min-w-max items-center justify-center gap-1">
-                            <template v-for="(link, index) in products.links" :key="`${link.label}-${index}`">
+                            <template v-for="(link, index) in localProducts.links" :key="`${link.label}-${index}`">
                                 <Link
                                     v-if="link.url"
                                     :href="link.url"

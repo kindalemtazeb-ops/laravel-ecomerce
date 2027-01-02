@@ -2,6 +2,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import AppLayout from '../Layouts/AppLayout.vue';
+import { ajaxRequest, emitCartCount } from '../utils/ajax';
 
 defineOptions({ layout: AppLayout });
 
@@ -198,7 +199,7 @@ function selectQuantity(value) {
         : 1;
 }
 
-function submitCart(shouldCheckout = false) {
+async function submitCart(shouldCheckout = false) {
     if (addingToCart.value || props.product.stock < 1) {
         return;
     }
@@ -212,32 +213,47 @@ function submitCart(shouldCheckout = false) {
     cartError.value = '';
     cartSuccess.value = '';
 
-    router.post(props.product.addToCartUrl, {
-        quantity: quantity.value,
-        size: selectedSize.value || null,
-    }, {
-        preserveScroll: true,
-        onSuccess: () => {
-            cartSuccess.value = page.props.flash?.success ?? props.labels.productAdded;
+    try {
+        const result = await ajaxRequest(props.product.addToCartUrl, {
+            method: 'POST',
+            body: {
+                quantity: quantity.value,
+                size: selectedSize.value || null,
+            },
+        });
 
-            if (shouldCheckout) {
-                if (page.props.auth?.user) {
-                    router.visit(props.checkoutUrl);
-                } else {
-                    const loginUrl = page.props.storefront?.links?.login || '/login';
-                    router.visit(`${loginUrl}?redirect=${encodeURIComponent(props.checkoutUrl)}`);
-                }
+        if (result.redirected) {
+            return;
+        }
+
+        if (!result.ok) {
+            cartError.value =
+                result.errors?.size?.[0] ||
+                result.errors?.quantity?.[0] ||
+                result.message ||
+                props.labels.outOfStock;
+            return;
+        }
+
+        if (typeof result.data?.cartCount === 'number') {
+            emitCartCount(result.data.cartCount);
+        }
+
+        cartSuccess.value = result.message || props.labels.productAdded;
+
+        if (shouldCheckout) {
+            if (page.props.auth?.user) {
+                router.visit(props.checkoutUrl);
+            } else {
+                const loginUrl = page.props.storefront?.links?.login || '/login';
+                router.visit(`${loginUrl}?redirect=${encodeURIComponent(props.checkoutUrl)}`);
             }
-        },
-        onError: (errors) => {
-            cartError.value = typeof errors.size === 'string'
-                ? errors.size
-                : (typeof errors.quantity === 'string' ? errors.quantity : '');
-        },
-        onFinish: () => {
-            addingToCart.value = false;
-        },
-    });
+        }
+    } catch {
+        cartError.value = props.labels.outOfStock;
+    } finally {
+        addingToCart.value = false;
+    }
 }
 </script>
 

@@ -35,10 +35,18 @@ use Inertia\Inertia;
 */
 
 // ðŸŒ 0. á‹¨á‰‹áŠ•á‰‹ áˆ˜á‰€á‹¨áˆªá‹« áˆ«á‹á‰µ (Language Switcher Route)
-Route::get('lang/{locale}', function ($locale) {
+Route::match(['get', 'post'], 'lang/{locale}', function (Illuminate\Http\Request $request, string $locale) {
     abort_unless(array_key_exists($locale, config('app.supported_locales', [])), 404);
 
     Session::put('locale', $locale);
+
+    if ($request->expectsJson()) {
+        return response()->json([
+            'ok' => true,
+            'locale' => $locale,
+            'dir' => $locale === 'ar' ? 'rtl' : 'ltr',
+        ]);
+    }
 
     return redirect()->back();
 })->name('change.lang');

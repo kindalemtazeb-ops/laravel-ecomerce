@@ -76,6 +76,7 @@ class HomeController extends Controller
             $filters = $request->validate([
                 'category' => ['nullable', 'string', 'exists:categories,slug'],
                 'subcategory' => ['nullable', 'string', 'exists:categories,slug'],
+                'size' => ['nullable', 'string', 'max:40'],
                 'min_price' => ['nullable', 'numeric', 'min:0'],
                 'max_price' => ['nullable', 'numeric', 'min:0', 'gte:min_price'],
                 'vendor' => ['nullable', 'integer', 'exists:vendors,id'],
@@ -84,7 +85,10 @@ class HomeController extends Controller
             ]);
 
             $shopQuery = (clone $baseQuery)
-                ->addSelect('description')
+                ->addSelect(['description', 'sizes'])
+                ->when(isset($filters['size']) && trim((string) $filters['size']) !== '', function (Builder $query) use ($filters): void {
+                    $query->whereJsonContains('sizes', trim((string) $filters['size']));
+                })
                 ->when(isset($filters['min_price']), function (Builder $query) use ($filters): void {
                     $query->where('price', '>=', $filters['min_price']);
                 })
@@ -126,10 +130,39 @@ class HomeController extends Controller
                     'category_slug' => $product->category?->slug,
                     'price' => $product->price,
                     'stock' => $product->stock,
+                    'sizes' => $product->normalizedSizes(),
                     'isSponsored' => $product->is_ad,
                     'href' => route('product.show', ['product' => $product->slug]),
                     'addToCartUrl' => route('cart.add', ['id' => $product->id]),
                 ]);
+
+            $searchSummary = filled($filters['search'] ?? null)
+                ? __('Results for “:search”', ['search' => $filters['search']])
+                : null;
+            $resultsCount = trans_choice(
+                ':count item|:count items',
+                $products->total(),
+                ['count' => $products->total()],
+            );
+            $resolvedFilters = [
+                'category' => $filters['category'] ?? '',
+                'subcategory' => $filters['subcategory'] ?? '',
+                'size' => $filters['size'] ?? '',
+                'min_price' => $filters['min_price'] ?? '',
+                'max_price' => $filters['max_price'] ?? '',
+                'vendor' => $filters['vendor'] ?? '',
+                'sort' => $sort,
+                'search' => $filters['search'] ?? '',
+            ];
+
+            if ($request->expectsJson() && $request->boolean('ajax')) {
+                return response()->json([
+                    'products' => $products,
+                    'filters' => $resolvedFilters,
+                    'searchSummary' => $searchSummary,
+                    'resultsCount' => $resultsCount,
+                ]);
+            }
             $categories = Category::storefrontTree()
                 ->whereNull('parent_id')
                 ->values();
@@ -211,24 +244,21 @@ class HomeController extends Controller
                     'id' => $vendor->id,
                     'name' => $vendor->shop_name,
                 ])->values()->all(),
-                'filters' => [
-                    'category' => $filters['category'] ?? '',
-                    'subcategory' => $filters['subcategory'] ?? '',
-                    'min_price' => $filters['min_price'] ?? '',
-                    'max_price' => $filters['max_price'] ?? '',
-                    'vendor' => $filters['vendor'] ?? '',
-                    'sort' => $sort,
-                    'search' => $filters['search'] ?? '',
-                ],
+                'availableSizes' => Product::query()
+                    ->where('status', 'approved')
+                    ->where('stock', '>', 0)
+                    ->whereNotNull('sizes')
+                    ->pluck('sizes')
+                    ->flatten()
+                    ->filter(static fn ($size): bool => is_scalar($size) && trim((string) $size) !== '')
+                    ->map(static fn ($size): string => trim((string) $size))
+                    ->unique()
+                    ->values()
+                    ->all(),
+                'filters' => $resolvedFilters,
                 'shopUrl' => route('products.index'),
-                'searchSummary' => filled($filters['search'] ?? null)
-                    ? __('Results for “:search”', ['search' => $filters['search']])
-                    : null,
-                'resultsCount' => trans_choice(
-                    ':count item|:count items',
-                    $products->total(),
-                    ['count' => $products->total()],
-                ),
+                'searchSummary' => $searchSummary,
+                'resultsCount' => $resultsCount,
                 'labels' => [
                     'pageTitle' => __('Shop'),
                     'marketplace' => __('HabeshaCart marketplace'),

@@ -1,7 +1,8 @@
 <script setup>
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import AppLayout from '../Layouts/AppLayout.vue';
+import { ajaxRequest, emitCartCount } from '../utils/ajax';
 
 defineOptions({ layout: AppLayout });
 
@@ -97,7 +98,7 @@ function showSuccessMessage(message) {
 }
 
 async function updateQuantity(item, nextQuantity) {
-    if (!item.canUpdate) {
+    if (!item.canUpdate || processingItemId.value !== null) {
         return;
     }
 
@@ -116,43 +117,45 @@ async function updateQuantity(item, nextQuantity) {
         localTarget.lineTotal = localTarget.isAvailable ? Number(localTarget.unitPrice) * targetQty : 0;
     }
 
+    processingItemId.value = item.id;
     cartError.value = '';
 
     try {
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-        const response = await fetch(item.updateUrl, {
+        const result = await ajaxRequest(item.updateUrl, {
             method: 'PATCH',
-            headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-                'X-Requested-With': 'XMLHttpRequest',
-            },
-            body: JSON.stringify({ quantity: targetQty }),
+            body: { quantity: targetQty },
         });
 
-        const data = await response.json();
+        if (result.redirected) {
+            return;
+        }
 
-        if (!response.ok) {
+        if (!result.ok) {
             if (localTarget) {
                 localTarget.quantity = previousQty;
                 localTarget.lineTotal = localTarget.isAvailable ? Number(localTarget.unitPrice) * previousQty : 0;
             }
-            cartError.value = data.message || props.labels.unavailable;
+            cartError.value = result.errors?.quantity?.[0] || result.message || props.labels.unavailable;
             return;
         }
 
-        showSuccessMessage(data.message || props.labels.cartUpdated);
+        if (typeof result.data?.cartCount === 'number') {
+            emitCartCount(result.data.cartCount);
+        }
+
+        showSuccessMessage(result.message || props.labels.cartUpdated);
     } catch {
         if (localTarget) {
             localTarget.quantity = previousQty;
             localTarget.lineTotal = localTarget.isAvailable ? Number(localTarget.unitPrice) * previousQty : 0;
         }
         cartError.value = props.labels.unavailable;
+    } finally {
+        processingItemId.value = null;
     }
 }
 
-function removeItem(item) {
+async function removeItem(item) {
     if (processingItemId.value !== null) {
         return;
     }
@@ -160,20 +163,30 @@ function removeItem(item) {
     processingItemId.value = item.id;
     cartError.value = '';
 
-    router.delete(item.removeUrl, {
-        preserveScroll: true,
-        preserveState: true,
-        only: ['items', 'subtotal', 'shipping', 'total', 'cartIsAvailable', 'errors', 'flash'],
-        onSuccess: () => {
-            showSuccessMessage(page.props.flash?.success ?? props.labels.productRemoved);
-        },
-        onError: () => {
-            cartError.value = props.labels.unavailable;
-        },
-        onFinish: () => {
-            processingItemId.value = null;
-        },
-    });
+    try {
+        const result = await ajaxRequest(item.removeUrl, {
+            method: 'DELETE',
+        });
+
+        if (result.redirected) {
+            return;
+        }
+
+        if (!result.ok) {
+            cartError.value = result.message || props.labels.unavailable;
+            return;
+        }
+
+        localItems.value = localItems.value.filter((entry) => entry.id !== item.id);
+        if (typeof result.data?.cartCount === 'number') {
+            emitCartCount(result.data.cartCount);
+        }
+        showSuccessMessage(result.message || props.labels.productRemoved);
+    } catch {
+        cartError.value = props.labels.unavailable;
+    } finally {
+        processingItemId.value = null;
+    }
 }
 </script>
 

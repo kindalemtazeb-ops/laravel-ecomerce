@@ -14,7 +14,7 @@
     </summary>
     <div class="absolute right-0 z-50 mt-2 grid min-w-44 gap-1 rounded-xl border border-slate-200 bg-white p-2 text-sm text-slate-900 shadow-xl">
         @foreach (config('app.supported_locales') as $locale => $language)
-            <a href="{{ route('change.lang', $locale) }}" hreflang="{{ $locale }}" lang="{{ $locale }}"
+            <a href="{{ route('change.lang', $locale) }}" data-ajax-lang="{{ $locale }}" hreflang="{{ $locale }}" lang="{{ $locale }}"
                 @if (app()->getLocale() === $locale) aria-current="true" @endif
                 class="rounded-lg px-3 py-2 hover:bg-slate-100 {{ app()->getLocale() === $locale ? 'font-bold text-indigo-700' : '' }}">
                 {{ $language }}

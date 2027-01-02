@@ -106,7 +106,7 @@ class CartController extends Controller
         ]);
     }
 
-    public function add(Request $request, int $id): RedirectResponse
+    public function add(Request $request, int $id): JsonResponse|RedirectResponse
     {
         $product = Product::query()
             ->select(['id', 'name', 'price', 'stock', 'status', 'image', 'sizes'])
@@ -138,8 +138,17 @@ class CartController extends Controller
         $totalProductQuantity = $this->totalProductQuantityInCart($cart, $id);
 
         if ($product->stock < $totalProductQuantity + $requestedQuantity) {
+            $message = __('Only :count available in stock.', ['count' => $product->stock]);
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => $message,
+                    'errors' => ['quantity' => [$message]],
+                ], 422);
+            }
+
             return back()->withErrors([
-                'quantity' => __('Only :count available in stock.', ['count' => $product->stock]),
+                'quantity' => $message,
             ]);
         }
 
@@ -153,6 +162,19 @@ class CartController extends Controller
         ];
 
         session()->put('cart', $cart);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => __('Product added to cart.'),
+                'cartCount' => $this->cartCountFromSession($cart),
+                'item' => [
+                    'id' => $cartKey,
+                    'productId' => $product->id,
+                    'size' => $selectedSize,
+                    'quantity' => $cart[$cartKey]['quantity'],
+                ],
+            ]);
+        }
 
         return back()->with('success', __('Product added to cart.'));
     }
@@ -227,13 +249,14 @@ class CartController extends Controller
             return response()->json([
                 'message' => __('Cart updated.'),
                 'quantity' => (int) $validated['quantity'],
+                'cartCount' => $this->cartCountFromSession($cart),
             ]);
         }
 
         return back()->with('success', __('Cart updated.'));
     }
 
-    public function remove(string $id): RedirectResponse
+    public function remove(Request $request, string $id): JsonResponse|RedirectResponse
     {
         $cart = session('cart', []);
         unset($cart[$id]);
@@ -244,7 +267,33 @@ class CartController extends Controller
             session()->put('cart', $cart);
         }
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => __('Product removed from cart.'),
+                'cartCount' => $this->cartCountFromSession($cart),
+            ]);
+        }
+
         return back()->with('success', __('Product removed from cart.'));
+    }
+
+    private function cartCountFromSession(array $cart): int
+    {
+        $total = 0;
+
+        foreach ($cart as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            $quantity = filter_var($item['quantity'] ?? null, FILTER_VALIDATE_INT);
+
+            if ($quantity !== false && $quantity > 0) {
+                $total += $quantity;
+            }
+        }
+
+        return $total;
     }
 
     private function totalProductQuantityInCart(array $cart, int $productId, ?string $exceptKey = null): int

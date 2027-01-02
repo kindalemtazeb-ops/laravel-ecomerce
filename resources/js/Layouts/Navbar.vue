@@ -26,6 +26,20 @@ const props = defineProps({
 });
 
 const page = usePage();
+
+function isNavActive(href) {
+    if (!href) return false;
+    try {
+        const target = new URL(href, 'http://localhost');
+        const current = new URL(page.url || '/', 'http://localhost');
+        if (target.search) {
+            return target.pathname === current.pathname && target.search === current.search;
+        }
+        return target.pathname === current.pathname && !current.searchParams.get('sort');
+    } catch {
+        return false;
+    }
+}
 const accountContainerRef = ref(null);
 const accountMenuOpen = ref(false);
 const categoryDrawerOpen = ref(false);
@@ -493,18 +507,39 @@ function closeAccountMenu() {
                 </button>
 
                 <div class="flex w-full flex-none flex-wrap items-center gap-x-4 gap-y-2 py-1 sm:w-auto sm:flex-1 lg:flex-nowrap lg:gap-5">
-                    <Link :href="links.shop" class="shrink-0 transition hover:text-amber-300">{{ labels.allProducts }}</Link>
-                    <Link :href="`${links.shop}?sort=popular`" class="shrink-0 transition hover:text-amber-300">
+                    <Link
+                        :href="links.shop"
+                        class="shrink-0 transition hover:text-amber-300"
+                        :class="isNavActive(links.shop) ? 'font-extrabold text-amber-300 underline decoration-amber-300 underline-offset-4' : ''"
+                    >
+                        {{ labels.allProducts }}
+                    </Link>
+                    <Link
+                        :href="`${links.shop}?sort=popular`"
+                        class="shrink-0 transition hover:text-amber-300"
+                        :class="isNavActive(`${links.shop}?sort=popular`) ? 'font-extrabold text-amber-300 underline decoration-amber-300 underline-offset-4' : ''"
+                    >
                         {{ labels.popularProducts }}
                     </Link>
-                    <Link :href="links.trackOrder" class="shrink-0 transition hover:text-amber-300">{{ labels.trackOrder }}</Link>
+                    <Link
+                        :href="links.trackOrder"
+                        class="shrink-0 transition hover:text-amber-300"
+                        :class="isNavActive(links.trackOrder) ? 'font-extrabold text-amber-300 underline decoration-amber-300 underline-offset-4' : ''"
+                    >
+                        {{ labels.trackOrder }}
+                    </Link>
                     <a :href="links.contact" class="shrink-0 transition hover:text-amber-300">{{ labels.contactUs }}</a>
                     <a :href="links.help" class="shrink-0 transition hover:text-amber-300">{{ labels.help }}</a>
                     <a :href="links.vendorRegister" class="shrink-0 transition hover:text-amber-300">
                         {{ labels.sellOnHabeshaCart }}
                     </a>
                     <a :href="links.about" class="shrink-0 transition hover:text-amber-300">{{ labels.aboutUs }}</a>
-                    <Link v-if="user" :href="links.wishlist" class="shrink-0 transition hover:text-amber-300">
+                    <Link
+                        v-if="user"
+                        :href="links.wishlist"
+                        class="shrink-0 transition hover:text-amber-300"
+                        :class="isNavActive(links.wishlist) ? 'font-extrabold text-amber-300 underline decoration-amber-300 underline-offset-4' : ''"
+                    >
                         {{ labels.wishlist }}
                     </Link>
                 </div>

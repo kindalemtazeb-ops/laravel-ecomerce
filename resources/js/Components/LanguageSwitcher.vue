@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { usePage } from '@inertiajs/vue3';
+import { router, usePage } from '@inertiajs/vue3';
+import { ajaxRequest } from '../utils/ajax';
 
 defineProps({
     variant: {
@@ -27,11 +28,31 @@ function closeDropdown() {
     isOpen.value = false;
 }
 
-function switchLanguage(languageUrl) {
+async function switchLanguage(languageCode, languageUrl) {
     isOpen.value = false;
-    if (typeof languageUrl === 'string') {
-        window.location.href = languageUrl;
+    if (typeof languageUrl !== 'string') {
+        return;
     }
+
+    try {
+        const result = await ajaxRequest(languageUrl, { method: 'POST' });
+        if (result.redirected) {
+            return;
+        }
+
+        if (result.ok) {
+            const nextLocale = result.data?.locale || languageCode;
+            const nextDir = result.data?.dir || (nextLocale === 'ar' ? 'rtl' : 'ltr');
+            document.documentElement.lang = nextLocale;
+            document.documentElement.dir = nextDir;
+            router.reload({ preserveScroll: true });
+            return;
+        }
+    } catch {
+        // Fallback to standard navigation
+    }
+
+    window.location.href = languageUrl;
 }
 
 function handleDocumentClick(event) {
@@ -90,7 +111,7 @@ onBeforeUnmount(() => {
                 :aria-current="locale === languageCode ? 'true' : undefined"
                 class="rounded-lg px-3 py-2 text-left transition hover:bg-slate-100 dark:hover:bg-slate-700"
                 :class="locale === languageCode ? 'font-bold text-indigo-700 dark:text-amber-300' : ''"
-                @click="switchLanguage(languageUrls[languageCode])"
+                @click="switchLanguage(languageCode, languageUrls[languageCode])"
             >
                 {{ language }}
             </button>

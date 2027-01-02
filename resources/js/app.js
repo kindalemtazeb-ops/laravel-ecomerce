@@ -6,6 +6,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import Alpine from 'alpinejs';
 import { useTheme } from './composables/useTheme';
 import { translate } from './composables/useI18n';
+import { initPjax } from './utils/pjax';
 
 const { isDark, toggleTheme } = useTheme();
 
@@ -23,14 +24,27 @@ function syncThemeToggleButtons() {
     });
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+function bindThemeToggles() {
     syncThemeToggleButtons();
     document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
+        if (button.dataset.themeBound === '1') {
+            return;
+        }
+        button.dataset.themeBound = '1';
         button.addEventListener('click', () => {
             toggleTheme();
             syncThemeToggleButtons();
         });
     });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    bindThemeToggles();
+    initPjax();
+});
+
+window.addEventListener('habesha:pjax-loaded', () => {
+    bindThemeToggles();
 });
 
 if (document.getElementById('app') && document.querySelector('script[data-page]')) {
